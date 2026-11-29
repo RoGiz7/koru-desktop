@@ -12439,15 +12439,18 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .ko-dato.ok .ko-dato-valor { color: var(--ok); }
 .ko-dato.mal .ko-dato-valor,
 .ko-dato.mal .ko-etiqueta { color: var(--danger-text); }
-/* Insignia que IDENTIFICA (no juzga): en el acento del tema. */
+/* Insignia que IDENTIFICA (no juzga): en NEUTRO, no en el acento. ⚠️ Fue en el acento del tema, y
+   en Gallente «EN CAMINO» salía del mismo verde que el margen que va bien (en Amarr, dorado contra
+   el ámbar; en los temas rojos, rojo contra «se pierde»). Dentro de los datos, el acento compite con
+   el juicio: va al MARCO (docs/ESTILO.md, regla 1). */
 .ko-insignia {
   font-family: var(--font-display);
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--accent-text);
-  border: 1px solid var(--accent-border);
+  color: var(--fg);
+  border: 1px solid var(--fg-muted-2);
   padding: 0 0.4rem;
 }
 /* Una fila de campos con la etiqueta ENCIMA. El control lleva el MISMO aspecto que el resto de
@@ -12534,7 +12537,8 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   background: var(--bg-panel-accent);
   color: var(--fg);
 }
-.plan-num.camino { border-color: var(--accent-border); background: var(--bg-panel-accent-2); color: var(--accent-text); }
+/* En camino: más claro que los demás, no de otro tono (ver `.ko-insignia`). */
+.plan-num.camino { border-color: var(--fg); background: var(--bg-control); color: var(--fg); }
 .plan-num.mal { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-text); }
 .plan-cuerpo { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
 .plan-cabeza { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
@@ -12545,8 +12549,9 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .plan-dato-ico { display: inline-flex; align-items: center; gap: 0.3rem; }
 .plan-espera { font-weight: 600; }
 .plan-mandos { display: flex; flex-direction: column; align-items: center; }
-/* Los dos relojes (estética B): dos barras sobre el mismo eje. Sin colores propios: el que salta en
-   neutro, el cyno en el acento del tema, y la espera en ámbar DISCONTINUO (es «ojo»). */
+/* Los dos relojes (estética B): dos barras sobre el mismo eje, en dos NEUTROS que se distinguen por
+   claridad (el que salta oscuro, el cyno claro), no por tono: el acento del tema, aquí, chocaba con
+   el juicio en Gallente, Amarr y los temas rojos. La espera, en ámbar DISCONTINUO (es «ojo»). */
 .plan-relojes { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: 0.3rem 0.5rem; }
 .plan-relojes-cab { grid-column: 1 / -1; }
 .reloj-fila { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
@@ -12561,8 +12566,8 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   white-space: nowrap;
   overflow: hidden;
 }
-.reloj-salta { background: var(--border-accent-2); color: var(--fg); }
-.reloj-cyno { background: var(--accent); color: var(--fg); }
+.reloj-salta { background: var(--border-2); border: 1px solid var(--fg-muted); color: var(--fg); }
+.reloj-cyno { background: var(--fg-muted-2); color: var(--bg-app); }
 .reloj-espera { border: 1px dashed var(--warn); color: var(--warn); }
 .reloj-fuera { flex: none; font-size: 0.72rem; color: var(--fg-muted-2); white-space: nowrap; }
 /* Lo que no entra en el recorrido, aparte y discreto. */

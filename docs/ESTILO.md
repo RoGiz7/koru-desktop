@@ -5,9 +5,15 @@ Salió del panel del plan el 2026-11-29: EVE aplicado a Koru, sobre las plantill
 
 ## Las ocho reglas
 
-1. **El color solo significa juicio**: verde va bien, rojo se pierde, ámbar ojo. Nada más lleva
-   esos colores. Lo que identifica (qué parada, quién, cuál está en camino) va en neutro o en el
-   acento del tema.
+1. **Dentro de los datos, el color solo significa juicio**: verde va bien, rojo se pierde, ámbar
+   ojo. Lo que identifica (qué parada, quién, cuál está en camino, de quién es cada barra) va en
+   **NEUTRO**: el texto y los grises del tema, distinguiéndose por claridad, nunca por tono.
+   **El acento de la facción es para el MARCO**: cabeceras, pestañas, botones, bordes de caja.
+   *Por qué (29-11):* la primera versión dejaba lo que identifica «en neutro o en el acento», y el
+   acento acabó dentro de los datos. En Gallente el acento es verde, y el número de la parada en
+   camino y «EN CAMINO» salían del mismo verde que el margen que va bien. En Amarr el dorado choca
+   con el ámbar, y en Blood, Triglaviano y Ambiente nulo, el rojo con «se pierde». No se arregla
+   tema a tema: con quince plantillas, alguna siempre pinta el acento del color de un juicio.
 2. **El dato que decide va grande y a la derecha**, en la tipografía de títulos, con su etiqueta
    pequeña debajo. En una parada del plan es el margen: «2 h 10 m · DE SOBRA», «25 m · TARDE».
 3. **Lo del conjunto arriba, lo de cada uno abajo.** Una franja de cifras del conjunto, y debajo
@@ -26,21 +32,27 @@ Salió del panel del plan el 2026-11-29: EVE aplicado a Koru, sobre las plantill
 ## Las variables
 
 En `:root` de `src/App.css`. Las plantillas (`html[data-theme=…]`) solo cambian el acento y el
-tinte del fondo, así que **el juicio es el mismo en todas** y lo que identifica cambia con la facción.
+tinte del fondo, así que **el juicio y los neutros son los mismos en todas**, y solo el marco cambia
+con la facción.
 
 | Para qué | Variable |
 |---|---|
 | Va bien | `--ok` |
 | Se pierde | `--danger-text` (texto) · `--danger-bg` · `--danger-border` |
 | Ojo | `--warn` (texto) · `--warn-bg` · `--warn-border` |
-| Identifica (en camino, el elegido) | `--accent-text` · `--accent-border` · `--bg-panel-accent-2` |
+| Identifica, dentro de los datos (en camino, de quién es cada barra) | Neutros por claridad: `--fg` (lo más claro) · `--fg-muted-2` · `--fg-muted` · `--border-2` · `--bg-control` (lo más oscuro) |
+| El marco (cabeceras, pestañas, botones, bordes de caja) | `--accent-text` · `--accent-border` · `--accent` |
 | Texto | `--fg` · y para etiquetas y lo secundario, `--fg-muted-2` |
 | Celdas y cajas | `--bg-panel-accent` |
 | Líneas | `--border` (entre filas) · `--border-accent` · `--border-accent-2` |
 | Títulos y cifras | `--font-display` |
 
 ⚠️ **`--fg-muted` (#888) no llega a AA en letra pequeña** sobre `--bg-surface` (3,7:1 en el peor
-tema). Para etiquetas, `--fg-muted-2` (4,7:1 en el peor).
+tema). Para etiquetas, `--fg-muted-2` (4,7:1 en el peor). Sí vale para un borde o una pieza gráfica.
+
+Los dos neutros de los relojes del plan, como ejemplo: el que salta en `--border-2` con borde
+`--fg-muted` y texto `--fg` (9,3:1); el cyno en `--fg-muted-2` con texto `--bg-app` (6,1:1). Contra
+la pista (`--bg-app`), el borde del primero da 4,8:1 y la barra del segundo 6,1:1.
 
 ⚠️ `--accent` es un tono MEDIO que se usa de fondo y de texto: no es el color de la facción. Ver el
 comentario largo sobre los temas en `App.css` antes de tocarlo.
@@ -55,13 +67,14 @@ Genéricas a propósito, para no inventar otras en el siguiente panel:
 | `.ko-cifras` > `.ko-cifra` | Franja de cifras del conjunto (regla 3). Dentro: `.ko-etiqueta`, `.ko-cifra-valor` (con `.ko-cifra-de` para «de 3») y `.ko-cifra-pie`. |
 | `.ko-franja` (+ `.ojo`) | Franja de una línea; neutra, y ámbar solo con `.ojo`. |
 | `.ko-dato` (+ `.ok` / `.mal`) | El dato que decide, a la derecha (regla 2): `.ko-dato-valor` y `.ko-etiqueta`. |
-| `.ko-insignia` | Insignia que identifica, en el acento del tema. |
+| `.ko-insignia` | Insignia que identifica, en neutro (regla 1: no en el acento). |
 | `.ko-ojo` · `.ko-mal` | Texto con juicio dentro de una línea neutra. |
 
 ## Cómo se comprueba
 
 - El contraste se midió para los 15 temas con un guion de una vez (no está en el repo): cada
-  color de texto sobre su fondo, aplicando el tinte del tema. Si cambias un color o añades un tema,
+  color de texto sobre su fondo, aplicando el tinte del tema; las piezas gráficas (barras, bordes)
+  contra su fondo, a 3:1. Si cambias un color o añades un tema,
   vuelve a medirlo, y comprueba que el medidor marca MAL con un gris que no llega (`--fg-muted`).
 - Lo que se afirme del aspecto se mira en la build de release, en dos o tres plantillas distintas.
 
