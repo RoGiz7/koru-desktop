@@ -1,34 +1,35 @@
-# Dónde estamos — actualizado 2026-11-28 (v0.58.0 publicada; el plan de escalaciones, sin publicar)
+# Dónde estamos — actualizado 2026-11-29 (v0.58.0 publicada; el plan de escalaciones, sin publicar)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (fin de la jornada del 28-11)
+## ▶ RETOMAR AQUÍ (fin de la jornada del 29-11)
 
-`a905233` y `237e6ae` pasan las puertas de fuera; **la revisión del código y la prueba en pantalla
-quedan para la siguiente jornada.** En este orden:
+**Lo siguiente: el boceto de estética del panel del plan. Se hace en el chat**, no en el repo.
 
-1. **Posiciones: hechas, SIN VER EN PANTALLA.** Falta que RoGiz7 compile (`npx tauri build
-   --no-bundle`), lance la release con Intel en vivo encendido y la capa Intel, **corte la red unos
-   dos minutos** y vea: pastilla en ámbar con «Posición: fallo» pasados ~90 s, marcas discontinuas y
-   apagadas con «sin confirmar desde hace N min»; y al volver la red, «Activo» en menos de un minuto
-   sin reiniciar. Detalle en «las posiciones viejas ya se dicen», abajo.
-2. ✅ **Decidido y hecho el 29-11, SIN VER EN PANTALLA:** con cero orígenes la pastilla dice la causa
-   verdadera (`causaSinOrigenes`, brief «Decisiones del 29-11 — ¿desde dónde mide?»): nadie
-   conectado, verde; posiciones, permiso o todos apagados, rojo «No avisa»; con un tramo del plan
-   empezado, ámbar «Solo el plan». Solo cuentan los pilotos no apagados.
-3. **«Probar el aviso» del plan (`86dc9e9`): sin oír todavía.** No entra en el changelog hasta que
-   alguien lo haya oído sonar.
-4. **Después: boceto de estética del panel del plan.**
+✅ **Visto en pantalla el 29-11** (RoGiz7, en la build de release): «todos apagados» en rojo; «Solo
+el plan» en ámbar con el panel cerrado, con el panel abierto y con el panel de OTRO plan abierto;
+«Probar el aviso» suena; y la vuelta a verde. Quedan aceptados los seis commits del día:
+`91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
+
+**Para el changelog de la 0.59.0, SÍ puede entrar** (visto):
+- La pastilla del intel dice desde dónde mide, y por qué no avisa cuando no puede.
+- Abrir el panel del plan ya no apaga la vigilancia (ni la del propio plan ni la de otros planes).
+- El botón «Probar el aviso» del plan.
+
+**NO puede entrar todavía:**
+- Que el plan avisa: falta verlo saltar con un reporte de verdad en el camino de un tramo empezado.
+- «Posición: fallo» en ámbar: falta el corte de red de dos minutos (pastilla en ámbar pasados
+  ~90 s, marcas discontinuas con «sin confirmar desde hace N min», y «Activo» al volver la red sin
+  reiniciar). Detalle en «las posiciones viejas ya se dicen», abajo.
 
 ## Estado
 
-- **`main` lleva CINCUENTA Y SEIS commits por encima del tag `v0.58.0` (`a3b330a`). SIN
-  PUBLICAR.** Hasta `d1e92b0` está empujado; los CUATRO siguientes están **solo en local, sin push**:
-  el arranque cerrado por ahora (`a0a7123`), las posiciones viejas (`a905233`, `237e6ae`) y este
-  fichero con el punto de retomar.
-  ⚠️ Cuenta sacada de git el 28-11 (`git rev-list --count v0.58.0..HEAD` y `origin/main..HEAD`): en
+- **`main` lleva SESENTA Y TRES commits por encima del tag `v0.58.0` (`a3b330a`). SIN
+  PUBLICAR.** Todo está empujado (RoGiz7, el 29-11) salvo UNO, **solo en local, sin push**: este
+  fichero con lo visto en pantalla el 29-11.
+  ⚠️ Cuenta sacada de git el 29-11 (`git rev-list --count v0.58.0..HEAD` y `origin/main..HEAD`): en
   los informes, de git, nunca de memoria. Ni versión, ni changelog,
   ni release: el plan no se anuncia todavía. Además del plan de escalaciones (abajo): `FaltaScope`
   (`0981590`), el salto (`dff63d9`), los huérfanos de `public/`, el skill-check y la lista de
