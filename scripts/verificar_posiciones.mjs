@@ -172,6 +172,18 @@ console.log("Posiciones sin confirmar");
     "refresh() que confirma posición sin nave: se conserva la nave anterior, con su nombre");
   cards = fusionarRefresh(cards, [tarjeta(18, PERIMETER, { ship_type_id: VENTURE, ship_type_name: "Venture" })], t0 + 60 * S);
   ok(cards[18].ship_type_id === VENTURE && cards[18].ship_name === null, "refresh() que trae otra nave: manda la nueva, sin el nombre viejo");
+
+  // Nombre del TIPO de nave: los dos gemelos de `system_name`.
+  cards = fusionarRefresh({}, [tarjeta(19, JITA, { ship_type_id: RIFTER, ship_type_name: "Rifter" })], t0);
+  cards = aplicarSondeo(cards, [sondeo(19, { system_id: JITA, ship_type_id: VENTURE, ship_type_name: null, confirmado: true })], t0 + 30 * S);
+  ok(cards[19].ship_type_id === VENTURE && cards[19].ship_type_name === null, "sondeo con otra nave sin nombre: vacío, nunca el nombre del tipo viejo");
+  cards = aplicarSondeo(cards, [sondeo(19, { system_id: JITA, ship_type_id: VENTURE, ship_type_name: "Venture", confirmado: true })], t0 + 60 * S);
+  cards = aplicarSondeo(cards, [sondeo(19, { system_id: JITA, ship_type_id: VENTURE, ship_type_name: null, confirmado: true })], t0 + 90 * S);
+  ok(cards[19].ship_type_name === "Venture", "sondeo con la misma nave sin nombre: se conserva el de antes");
+  cards = fusionarRefresh(cards, [tarjeta(19, JITA, { ship_type_id: VENTURE, ship_type_name: null })], t0 + 120 * S);
+  ok(cards[19].ship_type_id === VENTURE && cards[19].ship_type_name === "Venture", "refresh() con la misma nave sin nombre: se conserva el de antes");
+  cards = fusionarRefresh(cards, [tarjeta(19, JITA, { ship_type_id: RIFTER, ship_type_name: null })], t0 + 150 * S);
+  ok(cards[19].ship_type_id === RIFTER && cards[19].ship_type_name === null, "refresh() con otra nave sin nombre: vacío, nunca el del tipo viejo");
 }
 
 console.log(`\n${cuenta - fallos}/${cuenta} bien`);

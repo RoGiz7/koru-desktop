@@ -4838,7 +4838,7 @@ export function MapView(props: {
                 //   Sin estado todavía (el primer tick) se queda verde: es el arranque, no un fallo.
                 className={`intel-live-toggle${intel.live ? " on" : ""}${saludPastilla && saludPastilla[0] !== "ok" ? ` ${saludPastilla[0]}` : ""}`}
                 onClick={() => intel.onToggleLive?.()}
-                title={tr("Mantener el intel activo aunque mires otras secciones")}
+                title={tr("Mantener el intel activo aunque mires otras secciones. Es también el interruptor de los avisos: apagado, no suena ni notifica nada, tampoco el plan.")}
               >
                 {intel.live
                   ? saludPastilla && saludPastilla[0] !== "ok"

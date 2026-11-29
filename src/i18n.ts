@@ -1088,8 +1088,10 @@ const EN: Record<string, string> = {
 
   // --- Intel en vivo ---
   "Intel en vivo": "Live Intel",
-  "Mantener el intel activo aunque mires otras secciones":
-    "Keep intel running even while viewing other sections",
+  // ⚠️ El botón es TAMBIÉN el interruptor de los avisos (`alertsEnabled: intel.live`) y el texto
+  //    solo hablaba de mantenerlo activo: quien lo apagaba para «ahorrar» se quedaba sin alarmas.
+  "Mantener el intel activo aunque mires otras secciones. Es también el interruptor de los avisos: apagado, no suena ni notifica nada, tampoco el plan.":
+    "Keep intel running even while viewing other sections. It's also the alerts switch: when off, nothing sounds or notifies, not even the plan.",
   Activo: "Active",
   Apagado: "Off",
   "Ir al intel": "Go to intel",

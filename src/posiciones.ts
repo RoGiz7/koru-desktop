@@ -83,7 +83,8 @@ export function fusionarRefresh(prev: Record<number, TarjetaPos>, nuevas: Charac
         ...c,
         system_name: c.system_name ?? (mismoSistema ? p.system_name : null),
         ship_type_id: sinNave ? p.ship_type_id : c.ship_type_id,
-        ship_type_name: sinNave ? p.ship_type_name : c.ship_type_name,
+        // La misma nave con el nombre vacío (`resolve_names` caído): se conserva el de antes.
+        ship_type_name: sinNave || (c.ship_type_id === p?.ship_type_id && c.ship_type_name == null) ? p?.ship_type_name ?? null : c.ship_type_name,
         ship_name: sinNave ? p.ship_name : c.ship_name,
         online: onlineTrasVuelta(p?.online, c.online, confirma),
         pos_confirmada_ms: confirma ? ahoraMs : p?.pos_confirmada_ms ?? null,
@@ -111,7 +112,9 @@ export function aplicarSondeo(prev: Record<number, TarjetaPos>, ps: PositionUpda
       // la pinta de bueno; un hueco, al menos, se ve.
       system_name: p.system_id != null && p.system_id !== card.system_id ? p.system_name : card.system_name,
       ship_type_id: p.ship_type_id ?? card.ship_type_id,
-      ship_type_name: p.ship_type_name ?? card.ship_type_name,
+      // Mismo criterio que `system_name`: con nave NUEVA sin nombre resuelto, vacío; nunca el nombre
+      // del tipo viejo sobre el id nuevo («Rifter» pintado en una Venture).
+      ship_type_name: p.ship_type_id != null && p.ship_type_id !== card.ship_type_id ? p.ship_type_name : p.ship_type_name ?? card.ship_type_name,
       // Lo mismo con el nombre propio de la nave: el sondeo no lo trae, así que si cambió de nave se
       // queda vacío. Heredarlo pegaba «Mi Rifter» a una Venture.
       ship_name: p.ship_type_id != null && p.ship_type_id !== card.ship_type_id ? null : card.ship_name,

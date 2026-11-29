@@ -3447,7 +3447,7 @@ function App() {
         <button
           className={`tb-intel-toggle${intelLive ? " on" : ""}`}
           onClick={() => toggleIntelLive()}
-          title={tr("Mantener el intel activo aunque mires otras secciones")}
+          title={tr("Mantener el intel activo aunque mires otras secciones. Es también el interruptor de los avisos: apagado, no suena ni notifica nada, tampoco el plan.")}
         >
           🚨 {tr("Intel en vivo")}: {intelLive ? tr("ON") : tr("OFF")}
         </button>

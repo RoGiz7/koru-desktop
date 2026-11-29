@@ -305,7 +305,7 @@ export function useIntel({
     // Corre si el interruptor "Intel en vivo" está ON, o si estás viendo la capa intel (back-compat).
     const shouldRun = !!intel && (intel.live || overlay === "intel");
     if (!shouldRun || !intel.folder || intel.channels.length === 0) {
-      invoke("stop_intel_watch").catch(() => {});
+      invoke("stop_intel_watch").catch((e) => console.error("[intel] stop_intel_watch falló:", e));
       return;
     }
     invoke("start_intel_watch", {
@@ -334,10 +334,12 @@ export function useIntel({
       // Interruptor propio del aviso flotante. Apagado de fábrica y aparte del maestro: hay quien
       // quiere sonido sin ventanita encima del juego, y al revés.
       overlayEnabled: overlayOn,
-    }).catch(() => {});
+      // Rastro en consola, no catch vacío: si no arranca, el vigilante se queda con la config vieja
+      // (o parado) y la única pista era el badge, que no dice por qué.
+    }).catch((e) => console.error("[intel] start_intel_watch falló:", e));
     return () => {
       // Solo paramos al desmontar/recambiar si NO está el modo en vivo (si está ON, sigue corriendo).
-      if (!intel?.live) invoke("stop_intel_watch").catch(() => {});
+      if (!intel?.live) invoke("stop_intel_watch").catch((e) => console.error("[intel] stop_intel_watch falló:", e));
     };
   }, [overlay, intel?.live, intel?.folder, intel?.channels, intel?.recency, intel?.alertJumps, intel?.anchors, intel?.muted, intelOrigins, charLocations, overlayOn]);
 
