@@ -13,6 +13,7 @@ import type { Character, IntelStatus, JumpShip, NeSystem } from "./types";
 import { destinoSaltable } from "./jumpCalc";
 import { esFaltaPermiso } from "./errores";
 import { loadJson } from "./staticJson";
+import { typeIcon, typeRender } from "./format";
 import {
   MAX_PERMUTAR,
   PLAN_CAMBIADO,
@@ -196,6 +197,17 @@ function textoEstado(estado: string): string {
   return tr(estado);
 }
 
+/** El typeID de cada isótopo, para su icono de EVE. `jumpships.json` los da por NOMBRE; los ids
+ *  están comprobados en `public/market_types.json` (los cuatro en el grupo 1033) el 29-11. Un nombre
+ *  que no esté aquí sale sin icono, nunca con el de otro isótopo. */
+const ISOTOPOS: Record<string, number> = {
+  "Helium Isotopes": 16274,
+  "Hydrogen Isotopes": 17889,
+  "Nitrogen Isotopes": 17888,
+  "Oxygen Isotopes": 17887,
+};
+const isotopoId = (nombre: string): number | null => ISOTOPOS[nombre] ?? null;
+
 export function PlanNav(props: {
   planId: number;
   /** Sube cada vez que alguien pide abrir el plan: fuerza recargar aunque el id sea el mismo. */
@@ -322,6 +334,9 @@ export function PlanNav(props: {
   const saltando = forma?.modo === "salto";
   // Sin casco en el catálogo no hay alcance ni consumo: se cuenta a puertas Y SE DICE (abajo).
   const casco = saltando && catalogo ? catalogo.ships.find((s) => s.id === forma!.casco_type_id) ?? null : null;
+  // El módulo de cyno de la forma, para su icono (typeID de `cyno_fit.json`). «A mano» no tiene tipo:
+  // sin icono, que inventar uno sería decir un módulo que el piloto no ha elegido.
+  const cynoTipoId = forma?.tipo_cyno ? cynoFit?.cynos.find((c) => c.tipo === forma.tipo_cyno)?.id ?? null : null;
   // ⚠️ LOS MINUTOS POR SALTO TIENEN UN SOLO DUEÑO. Sin ficha, el número del panel, como siempre. Con
   //    ficha, el de la ficha, y el panel enseña ESE (no deja editar el suyo): un número que decide si
   //    llegas no puede estar duplicado ni escondido.
@@ -889,17 +904,17 @@ export function PlanNav(props: {
   function lineaMuertes(r: ResultadoParada) {
     const mk = muertesTramo(r.path, kills);
     // «Sin datos» no es «limpio»: se dice cuál de las dos es.
-    if (!mk) return `☠ ${tr("sin datos de muertes")}${killsErr ? ` (${killsErr})` : ""}`;
+    if (!mk) return `${tr("sin datos de muertes")}${killsErr ? ` (${killsErr})` : ""}`;
     // Un dato viejo NO puede decir «en la última hora»: la frase cambia, no se le pega una nota.
     const viejo = muertesViejas(killsAt, ahora);
     const en = getLang() === "en";
-    let pre = "☠ ";
+    let pre = "";
     if (viejo != null) {
       const d = duracion(viejo);
       const fallo = killsErr ? (en ? ", couldn't refresh" : ", no se pudo refrescar") : "";
-      pre = `☠ ${en ? `data from ${d} ago` : `dato de hace ${d}`}${fallo}: `;
+      pre = `${en ? `data from ${d} ago` : `dato de hace ${d}`}${fallo}: `;
       if (!mk.peor) return pre + tr("ningún sistema con muertes en esa hora");
-    } else if (!mk.peor) return `☠ ${tr("ningún sistema con muertes en la última hora")}`;
+    } else if (!mk.peor) return tr("ningún sistema con muertes en la última hora");
     // Frase entera por idioma y en SINGULAR cuando es uno («1 sistemas con muertes» se veía así).
     // Con uno solo, «el peor» sobra: es ese.
     const n = mk.sistemas;
@@ -907,13 +922,6 @@ export function PlanNav(props: {
     const hora = viejo != null ? (en ? "in that hour" : "en esa hora") : en ? "in the last hour" : "en la última hora";
     if (n === 1) return pre + (en ? `1 system with kills ${hora}: ${peor}` : `1 sistema con muertes ${hora}: ${peor}`);
     return pre + (en ? `${n} systems with kills ${hora}; the worst, ${peor}` : `${n} sistemas con muertes ${hora}; el peor, ${peor}`);
-  }
-  /** «recorrido 2 h 10 m» a puertas; saltando, «esperas 21 m» o «sin esperas». */
-  function textoResumenTiempo(t: ReturnType<typeof resumenTiempo>): string {
-    const en = getLang() === "en";
-    if (t.tipo === "recorrido") return en ? `travel ${duracion(t.min)}` : `recorrido ${duracion(t.min)}`;
-    if (t.tipo === "esperas") return en ? `waiting ${duracion(t.min)}` : `esperas ${duracion(t.min)}`;
-    return en ? "no waiting" : "sin esperas";
   }
   /** Las puertas que cruza quien va por puertas hasta esta parada: tú, o el cyno si saltas. */
   function textoPuertas(r: ResultadoParada): string {
@@ -957,10 +965,13 @@ export function PlanNav(props: {
   }
   /** `enIntermedio`: el salto sale de un intermedio, donde NO hay sitio. La espera dice DÓNDE se
    *  espera parado, que es la frase entera de la fase 3b. Frase entera por idioma: el orden cambia. */
-  function lineaSalto(s: SaltoHecho, enIntermedio = false): string {
+  function partesSalto(s: SaltoHecho, enIntermedio = false): { ly: string; iso: string; espera: string; esperaCyno: boolean; queda: string } {
     // Frase ENTERA por idioma, nunca trozos de `tr()` pegados. Antes era «esperas» + «al cyno» y
     // «quedas con» + «de cooldown y»: que en inglés encajara era suerte, y un trozo como «al cyno»
     // reutilizado en otra frase arrastra una traducción que allí no vale.
+    // Los cuatro trozos son los de la línea de antes («⤴ 4,2 al · ⛽ … · esperas … · quedas con …»),
+    // con las mismas palabras: se pintan por separado para que la espera al cyno pueda destacar y
+    // el isótopo lleve su icono de EVE en vez de un emoji (docs/ESTILO.md, regla 7).
     const espera = s.espera;
     const en = getLang() === "en";
     const sitio = espera ? nameOf(espera.en) || `#${espera.en}` : "";
@@ -976,12 +987,15 @@ export function PlanNav(props: {
         : espera.quien === "cyno"
           ? en ? `you wait ${m} for the cyno` : `esperas ${m} al cyno`
           : en ? `you wait ${m} for your cooldown` : `esperas ${m} de cooldown`;
-    const iso = `${s.isotopos.toLocaleString(getLang())} ${s.isotopo}`;
     const cd = minutos(s.cooldownMin);
     const fat = minutos(s.fatigaMin);
-    return en
-      ? `⤴ ${unDecimal(s.ly)} ly · ⛽ ${iso} · ${e} · you're left with ~${cd} of cooldown and ~${fat} of fatigue`
-      : `⤴ ${unDecimal(s.ly)} al · ⛽ ${iso} · ${e} · quedas con ~${cd} de cooldown y ~${fat} de fatiga`;
+    return {
+      ly: en ? `${unDecimal(s.ly)} ly` : `${unDecimal(s.ly)} al`,
+      iso: `${s.isotopos.toLocaleString(getLang())} ${s.isotopo}`,
+      espera: e,
+      esperaCyno: espera?.quien === "cyno",
+      queda: en ? `you're left with ~${cd} of cooldown and ~${fat} of fatigue` : `quedas con ~${cd} de cooldown y ~${fat} de fatiga`,
+    };
   }
   // ---- fase 3b: textos del intermedio. Frases enteras por idioma: el orden de las piezas cambia. ----
   const nom = (sid: number) => nameOf(sid) || `#${sid}`;
@@ -1340,8 +1354,25 @@ export function PlanNav(props: {
 
   return (
     <div className="plan-nav">
-      <div className="nav-head plan-nav-head">
-        🗂 {tr("Plan")}: <b>{nombrePlan}</b>
+      {/* ★ CABECERA (estética del 29-11, docs/ESTILO.md): el nombre del plan y, a la derecha, cómo
+          viajas con el icono de EVE (el render del casco que salta; por puertas, el mismo icono del
+          título del planificador). Lo que se ELIGE sigue abajo, en los ajustes: esto solo lo dice. */}
+      <div className="plan-nav-head">
+        <div className="plan-titulo">
+          <span className="ko-etiqueta">{tr("Plan")}</span>
+          <span className="plan-nombre">{nombrePlan}</span>
+        </div>
+        <div className="plan-viaje">
+          {saltando && casco ? (
+            <img src={typeRender(casco.id, 64)} alt="" width={28} height={28} loading="lazy" />
+          ) : (
+            <img src={typeIcon(439, 32)} alt="" width={22} height={22} loading="lazy" />
+          )}
+          <div className="plan-viaje-txt">
+            <span className="ko-etiqueta">{tr("Cómo viajas")}</span>
+            <span className="plan-viaje-nom">{forma ? (saltando && casco ? `${forma.nombre} · ${casco.name}` : forma.nombre) : tr("Por puertas")}</span>
+          </div>
+        </div>
         <button className="route-stop-del" title={tr("Cerrar el plan (no lo borra)")} onClick={onCerrar}>
           ✕
         </button>
@@ -1593,7 +1624,7 @@ export function PlanNav(props: {
             )}
             {saltando && casco && (
               <div className="small muted">
-                ⤴ {casco.name}: {tr("alcance")} ~{unDecimal(alcance)} {tr("al")} (JDC {jdc}) · {tr("fatiga al empezar")} ~{minutos(ini.fatigaMin)}
+                {casco.name}: {tr("alcance")} ~{unDecimal(alcance)} {tr("al")} (JDC {jdc}) · {tr("fatiga al empezar")} ~{minutos(ini.fatigaMin)}
               </div>
             )}
             {supuestos.map((s) => (
@@ -1664,12 +1695,47 @@ export function PlanNav(props: {
           )}
           {actual && paradas.length > 0 && (
             <>
-              <div className="plan-nav-resumen">
-                {tr("Salvas")} <b>{actual.salvadas}</b> {tr("de")} {paradas.length} · {textoResumenTiempo(resumenTiempo(actual, !!formaCalc))}
-                {" · "}
-                <span className="muted">
-                  {plan?.orden_manual ? tr("orden tuyo") : tr("orden propuesto por Koru")}
-                </span>
+              {/* ★ LO DEL CONJUNTO, ARRIBA: solo cifras que el panel ya calcula, ninguna nueva. Saltando,
+                  también los isótopos y con qué fatiga (y cooldown) acabas: lo que antes decía la línea
+                  «Total» de debajo de la lista, que ya no se repite allí. */}
+              <div className="ko-cifras">
+                <div className="ko-cifra">
+                  <span className="ko-etiqueta">{tr("Salvas")}</span>
+                  <span className="ko-cifra-valor">
+                    {actual.salvadas} <span className="ko-cifra-de">{tr("de")} {paradas.length}</span>
+                  </span>
+                  <span className="ko-cifra-pie">{plan?.orden_manual ? tr("orden tuyo") : tr("orden propuesto por Koru")}</span>
+                </div>
+                {(() => {
+                  const t = resumenTiempo(actual, !!formaCalc);
+                  return (
+                    <div className="ko-cifra">
+                      <span className="ko-etiqueta">{t.tipo === "recorrido" ? tr("recorrido") : tr("esperas")}</span>
+                      <span className="ko-cifra-valor">{t.tipo === "sin_esperas" ? (getLang() === "en" ? "none" : "ninguna") : duracion(t.min)}</span>
+                    </div>
+                  );
+                })()}
+                {totalSalto && (
+                  <div className="ko-cifra">
+                    <span className="ko-etiqueta">{tr("isótopos")}</span>
+                    {[...totalSalto.iso].map(([t, n]) => (
+                      <span key={t} className="ko-cifra-valor" title={t}>
+                        {isotopoId(t) != null && <img src={typeIcon(isotopoId(t)!, 32)} alt="" width={20} height={20} loading="lazy" />}
+                        {n.toLocaleString(getLang())}
+                      </span>
+                    ))}
+                    <span className="ko-cifra-pie">{[...totalSalto.iso.keys()].join(" · ")}</span>
+                  </div>
+                )}
+                {totalSalto && (
+                  <div className="ko-cifra">
+                    <span className="ko-etiqueta">{getLang() === "en" ? "fatigue at the end" : "fatiga al acabar"}</span>
+                    <span className="ko-cifra-valor">~{minutos(totalSalto.ultimo.fatigaMin)}</span>
+                    <span className="ko-cifra-pie">
+                      {getLang() === "en" ? `~${minutos(totalSalto.ultimo.cooldownMin)} of cooldown` : `~${minutos(totalSalto.ultimo.cooldownMin)} de cooldown`}
+                    </span>
+                  </div>
+                )}
               </div>
               {propuesta?.metodo === "caducidad" && (
                 <div className="small route-scope-warn">
@@ -1694,7 +1760,6 @@ export function PlanNav(props: {
               {seguro &&
                 (mismaRuta ? (
                   <div className="small muted">
-                    🛡{" "}
                     {bajaNulaEv(seguro.corta) > 0
                       ? tr("No hay ruta por alta seguridad: la más segura sale igual que la corta.")
                       : tr("La corta ya va entera por alta seguridad.")}
@@ -1702,7 +1767,7 @@ export function PlanNav(props: {
                 ) : (
                   <div className="plan-seguro small">
                     <div>
-                      🛡 {bajaNulaEv(seguro.segura) === 0 ? tr("Por alta seguridad") : tr("Por la más segura")}:{" "}
+                      {bajaNulaEv(seguro.segura) === 0 ? tr("Por alta seguridad") : tr("Por la más segura")}:{" "}
                       {tr("salvas")} <b>{seguro.segura.salvadas}</b> {tr("de")} {paradas.length} · {tr("recorrido")}{" "}
                       {duracion(seguro.segura.recorridoMin)} (
                       {seguro.segura.recorridoMin >= seguro.corta.recorridoMin ? "+" : "−"}
@@ -1740,8 +1805,10 @@ export function PlanNav(props: {
                     ⚠ {tr("El intel no está vigilando: el camino del plan no se mira.")}
                   </div>
                 ) : (
-                  <div className="small muted">
-                    👁 {tr("El intel mira")} {tramosIntel.length + vigiladosOtros.length} {tr("tramos")} ·{" "}
+                  // Ámbar SOLO si hay algo cantado en el camino: el color es juicio, y un camino limpio
+                  // no lo merece (docs/ESTILO.md, regla 1).
+                  <div className={`ko-franja${marcasPlan.length > 0 ? " ojo" : ""}`}>
+                    {tr("El intel mira")} {tramosIntel.length + vigiladosOtros.length} {tr("tramos")} ·{" "}
                     {empezados.length + vigiladosOtros.length > 0
                       ? `${tr("suena el de")} ${[
                           ...empezados.map((t) => t.destino),
@@ -1769,15 +1836,13 @@ export function PlanNav(props: {
                 {actual.resultados.map((r, pos) => {
                   const p = calc.find((x) => x.p.id === r.stopId)!;
                   const res = p.p.resuelta!;
-                  const cls =
-                    r.estado === "salvada" ? "plan-ok" : r.estado === "perdida" ? "plan-perdida" : "plan-sinruta";
                   return (
                     <li
                       key={r.stopId}
                       ref={(el) => {
                         filas.current[pos] = el;
                       }}
-                      className={`plan-parada ${cls}${arrastre?.desde === pos ? " cogida" : ""}${
+                      className={`plan-parada${arrastre?.desde === pos ? " cogida" : ""}${
                         arrastre && arrastre.sobre === pos && arrastre.desde !== pos ? " hueco-arriba" : ""
                       }${
                         arrastre && pos === actual.resultados.length - 1 && arrastre.sobre === pos + 1 ? " hueco-abajo" : ""
@@ -1794,56 +1859,53 @@ export function PlanNav(props: {
                       >
                         ⠿
                       </span>
-                      <span className="plan-num">{pos + 1}</span>
+                      {/* El número: acento del tema si está EN CAMINO (identifica, no juzga); rojo si se pierde. */}
+                      <span className={`plan-num${res.empezada ? " camino" : r.estado === "perdida" ? " mal" : ""}`}>{pos + 1}</span>
                       <div className="plan-cuerpo">
-                        <div>
+                        <div className="plan-cabeza">
                           <b>{res.titulo || tr("(sin título)")}</b>{" "}
                           <a className="plan-sys" onClick={() => focusSystem(res.system_id!)}>
                             {nameOf(res.system_id!) || res.system_name}
                           </a>
-                          {res.empezada && <span className="plan-empezada"> ▶ {tr("en camino")}</span>}
-                          {/* Solo en la EMPEZADA: es la única que avisa de verdad. Ver `plan_aviso_probar`. */}
-                          {res.empezada && (
-                            <button className="route-add" onClick={() => void probarAviso(r.stopId)}>
-                              {getLang() === "en" ? "Test the alert" : "Probar el aviso"}
-                            </button>
-                          )}
-                          {pruebaAviso?.stopId === r.stopId && <div className="small muted">{pruebaAviso.texto}</div>}
+                          {res.empezada && <span className="ko-insignia">{tr("en camino")}</span>}
                         </div>
-                        <div className="small">
+                        <div className="plan-datos">
                           {!llega(r.estado) ? (
                             <span>{textoNoLlega(r)}</span>
                           ) : (
-                            <>
-                              <span className="muted">
-                                {textoPuertas(r)} ·{" "}
-                              </span>
-                              {r.estado === "salvada" ? (
-                                <span>
-                                  {tr("llegas con")} <b>{duracion(r.margenMin)}</b> {tr("de sobra")}
-                                </span>
-                              ) : (
-                                <span>
-                                  ✖ {tr("llegas")} <b>{duracion(r.margenMin)}</b> {tr("tarde: se pierde con este orden")}
-                                </span>
-                              )}
-                            </>
-                          )}
-                          {r.wormhole && (
-                            <span className="plan-wh">
-                              {" · "}◆ {tr("este tramo cruza un wormhole: puede haberse cerrado")}
+                            <span className="plan-dato-ico">
+                              {formaCalc && cynoTipoId != null && <img src={typeIcon(cynoTipoId, 32)} alt="" width={16} height={16} loading="lazy" />}
+                              {textoPuertas(r)}
                             </span>
                           )}
+                          {/* El margen va grande a la derecha; aquí queda lo que el número solo no dice: que
+                              se pierde CON ESTE ORDEN. */}
+                          {r.estado === "perdida" && (
+                            <span className="ko-mal">
+                              {tr("llegas")} {duracion(r.margenMin)} {tr("tarde: se pierde con este orden")}
+                            </span>
+                          )}
+                          {r.wormhole && <span className="ko-ojo">{tr("este tramo cruza un wormhole: puede haberse cerrado")}</span>}
                         </div>
-                        {r.salto?.saltos.map((s, k) => (
-                          <div key={k} className="small plan-salto">
-                            {lineaSalto(s, k > 0 && r.salto?.via != null)}
-                          </div>
-                        ))}
+                        {r.salto?.saltos.map((s, k) => {
+                          const x = partesSalto(s, k > 0 && r.salto?.via != null);
+                          return (
+                            <div key={k} className="plan-datos">
+                              <span>{x.ly}</span>
+                              <span className="plan-dato-ico" title={s.isotopo}>
+                                {isotopoId(s.isotopo) != null && <img src={typeIcon(isotopoId(s.isotopo)!, 32)} alt="" width={16} height={16} loading="lazy" />}
+                                {x.iso}
+                              </span>
+                              {/* La espera al cyno, destacada: es lo que más mueve el reloj y no se ve en el mapa. */}
+                              <span className={x.esperaCyno ? "ko-ojo plan-espera" : ""}>{x.espera}</span>
+                              <span>{x.queda}</span>
+                            </div>
+                          );
+                        })}
                         {/* ★ FASE 3b · el intermedio: en uso, guardado e ignorado, o guardado y que ya no sirve. */}
                         {r.salto?.via != null && (
                           <div className="small plan-salto">
-                            ⤴ {textoViaEnUso(r.salto.via)}{" "}
+                            {textoViaEnUso(r.salto.via)}{" "}
                             <button className="route-add" onClick={() => void fijarVia(r.stopId, null)}>
                               {tr("Quitar intermedio")}
                             </button>
@@ -1912,8 +1974,8 @@ export function PlanNav(props: {
                             </div>
                           );
                         })()}
-                        {llega(r.estado) && <div className="small muted">{lineaMuertes(r)}</div>}
-                        {lineaOtra(r) && <div className="small muted">🛡 {lineaOtra(r)}</div>}
+                        {llega(r.estado) && <div className="plan-datos muted">{lineaMuertes(r)}</div>}
+                        {lineaOtra(r) && <div className="plan-datos muted">{lineaOtra(r)}</div>}
                         {(() => {
                           // Lo que está EN el camino, arriba y destacado; lo lejano, abajo y atenuado.
                           const ms = ordenarMarcas(marcasPlan.filter((m) => m.stop_id === r.stopId));
@@ -1924,7 +1986,7 @@ export function PlanNav(props: {
                           const pos = tramos ? posponer(actual.orden, idx, paradas, tramos, ahora, minSaltoEf, minSitio, formaCalc) : null;
                           return (
                             <div className={`plan-intel ${ms.some((m) => m.aviso === "avisa") ? "suena" : "calla"}`}>
-                              <div>⚠ {saltando ? tr("Intel en el camino del cyno") : tr("Intel en este tramo")}</div>
+                              <div className="ko-etiqueta">{saltando ? tr("Intel en el camino del cyno") : tr("Intel en este tramo")}</div>
                               {comun && <div className="plan-intel-aviso">{textoAviso(comun)}</div>}
                               {ms.map((m) => (
                                 <div
@@ -1954,46 +2016,58 @@ export function PlanNav(props: {
                             </div>
                           );
                         })()}
+                        {/* Solo en la EMPEZADA: es la única que avisa de verdad. Ver `plan_aviso_probar`. */}
+                        {res.empezada && (
+                          <div className="plan-datos">
+                            <button className="route-add" onClick={() => void probarAviso(r.stopId)}>
+                              {getLang() === "en" ? "Test the alert" : "Probar el aviso"}
+                            </button>
+                            {pruebaAviso?.stopId === r.stopId && <span className="muted">{pruebaAviso.texto}</span>}
+                          </div>
+                        )}
                       </div>
-                      <button className="route-stop-del" title={tr("Subir")} disabled={pos === 0} onClick={() => mover(pos, pos - 1)}>
-                        ↑
-                      </button>
-                      <button
-                        className="route-stop-del"
-                        title={tr("Bajar")}
-                        disabled={pos === actual.resultados.length - 1}
-                        onClick={() => mover(pos, pos + 1)}
-                      >
-                        ↓
-                      </button>
-                      <button
-                        className="route-stop-del"
-                        title={tr("Sacar del plan (la escalación no se toca)")}
-                        onClick={() => void quitar(r.stopId)}
-                      >
-                        ✕
-                      </button>
+                      {/* ★ EL DATO QUE DECIDE, grande y a la derecha (docs/ESTILO.md, regla 2): el margen.
+                          Verde si sobra, rojo si llegas tarde; si no se puede contar, una raya neutra. */}
+                      <div className={`ko-dato${r.estado === "salvada" ? " ok" : r.estado === "perdida" ? " mal" : ""}`}>
+                        <span className="ko-dato-valor">{llega(r.estado) ? duracion(r.margenMin) : "—"}</span>
+                        <span className="ko-etiqueta">
+                          {r.estado === "salvada" ? tr("de sobra") : r.estado === "perdida" ? tr("tarde") : tr("no se cuenta")}
+                        </span>
+                      </div>
+                      <div className="plan-mandos">
+                        <button className="route-stop-del" title={tr("Subir")} disabled={pos === 0} onClick={() => mover(pos, pos - 1)}>
+                          ↑
+                        </button>
+                        <button
+                          className="route-stop-del"
+                          title={tr("Bajar")}
+                          disabled={pos === actual.resultados.length - 1}
+                          onClick={() => mover(pos, pos + 1)}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          className="route-stop-del"
+                          title={tr("Sacar del plan (la escalación no se toca)")}
+                          onClick={() => void quitar(r.stopId)}
+                        >
+                          ✕
+                        </button>
+                      </div>
                     </li>
                   );
                 })}
               </ol>
-              {totalSalto && (
-                <div className="small plan-salto">
-                  ⛽ {tr("Total")}:{" "}
-                  {[...totalSalto.iso].map(([t, n]) => `${n.toLocaleString(getLang())} ${t}`).join(" · ")} · {tr("acabas con")} ~
-                  {minutos(totalSalto.ultimo.fatigaMin)} {tr("de fatiga")} (~{minutos(totalSalto.ultimo.cooldownMin)} {tr("de cooldown")})
-                </div>
-              )}
               {/* ★ APARTE Y NO EN EL RECORRIDO: estas se pierden hagas lo que hagas, así que no
                   gastan viaje ni se arrastran. Ver `separarImposibles` en plan.ts. */}
               {actual.imposibles.length > 0 && (
-                <>
-                  <div className="nav-head">✖ {tr("No llegas ni yendo directo")}</div>
+                <div className="plan-aparte">
+                  <span className="ko-etiqueta">{tr("No llegas ni yendo directo")}</span>
                   <ul className="plan-nav-fuera">
                     {actual.imposibles.map((im) => {
                       const res = calc.find((x) => x.p.id === im.stopId)!.p.resuelta!;
                       return (
-                        <li key={im.stopId} className="plan-parada plan-perdida">
+                        <li key={im.stopId} className="plan-fuera-fila">
                           <div className="plan-cuerpo">
                             <div>
                               <b>{res.titulo || tr("(sin título)")}</b>{" "}
@@ -2001,12 +2075,13 @@ export function PlanNav(props: {
                                 {nameOf(res.system_id!) || res.system_name}
                               </a>
                             </div>
-                            <div className="small">
+                            <div className="plan-datos">
                               <span className="muted">
-                                {im.saltos} {tr("puertas")} ·{" "}
+                                {im.saltos} {tr("puertas")}
                               </span>
-                              ✖ {tr("yendo directo llegas")} <b>{duracion(im.margenMin)}</b>{" "}
-                              {tr("tarde: perdida hagas lo que hagas")}
+                              <span className="ko-mal">
+                                {tr("yendo directo llegas")} {duracion(im.margenMin)} {tr("tarde: perdida hagas lo que hagas")}
+                              </span>
                             </div>
                           </div>
                           <button
@@ -2020,7 +2095,7 @@ export function PlanNav(props: {
                       );
                     })}
                   </ul>
-                </>
+                </div>
               )}
             </>
           )}
@@ -2029,8 +2104,8 @@ export function PlanNav(props: {
           )}
 
           {fuera.length > 0 && (
-            <>
-              <div className="nav-head">{tr("Fuera del cálculo")}</div>
+            <div className="plan-aparte">
+              <span className="ko-etiqueta">{tr("Fuera del cálculo")}</span>
               <ul className="plan-nav-fuera">
                 {fuera.map((p) => (
                   <li key={p.id} className={p.fallo ? "fits-err small" : "small muted"}>
@@ -2051,7 +2126,7 @@ export function PlanNav(props: {
                   </li>
                 ))}
               </ul>
-            </>
+            </div>
           )}
         </>
       )}

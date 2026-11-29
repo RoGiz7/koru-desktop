@@ -48,10 +48,18 @@
   --border-2: #3a3a3a;
   --border-accent: #2a3340;
   --border-accent-2: #3a4654;
-  /* Estado */
+  /* Estado — EL COLOR ES JUICIO: verde va bien, rojo se pierde, ámbar ojo. Nada más los lleva, y
+     son iguales en todas las plantillas (lo que identifica va en el acento del tema). Ver
+     docs/ESTILO.md. ⚠️ El ámbar andaba en cuatro valores (#d29922, #e0a24a y #ffb24a escritos a mano
+     o de reserva en `var(--warn, …)`, sin que `--warn` existiera): ahora es uno. */
   --danger: #ff5a5a;
   --danger-text: #ff7676;
+  --danger-bg: rgba(255, 90, 90, 0.07);
+  --danger-border: rgba(255, 90, 90, 0.5);
   --ok: #5ad18b;
+  --warn: #e0a24a;
+  --warn-bg: rgba(224, 162, 74, 0.1);
+  --warn-border: rgba(224, 162, 74, 0.45);
   /* Radios */
   --radius-sm: 8px;
   --radius-md: 10px;
@@ -6972,7 +6980,7 @@ h4 {
 /* El aviso del retroceso de versión. Ámbar y no rojo: no es un error, es una consecuencia que hay
    que saber antes de decidir. El rojo de esta app significa hostiles en local. */
 .tb-vieja-aviso {
-  color: var(--warn, #d29922);
+  color: var(--warn);
   line-height: 1.35;
 }
 .tb-vieja-acciones {
@@ -9148,7 +9156,7 @@ button.cz-calor-h:hover,
 }
 /* «ninguna en uso» con 27 fichas traídas es lo más importante de la cabecera: el BOM no las usa. */
 .fac-count .fac-none {
-  color: var(--warn, #d29922);
+  color: var(--warn);
 }
 .fac-table {
   width: 100%;
@@ -9474,8 +9482,8 @@ button.cz-calor-h:hover,
   border: 1px solid var(--pos, #4caf50);
 }
 .bom-conf.warn {
-  color: var(--warn, #e0a24a);
-  border: 1px solid var(--warn, #e0a24a);
+  color: var(--warn);
+  border: 1px solid var(--warn);
 }
 
 /* F1c: ficha de la estructura. Los rigs son lo único que ESI no expone y hay que elegir a mano. */
@@ -9526,7 +9534,7 @@ button.cz-calor-h:hover,
   color: var(--fg-muted, #888);
 }
 .bom-rig-state.unmapped {
-  color: var(--warn, #e0a24a);
+  color: var(--warn);
 }
 .bom-table td {
   font-variant-numeric: tabular-nums;
@@ -10008,7 +10016,7 @@ button.cz-calor-h:hover,
 /* Aviso de scope ESI que falta, junto a «Enviar a EVE». Ámbar de «esto no es un error, es algo que
    tienes que hacer tú una vez», no rojo de fallo. */
 .route-scope-warn {
-  color: #ffb24a;
+  color: var(--warn);
   line-height: 1.3;
   margin: 0.15rem 0;
 }
@@ -10320,7 +10328,7 @@ button.cz-calor-h:hover,
 /* Aviso dentro de la ficha de instalación: algo declarado que el juego no permite. Ámbar, no rojo:
    es un dato tuyo que no cuadra, no una avería de la app. */
 .fac-wiz .warn {
-  color: var(--warn, #d29922);
+  color: var(--warn);
 }
 
 /* ---------- F3 · Producción (histórico de industria) ---------- */
@@ -10339,12 +10347,12 @@ button.cz-calor-h:hover,
   line-height: 1.45;
 }
 .prod-aviso {
-  border-left-color: var(--warn, #d29922);
+  border-left-color: var(--warn);
 }
 /* Lo que NO entra en el total. Ámbar: no es un fallo, es un dato que falta — y callarlo sería
    dar un total incompleto con cara de exacto. */
 .prod-falta {
-  color: var(--warn, #d29922);
+  color: var(--warn);
 }
 /* Variables del TEMA, no colores a mano: hay 12 temas por facción y un panel con su propio gris
    se vería como un parche en once de ellos. */
@@ -10398,7 +10406,7 @@ button.cz-calor-h:hover,
 /* La privacidad en ámbar: no es una advertencia de peligro, es algo que hay que saber ANTES de
    pulsar. Rojo asustaría; gris se leería como pie de página. */
 .flt-privacidad {
-  border-left-color: var(--warn, #d29922);
+  border-left-color: var(--warn);
   margin-top: 1.4rem;
 }
 .flt-arranque {
@@ -10442,7 +10450,7 @@ button.cz-calor-h:hover,
   50% { opacity: 0.25; }
 }
 .flt-aviso {
-  color: var(--warn, #d29922);
+  color: var(--warn);
 }
 .flt-vacio {
   padding: 1rem 0;
@@ -12368,14 +12376,103 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   border-color: var(--ok) !important;
   color: var(--ok);
 }
+/* ★★ PIEZAS DEL ESTILO DE KORU (estética del 29-11; las reglas en docs/ESTILO.md). Genéricas a
+   propósito: el siguiente panel las usa en vez de inventar otras. Líneas de 1 px, esquinas rectas,
+   sin sombras ni degradados, y ningún color escrito aquí: todo sale de las variables del tema. */
+/* Etiqueta pequeña en mayúsculas, en la tipografía de títulos. `--fg-muted-2` y no `--fg-muted`:
+   el gris de `--fg-muted` (#888) no llega a AA en letra pequeña sobre `--bg-surface`. */
+.ko-etiqueta {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-muted-2);
+}
+/* Franja de cifras del conjunto: celdas separadas por 1 px (el hueco deja ver el borde). */
+.ko-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1px;
+  background: var(--border-accent);
+  border: 1px solid var(--border-accent);
+  margin: 0.5rem 0;
+}
+.ko-cifra { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0.7rem; background: var(--bg-panel-accent); min-width: 0; }
+.ko-cifra-valor {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.ko-cifra-de { font-size: 0.95rem; color: var(--fg-muted-2); font-weight: 600; }
+.ko-cifra-pie { font-size: 0.75rem; color: var(--fg-muted-2); }
+/* Franja de una línea (el intel). Neutra; ámbar SOLO con `.ojo`. */
+.ko-franja {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.4rem 0.6rem;
+  margin: 0.4rem 0;
+  border: 1px solid var(--border-accent-2);
+  font-size: 0.85rem;
+  color: var(--fg);
+}
+.ko-franja.ojo { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn); }
+/* El dato que decide: grande, a la derecha, con su etiqueta debajo. El color, solo si es juicio. */
+.ko-dato { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.ko-dato-valor {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--fg-muted-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ko-dato.ok .ko-dato-valor { color: var(--ok); }
+.ko-dato.mal .ko-dato-valor,
+.ko-dato.mal .ko-etiqueta { color: var(--danger-text); }
+/* Insignia que IDENTIFICA (no juzga): en el acento del tema. */
+.ko-insignia {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  border: 1px solid var(--accent-border);
+  padding: 0 0.4rem;
+}
+/* Texto con juicio dentro de una línea neutra. */
+.ko-ojo { color: var(--warn); }
+.ko-mal { color: var(--danger-text); }
+
+/* ----- El panel del plan, con esas piezas ----- */
 .plan-nav {
   margin: 0.2rem 0 0.8rem;
-  padding: 0.5rem 0.6rem;
+  padding: 0.7rem 0.8rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
 }
-.plan-nav-head { display: flex; align-items: center; gap: 0.4rem; margin-top: 0; }
-.plan-nav-head .route-stop-del { margin-left: auto; }
+.plan-nav-head { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.4rem; }
+.plan-titulo { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; margin-right: auto; }
+.plan-nombre { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; line-height: 1.05; color: var(--fg); }
+.plan-viaje {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border-accent-2);
+  background: var(--bg-panel-accent);
+}
+.plan-viaje-txt { display: flex; flex-direction: column; }
+.plan-viaje-nom { font-weight: 600; font-size: 0.9rem; color: var(--fg); }
 .plan-nav-ajustes {
   display: flex;
   flex-wrap: wrap;
@@ -12383,59 +12480,76 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   gap: 0.6rem;
   margin: 0.4rem 0;
 }
-.plan-nav-resumen { margin: 0.3rem 0; }
 .plan-nav-lista, .plan-nav-fuera {
   list-style: none;
   margin: 0.3rem 0;
   padding: 0;
 }
 .plan-nav-lista.arrastrando { cursor: grabbing; user-select: none; }
+/* Una parada: asa · número · cuerpo · el margen grande · subir/bajar/sacar. Separadas por una línea
+   fina arriba, sin caja ni borde grueso de color a un lado (la marca de antes). */
 .plan-parada {
+  display: grid;
+  grid-template-columns: auto 1.6rem minmax(0, 1fr) minmax(5.5rem, auto) auto;
+  align-items: start;
+  column-gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+}
+.plan-parada.cogida { opacity: 0.5; }
+.plan-parada.hueco-arriba { border-top-color: var(--accent-border); }
+.plan-parada.hueco-abajo { border-bottom: 1px solid var(--accent-border); }
+.plan-asa { cursor: grab; padding: 0.15rem 0.1rem 0; color: var(--fg-muted-2); touch-action: none; }
+.plan-asa:hover { color: var(--fg); }
+.plan-num {
+  width: 1.5rem;
+  height: 1.5rem;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.5rem;
-  margin-bottom: 0.3rem;
-  border: 1px solid var(--border);
-  border-left-width: 4px;
-  border-radius: 6px;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  border: 1px solid var(--border-accent-2);
+  background: var(--bg-panel-accent);
+  color: var(--fg);
 }
-.plan-parada.plan-ok { border-left-color: var(--ok); }
-.plan-parada.plan-perdida { border-left-color: var(--danger); background: rgba(255, 90, 90, 0.07); }
-.plan-parada.plan-perdida b { color: var(--danger-text); }
-.plan-parada.plan-sinruta { border-left-color: #ffb24a; }
-.plan-parada.cogida { opacity: 0.5; }
-.plan-parada.hueco-arriba { box-shadow: 0 -3px 0 0 #58a6ff; }
-.plan-parada.hueco-abajo { box-shadow: 0 3px 0 0 #58a6ff; }
-.plan-asa { cursor: grab; padding: 0 0.2rem; opacity: 0.6; touch-action: none; }
-.plan-asa:hover { opacity: 1; }
-.plan-num { font-weight: 600; min-width: 1.2rem; text-align: right; }
-.plan-cuerpo { flex: 1 1 auto; min-width: 0; }
+.plan-num.camino { border-color: var(--accent-border); background: var(--bg-panel-accent-2); color: var(--accent-text); }
+.plan-num.mal { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-text); }
+.plan-cuerpo { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.plan-cabeza { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.plan-cabeza b { font-size: 0.95rem; }
 .plan-sys { cursor: pointer; }
-.plan-wh { color: #3ad6e0; }
-/* Fase 2. «▶ en camino»: el tramo que AVISA del intel. */
-.plan-empezada { color: var(--ok); font-size: 0.85em; }
-.plan-seguro { margin: 0.3rem 0; padding: 0.3rem 0.5rem; border-left: 2px solid #4a90d9; }
-/* Fase 3a: la línea de cada salto (al, isótopos, espera y con qué quedas) y el editor de la forma. */
-.plan-salto { color: #8fb8e8; }
+/* Los datos de la parada, en una línea que envuelve. */
+.plan-datos { display: flex; align-items: center; gap: 0.35rem 0.9rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--fg); }
+.plan-dato-ico { display: inline-flex; align-items: center; gap: 0.3rem; }
+.plan-espera { font-weight: 600; }
+.plan-mandos { display: flex; flex-direction: column; align-items: center; }
+/* Lo que no entra en el recorrido, aparte y discreto. */
+.plan-aparte { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.6rem 0 0; padding: 0.5rem 0.7rem; border: 1px dashed var(--border-accent-2); }
+.plan-fuera-fila { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.15rem 0; }
+.plan-seguro { margin: 0.3rem 0; padding: 0.3rem 0.5rem; border: 1px solid var(--border-accent-2); }
+/* Fase 3a: los saltos (al, isótopos, espera y con qué quedas) y el editor de la forma. */
+.plan-salto { color: var(--fg); }
 /* ⚠️ `flex-basis: 100%`: el editor vive dentro de `.plan-nav-ajustes`, que es una fila flex que
    envuelve, y medía lo que su contenido. Lo que venía detrás («Quién salta», y antes «Minutos por
    salto» y «Minutos en cada sitio») cabía a su lado y se iba a la derecha. A lo ancho, empuja lo
    siguiente a la fila de abajo. */
-.plan-forma-editor { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.3rem 0; padding: 0.35rem 0.5rem; border: 1px solid #3a4a5c; border-radius: 4px; flex-basis: 100%; box-sizing: border-box; }
+.plan-forma-editor { display: flex; flex-direction: column; gap: 0.25rem; margin: 0.3rem 0; padding: 0.35rem 0.5rem; border: 1px solid var(--border-accent-2); flex-basis: 100%; box-sizing: border-box; }
 .plan-forma-botones { display: flex; gap: 0.4rem; align-items: center; }
 .plan-forma-borrar { margin-left: auto; }
 /* Los 70 px fijos de `.route-stop-label` partían «Cómo viajas» y «Quién pone el cyno» en dos líneas.
    Solo en las filas del plan: las del planificador del mapa siguen como estaban. */
 .plan-nav-ajustes .route-stop-label { width: auto; min-width: 70px; white-space: nowrap; }
 .plan-forma-editor input:not([type="number"]) { width: 14rem; }
-/* Intel en un tramo. Los dos estados se distinguen a propósito: el que suena va en rojo lleno y el
-   marcado en silencio con borde DISCONTINUO — tiene que verse marcado, no parecer limpio. */
-.plan-intel { margin-top: 0.25rem; padding: 0.25rem 0.45rem; border-radius: 4px; font-size: 0.85em; }
-.plan-intel.suena { border: 1px solid var(--danger); background: rgba(192, 57, 43, 0.12); color: var(--danger-text); }
-.plan-intel.calla { border: 1px dashed #b4711e; background: rgba(180, 113, 30, 0.08); }
-.plan-intel-linea { margin-top: 0.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan-intel-aviso { opacity: 0.85; white-space: normal; }
+/* Intel en un tramo: es «ojo», así que ámbar (antes, rojo: el rojo es solo «se pierde»). Los dos
+   estados se siguen distinguiendo a propósito: el que suena, borde lleno; el marcado en silencio,
+   DISCONTINUO — tiene que verse marcado, no parecer limpio. */
+.plan-intel { padding: 0.3rem 0.5rem; font-size: 0.85em; color: var(--warn); }
+.plan-intel.suena { border: 1px solid var(--warn-border); background: var(--warn-bg); }
+.plan-intel.calla { border: 1px dashed var(--warn-border); }
+.plan-intel .ko-etiqueta { color: var(--warn); }
+.plan-intel-linea { margin-top: 0.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+.plan-intel-aviso { white-space: normal; }
 /* Lo que está EN el camino manda; lo que está a varios saltos se lee, pero no compite. */
 .plan-intel-linea.en-camino { font-weight: 600; }
-.plan-intel-linea.lejos { opacity: 0.6; }
+.plan-intel-linea.lejos { color: var(--fg-muted-2); }

@@ -3915,6 +3915,10 @@ const EN: Record<string, string> = {
   "orden tuyo": "your order",
   "paradas el orden es por caducidad, no el óptimo.": "stops the order is by expiry, not the optimum.",
   "recorrido": "travel",
+  // Estética del panel del plan (29-11): etiquetas de la franja de cifras y del margen de cada parada.
+  "esperas": "waiting",
+  "isótopos": "isotopes",
+  "no se cuenta": "not counted",
   "tarde: se pierde con este orden": "late: lost with this order",
   "vendida: la corre el comprador": "sold: the buyer runs it",
   "ya no está por hacer": "no longer to do",
