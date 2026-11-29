@@ -124,6 +124,28 @@ console.log("Posiciones sin confirmar");
   cards = fusionarRefresh({}, [tarjeta(10, JITA)], t0);
   cards = aplicarSondeo(cards, [sondeo(10, { motivo: "sin_token" })], t0 + 100 * S);
   ok(sinConfirmar(Object.values(cards), t0 + 100 * S)[0]?.motivo === "sin_token", "sin token: sale con «sin_token»");
+
+  // `online` en una vuelta que no confirma nada: se queda como estaba. El intel filtra con
+  // `online !== false`: un null aquí mete a un desconectado como origen, desde su posición vieja.
+  cards = fusionarRefresh({}, [tarjeta(12, JITA, { online: false })], t0);
+  cards = aplicarSondeo(cards, [sondeo(12, { online: null, motivo: "sin_token" })], t0 + 30 * S);
+  ok(cards[12].online === false, "desconectado con certeza + sondeo sin_token: sigue desconectado");
+  cards = fusionarRefresh(cards, [tarjeta(12, null, { online: null })], t0 + 60 * S);
+  ok(cards[12].online === false, "desconectado con certeza + refresh() sin sistema: sigue desconectado");
+  // Lo mismo por la otra rama del refresh(): la tarjeta anterior tampoco tenía sistema.
+  cards = fusionarRefresh({}, [tarjeta(15, null, { online: false })], t0);
+  cards = fusionarRefresh(cards, [tarjeta(15, null, { online: null })], t0 + 30 * S);
+  ok(cards[15].online === false, "desconectado sin sistema + refresh() sin confirmar: sigue desconectado");
+  cards = fusionarRefresh({}, [tarjeta(13, JITA, { online: true })], t0);
+  cards = aplicarSondeo(cards, [sondeo(13, { online: null, motivo: "sin_token" })], t0 + 30 * S);
+  ok(cards[13].online === true, "conectado + sondeo sin_token: sigue conectado");
+  // Un true/false que trae la vuelta es cierto aunque `/location/` fallase: manda.
+  cards = aplicarSondeo(cards, [sondeo(13, { online: false, motivo: "sin_respuesta_posicion" })], t0 + 60 * S);
+  ok(cards[13].online === false, "sin confirmar posición pero con `online` cierto: manda el nuevo");
+  // Vuelta que SÍ confirma con `online` desconocido: null, como siempre; un false viejo no se pega.
+  cards = fusionarRefresh({}, [tarjeta(14, JITA, { online: false })], t0);
+  cards = aplicarSondeo(cards, [sondeo(14, { system_id: JITA, online: null, confirmado: true })], t0 + 30 * S);
+  ok(cards[14].online === null, "vuelta que confirma posición con `online` desconocido: null, no el false viejo");
 }
 
 console.log(`\n${cuenta - fallos}/${cuenta} bien`);

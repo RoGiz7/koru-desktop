@@ -36,7 +36,22 @@ export type TarjetaPos = CharacterCard & ConfirmacionPos;
  *    la posición anterior (sistema, nombre y nave) y su hora: el dato no se quita, solo deja de
  *    estar confirmado. Antes se perdía hasta el siguiente sondeo y el personaje desaparecía del
  *    mapa y de los orígenes del intel sin decirlo.
+ *  · `online`: ver `onlineTrasVuelta`.
  *  · Solo para quien sigue en la lista nueva: uno quitado o borrado desaparece, como siempre. */
+/** ★ Qué `online` le queda a una tarjeta tras una vuelta (sondeo o `refresh()`).
+ *  · Un `true`/`false` que trae la vuelta es un dato cierto: manda siempre.
+ *  · `null` en una vuelta que NO confirmó nada de él (token caído, `/location/` sin respuesta): se
+ *    queda el de antes. ⚠️ Con `online: p.online` a secas, el `null` de `sin_token` borraba un
+ *    `false` cierto, y el intel (`c.online !== false`) pasaba a contar a un piloto desconectado
+ *    como origen, desde su posición vieja. Antes de los motivos esa tarjeta ni se tocaba.
+ *  · `null` en una vuelta que SÍ confirmó (hay `/location/` buena pero `/online/` falló o no hay
+ *    permiso): `null`, como siempre. Conservar ahí un `false` lo dejaría pegado para siempre a
+ *    quien ya no tiene permiso de `online`, fuera del intel sin decirlo. */
+export function onlineTrasVuelta(antes: boolean | null | undefined, nuevo: boolean | null, confirma: boolean): boolean | null {
+  if (nuevo != null) return nuevo;
+  return confirma ? null : antes ?? null;
+}
+
 export function fusionarRefresh(prev: Record<number, TarjetaPos>, nuevas: CharacterCard[], ahoraMs: number): Record<number, TarjetaPos> {
   const m: Record<number, TarjetaPos> = {};
   for (const c of nuevas) {
@@ -47,6 +62,7 @@ export function fusionarRefresh(prev: Record<number, TarjetaPos>, nuevas: Charac
     if (c.system_id == null && p?.system_id != null) {
       m[c.character_id] = {
         ...c,
+        online: onlineTrasVuelta(p.online, c.online, confirma),
         system_id: p.system_id,
         system_name: p.system_name,
         ship_type_id: p.ship_type_id,
@@ -59,6 +75,7 @@ export function fusionarRefresh(prev: Record<number, TarjetaPos>, nuevas: Charac
     } else {
       m[c.character_id] = {
         ...c,
+        online: onlineTrasVuelta(p?.online, c.online, confirma),
         pos_confirmada_ms: confirma ? ahoraMs : p?.pos_confirmada_ms ?? null,
         tarjeta_desde_ms: desde,
         pos_motivo: motivo,
@@ -85,7 +102,7 @@ export function aplicarSondeo(prev: Record<number, TarjetaPos>, ps: PositionUpda
       system_name: p.system_id != null && p.system_id !== card.system_id ? p.system_name : card.system_name,
       ship_type_id: p.ship_type_id ?? card.ship_type_id,
       ship_type_name: p.ship_type_name ?? card.ship_type_name,
-      online: p.online,
+      online: onlineTrasVuelta(card.online, p.online, p.confirmado),
       pos_confirmada_ms: p.confirmado ? ahoraMs : card.pos_confirmada_ms ?? null,
       pos_motivo: p.confirmado ? null : p.motivo ?? card.pos_motivo ?? null,
     };
