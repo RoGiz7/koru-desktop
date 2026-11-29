@@ -723,6 +723,15 @@ export function PlanNav(props: {
     });
   }
   const [otroAbierto, setOtroAbierto] = useState<number | null>(null);
+  /** Paradas (no en camino) con la lista del intel desplegada. La en camino la lleva siempre entera. */
+  const [intelAbierto, setIntelAbierto] = useState<Set<number>>(new Set());
+  const alternarIntel = (stopId: number) =>
+    setIntelAbierto((a) => {
+      const n = new Set(a);
+      if (n.has(stopId)) n.delete(stopId);
+      else n.add(stopId);
+      return n;
+    });
   /** «Probar el aviso»: un reporte de mentira en el destino, por el MISMO camino que el de verdad.
    *  El resultado se dice en la fila: si el sistema rechazó la notificación, o si los avisos están
    *  apagados (entonces uno de verdad no sonaría, y la prueba no puede hacer creer que sí). */
@@ -2054,11 +2063,43 @@ export function PlanNav(props: {
                           const comun = avisoComun(ms);
                           const idx = paradas.findIndex((x) => x.stopId === r.stopId);
                           const pos = tramos ? posponer(actual.orden, idx, paradas, tramos, ahora, minSaltoEf, minSitio, formaCalc) : null;
+                          const abierta = res.empezada || intelAbierto.has(r.stopId);
                           return (
                             <div className={`plan-intel ${ms.some((m) => m.aviso === "avisa") ? "suena" : "calla"}`}>
                               <div className="ko-etiqueta">{saltando ? tr("Intel en el camino del cyno") : tr("Intel en este tramo")}</div>
                               {comun && <div className="plan-intel-aviso">{textoAviso(comun)}</div>}
-                              {ms.map((m) => (
+                              {/* ★ La lista ENTERA solo en la parada en camino (la que suena). En las demás,
+                                  un resumen (cuántos, el más cercano y hace cuánto) y la lista detrás de un
+                                  botón: no se pierde nada, pero diez paradas con su lista ahogaban la que
+                                  importa. «Hacer antes otra parada» se queda a la vista, sin desplegar. */}
+                              {!abierta && (() => {
+                                const m = ms[0]; // `ordenarMarcas`: el más cercano al camino, y el más reciente
+                                const en = getLang() === "en";
+                                const n = ms.length;
+                                const donde =
+                                  m.jumps === 0
+                                    ? en ? "on the route" : "en el camino"
+                                    : en
+                                      ? `${m.jumps} ${m.jumps === 1 ? "gate" : "gates"} off the route`
+                                      : `a ${m.jumps} ${m.jumps === 1 ? "puerta" : "puertas"} del camino`;
+                                return (
+                                  <div className="plan-intel-resumen">
+                                    <span>
+                                      {en ? `${n} ${n === 1 ? "report" : "reports"} · the closest, ` : `${n} ${n === 1 ? "aviso" : "avisos"} · el más cercano, `}
+                                      <b>{m.system}</b> {donde}, {haceMin(m.ts_ms, Date.now())}
+                                    </span>
+                                    <button className="route-add" onClick={() => alternarIntel(r.stopId)}>
+                                      {en ? "Show the list" : "Ver la lista"}
+                                    </button>
+                                  </div>
+                                );
+                              })()}
+                              {abierta && !res.empezada && (
+                                <button className="route-add" onClick={() => alternarIntel(r.stopId)}>
+                                  {getLang() === "en" ? "Hide the list" : "Ocultar la lista"}
+                                </button>
+                              )}
+                              {abierta && ms.map((m) => (
                                 <div
                                   key={`${m.sys_id}-${m.ts_ms}`}
                                   className={`plan-intel-linea ${m.jumps === 0 ? "en-camino" : "lejos"}`}
