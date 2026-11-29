@@ -374,6 +374,17 @@ la ventana principal—, nunca por número.
      resto va tras un «+N» con buscador. `online: null` no cuenta como conectado; el «!» de un
      recogido lo lleva el botón. Regla pura en `src/listaPersonajes.ts`, probada con
      `scripts/verificar_lista_personajes.mjs`. Para el changelog de la próxima release.
+✅ **Arreglado el 29-11 · abrir el panel del plan apagaba la vigilancia del tramo empezado.**
+   Existía desde la fase 2. Con el panel abierto, sin origen desde el que calcular (en Global, o
+   con un personaje sin posición, y el plan sin origen fijo), el panel no tenía `resultados`,
+   mandaba `[]`, y `tramosPanel ?? tramosEmpezados(...)` no caía a las empezadas porque `[]` no
+   es «panel cerrado». El tramo del «▶ Voy» dejaba de vigilarse sin decir nada: el panel solo
+   enseña «El intel mira N tramos» con N > 0. **Cómo se encontró:** no por un fallo visto, sino
+   preparando la pastilla «Solo el plan», al exigir leer el camino del panel abierto antes de
+   afirmar que el aviso del plan suena con los orígenes vacíos. Ahora `tramosDelPanel` y
+   `tramosEmpezados` comparten `tramoEmpezado` (plan.ts), con casos en `verificar_plan`.
+   ⏳ **Queda, sin tocar:** con el panel abierto solo se vigila ESE plan; las empezadas de OTROS
+   planes dejan de vigilarse mientras está abierto (con el panel cerrado entran todas).
 8. **Menor · corporación y alianza en `refresh()`**: si falla `/characters/{id}/`,
    `get_character_cards` manda `corporation_id` y `alliance_id` a `null` y el `...c` de
    `fusionarRefresh` borra los buenos; si falla `resolve_names`, se pierden sus nombres con ids

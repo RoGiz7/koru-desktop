@@ -26,7 +26,7 @@ import {
   llega,
   formaSalto,
   cacheSalto,
-  caminoVigilado,
+  tramosDelPanel,
   resumenMarcas,
   ordenarMarcas,
   avisoComun,
@@ -503,35 +503,30 @@ export function PlanNav(props: {
   // ==== FASE 2 · MITAD B: el intel mira hacia delante ====
   // Los tramos del recorrido que aún no has hecho (las hechas ya no están en `calc`). El EMPEZADO
   // (el del «▶ Voy») se cuenta desde donde estás AHORA: lo que ya pasaste no entra.
-  const tramosIntel: PlanTramoIntel[] = useMemo(() => {
-    if (!actual) return [];
-    const out: PlanTramoIntel[] = [];
-    for (const r of actual.resultados) {
-      if (!llega(r.estado)) continue;
-      const p = calc.find((x) => x.p.id === r.stopId)!;
-      // Caducada mientras el panel estaba abierto (aún no se ha recargado): ya no es camino.
-      if (p.c.caducaMs <= ahora) continue;
-      const res = p.p.resuelta!;
-      let sistemas = r.path;
-      // El empezado se cuenta desde donde está quien CRUZA el camino: tú a puertas; saltando, el
-      // cyno (y si no se sabe dónde está, se supone que donde el que salta).
-      const desde = saltando ? cynoLoc ?? saltaLoc ?? hereSystemId : hereSystemId;
-      if (res.empezada && desde != null) {
-        // Fase 3b: la MISMA regla que con el panel cerrado. Aquí el intermedio ya viene validado
-        // por el cálculo (`r.salto.via` solo existe si se usó); el guardado que no sirve no entra.
-        sistemas = caminoVigilado(desde, p.c.systemId, saltando ? r.salto?.via ?? null : null, saltaLoc, calcTramo);
-      }
-      out.push({
-        stop_id: r.stopId,
-        destino: nameOf(p.c.systemId) || res.system_name,
-        sistemas,
-        empezado: res.empezada,
-        ...(saltando ? { quien: cyno != null ? nombrePj(cyno) : tr("el cyno") } : {}),
-      });
-    }
-    return out;
+  const tramosIntel: PlanTramoIntel[] = useMemo(
+    () =>
+      tramosDelPanel(
+        actual?.resultados ?? null,
+        calc.map((x) => ({
+          stopId: x.p.id,
+          systemId: x.c.systemId,
+          destino: nameOf(x.c.systemId) || x.p.resuelta!.system_name,
+          caducaMs: x.c.caducaMs,
+          empezada: x.p.resuelta!.empezada,
+          viaGuardada: x.p.via_system_id,
+        })),
+        // El empezado se cuenta desde donde está quien CRUZA el camino: tú a puertas; saltando, el
+        // cyno (y si no se sabe dónde está, se supone que donde el que salta).
+        saltando ? cynoLoc ?? saltaLoc ?? hereSystemId : hereSystemId,
+        saltando,
+        saltaLoc,
+        saltando ? (cyno != null ? nombrePj(cyno) : tr("el cyno")) : undefined,
+        calcTramo,
+        ahora,
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actual, calc, hereSystemId, calcTramo, nameOf, ahora, saltando, cynoLoc, saltaLoc, cyno]);
+    [actual, calc, hereSystemId, calcTramo, nameOf, ahora, saltando, cynoLoc, saltaLoc, cyno],
+  );
   const tramosIntelKey = JSON.stringify(tramosIntel);
   useEffect(() => {
     onTramosIntel(tramosIntel);

@@ -1161,20 +1161,117 @@ export function tramosEmpezados(
 ): PlanTramoIntel[] {
   const out: PlanTramoIntel[] = [];
   for (const e of empezadas) {
-    const caduca = Date.parse(e.caduca_at);
-    if (!(caduca > ahoraMs)) continue;
     const c = camino?.(e);
     // Sin saber dónde está el cyno se SUPONE que sale de donde tú: se dice en el panel.
-    const desde = c ? c.desde ?? aqui : aqui;
-    // Fase 3b: el intermedio solo cuenta saltando (a puertas, Rust ya lo manda vacío).
-    const via = c ? e.via_system_id ?? null : null;
-    out.push({
-      stop_id: e.stop_id,
-      destino: nameOf(e.system_id) || e.system_name,
-      sistemas: caminoVigilado(desde, e.system_id, via, c?.saltaEn ?? null, calc),
-      empezado: true,
-      ...(c ? { quien: c.quien } : {}),
-    });
+    const t = tramoEmpezado(
+      {
+        stop_id: e.stop_id,
+        system_id: e.system_id,
+        destino: nameOf(e.system_id) || e.system_name,
+        caducaMs: Date.parse(e.caduca_at),
+        // Fase 3b: el intermedio solo cuenta saltando (a puertas, Rust ya lo manda vacío).
+        via: c ? e.via_system_id ?? null : null,
+        quien: c?.quien,
+      },
+      c ? c.desde ?? aqui : aqui,
+      c?.saltaEn ?? null,
+      calc,
+      ahoraMs,
+    );
+    if (t) out.push(t);
+  }
+  return out;
+}
+
+/** Una parada EMPEZADA, como la ven los dos caminos (panel abierto y cerrado). */
+export type EmpezadaVigilable = {
+  stop_id: number;
+  system_id: number;
+  destino: string;
+  caducaMs: number;
+  /** El intermedio, solo saltando. */
+  via: number | null;
+  /** Saltando, de quién es el camino (el cyno). `undefined` = el tuyo. */
+  quien?: string;
+};
+
+/** ★ LA REGLA DEL TRAMO EMPEZADO, una sola para el panel abierto y el cerrado: caducada fuera; si
+ *  no, el camino de `caminoVigilado` desde `desde`, y sin `desde` el destino solo (o intermedio y
+ *  destino). `null` = no se vigila (caducada). Un `caduca_at` ilegible da `NaN` y tampoco entra. */
+export function tramoEmpezado(
+  e: EmpezadaVigilable,
+  desde: number | null,
+  saltaEn: number | null,
+  calc: (desde: number, hasta: number) => Tramo,
+  ahoraMs: number,
+): PlanTramoIntel | null {
+  if (!(e.caducaMs > ahoraMs)) return null;
+  return {
+    stop_id: e.stop_id,
+    destino: e.destino,
+    sistemas: caminoVigilado(desde, e.system_id, e.via, saltaEn, calc),
+    empezado: true,
+    ...(e.quien !== undefined ? { quien: e.quien } : {}),
+  };
+}
+
+/** Una parada del plan ABIERTO, para `tramosDelPanel`. */
+export type ParadaPanel = {
+  stopId: number;
+  systemId: number;
+  destino: string;
+  caducaMs: number;
+  empezada: boolean;
+  /** El intermedio GUARDADO: solo lo usa el tramo empezado que el cálculo no cubrió. */
+  viaGuardada: number | null;
+};
+
+/** ★ LO QUE VIGILA EL PANEL ABIERTO: todos los tramos que faltan, marcados, y el empezado suena.
+ *  · Con cálculo (`resultados`): cada parada que llega, con su `path`; la empezada, desde donde
+ *    está quien cruza el camino (`desde`), si se sabe.
+ *  · 🚨 Y TODA parada empezada sin caducar que el cálculo no cubra, con `tramoEmpezado`: la MISMA
+ *    regla que con el panel cerrado. Pasaba desde la fase 2: sin origen desde el que calcular (en
+ *    Global y con el plan sin origen fijo) no había `resultados`, el panel mandaba `[]` y, como
+ *    `[]` no es «panel cerrado», el mapa no caía a las empezadas. Abrir el panel APAGABA la
+ *    vigilancia del tramo empezado, sin decirlo. Lo mismo una empezada que el cálculo da por «no
+ *    llega»: con el panel cerrado se vigila, así que abierto también.
+ *  · Los NO empezados sin cálculo no se vigilan: como con el panel cerrado. */
+export function tramosDelPanel(
+  resultados: ResultadoParada[] | null,
+  paradas: ParadaPanel[],
+  desde: number | null,
+  saltando: boolean,
+  saltaEn: number | null,
+  quien: string | undefined,
+  calc: (desde: number, hasta: number) => Tramo,
+  ahoraMs: number,
+): PlanTramoIntel[] {
+  const out: PlanTramoIntel[] = [];
+  const de = new Map(paradas.map((p) => [p.stopId, p] as const));
+  for (const r of resultados ?? []) {
+    if (!llega(r.estado)) continue;
+    const p = de.get(r.stopId);
+    // Caducada mientras el panel estaba abierto (aún no se ha recargado): ya no es camino.
+    if (!p || !(p.caducaMs > ahoraMs)) continue;
+    let sistemas = r.path;
+    if (p.empezada && desde != null) {
+      // Fase 3b: la MISMA regla que con el panel cerrado. Aquí el intermedio ya viene validado
+      // por el cálculo (`r.salto.via` solo existe si se usó); el guardado que no sirve no entra.
+      sistemas = caminoVigilado(desde, p.systemId, saltando ? r.salto?.via ?? null : null, saltaEn, calc);
+    }
+    out.push({ stop_id: r.stopId, destino: p.destino, sistemas, empezado: p.empezada, ...(saltando ? { quien } : {}) });
+  }
+  const cubiertas = new Set(out.map((t) => t.stop_id));
+  for (const p of paradas) {
+    if (!p.empezada || cubiertas.has(p.stopId)) continue;
+    const t = tramoEmpezado(
+      { stop_id: p.stopId, system_id: p.systemId, destino: p.destino, caducaMs: p.caducaMs, via: saltando ? p.viaGuardada : null, quien: saltando ? quien : undefined },
+      desde,
+      saltaEn,
+      calc,
+      ahoraMs,
+    );
+    if (t) out.push(t);
   }
   return out;
 }

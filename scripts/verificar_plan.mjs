@@ -15,7 +15,7 @@
  *    (11 de la fase 1 y 18 de la fase 2): si un día salen otras cuentas sin que nadie haya añadido
  *    ni quitado ninguna, algo se perdió.
  */
-import { proponer, evaluar, cacheTramos, posponer, muertesTramo, bajaNula, cuestaIrSeguro, mejor, tramosEmpezados, muertesViejas } from "../src/plan.ts";
+import { proponer, evaluar, cacheTramos, posponer, muertesTramo, bajaNula, cuestaIrSeguro, mejor, tramosEmpezados, tramosDelPanel, muertesViejas } from "../src/plan.ts";
 import { saltoFatiga, destinoSaltable } from "../src/jumpCalc.ts";
 import { llega, formaPuertas, formaSalto, fatigaInicial, separarImposibles } from "../src/plan.ts";
 import { buscarIntermedio, buscarIntermedioYa, contextoIntermedio, probarIntermedio, LOTE_INTERMEDIO } from "../src/plan.ts";
@@ -650,5 +650,51 @@ console.log("Parte B — lo que Koru ya sabe, propuesto");
 }
 const parteB = cuenta - fase1 - fase2 - salto - fase3 - fase3b - fase3bTras - panel - fallos3a - retoques;
 
-console.log(`\n${cuenta - fallos}/${cuenta} bien (fase 1: ${fase1}, fase 2: ${fase2}, salto: ${salto}, fase 3a: ${fase3}, fase 3b: ${fase3b}, 3b después: ${fase3bTras}, panel: ${panel}, fallos 3a: ${fallos3a}, retoques: ${retoques}, parte B: ${parteB})`);
+console.log("Panel abierto — el tramo empezado se vigila igual que con el panel cerrado (tramosDelPanel)");
+{
+  // 🚨 Desde la fase 2: sin origen desde el que calcular, el panel abierto mandaba [] y el mapa no
+  //    caía a las empezadas ([] no es «panel cerrado»). Abrir el panel apagaba la vigilancia.
+  const ahora = 0;
+  const H = 3600_000;
+  const ruta = (a, b) => (a === b ? { saltos: 0, path: [a], wormhole: false } : { saltos: 1, path: [a, b], wormhole: false });
+  const nom = (s) => ({ 1: "Jita", 2: "Dodixie", 3: "Amarr" })[s] ?? "";
+  const cerradas = [{ stop_id: 41, system_id: 2, system_name: "Dodixie", caduca_at: new Date(10 * H).toISOString(), salto: false, cyno_character_id: null, salta_character_id: null, via_system_id: null }];
+  const paradas = [
+    { stopId: 41, systemId: 2, destino: "Dodixie", caducaMs: 10 * H, empezada: true, viaGuardada: null },
+    { stopId: 42, systemId: 3, destino: "Amarr", caducaMs: 10 * H, empezada: false, viaGuardada: null },
+  ];
+  const res = (stopId, estado, path) => ({ stopId, estado, saltos: path.length, wormhole: false, path, llegadaMs: 0, margenMin: 0 });
+  const J = (x) => JSON.stringify(x);
+
+  // Panel CERRADO, sin saber dónde estás: el destino solo.
+  const cerrado = tramosEmpezados(cerradas, null, ruta, nom, ahora);
+  ok(J(cerrado) === J([{ stop_id: 41, destino: "Dodixie", sistemas: [2], empezado: true }]), "panel cerrado sin ubicación: el empezado, con el destino solo");
+  // Panel ABIERTO sin origen: no hay cálculo. Lo mismo que cerrado, exactamente.
+  const abierto = tramosDelPanel(null, paradas, null, false, null, undefined, ruta, ahora);
+  ok(J(abierto) === J(cerrado), "panel abierto sin origen: el mismo tramo que con el panel cerrado (no [])");
+  ok(!abierto.some((t) => t.stop_id === 42), "panel abierto sin origen: el NO empezado no se vigila, como cerrado");
+  // Panel ABIERTO con origen fijo (Jita) y sin saber dónde estás: el tramo del cálculo, que acaba en el destino.
+  const fijo = tramosDelPanel([res(41, "salvada", [1, 2]), res(42, "salvada", [2, 3])], paradas, null, false, null, undefined, ruta, ahora);
+  const f41 = fijo.find((t) => t.stop_id === 41);
+  ok(f41 && f41.empezado && f41.destino === "Dodixie" && f41.sistemas.at(-1) === 2 && f41.sistemas.includes(...cerrado[0].sistemas),
+    "panel abierto con origen fijo: el empezado se vigila y cubre lo que vigila el cerrado");
+  ok(fijo.find((t) => t.stop_id === 42)?.empezado === false, "con origen fijo, el no empezado se marca sin sonar, como siempre");
+  // Sabiendo dónde estás: los tres caminos dan exactamente lo mismo para el empezado.
+  const aqui = tramosDelPanel([res(41, "salvada", [1, 2])], paradas, 1, false, null, undefined, ruta, ahora);
+  ok(J(aqui.filter((t) => t.empezado)) === J(tramosEmpezados(cerradas, 1, ruta, nom, ahora)), "sabiendo dónde estás: abierto y cerrado vigilan el mismo camino");
+  // Una empezada que el cálculo da por «no llega»: cerrado la vigila, así que abierto también.
+  const noLlega = tramosDelPanel([res(41, "sin_ruta", [])], paradas, null, false, null, undefined, ruta, ahora);
+  ok(J(noLlega) === J(cerrado), "empezada que «no llega» según el cálculo: se vigila igual que cerrado");
+  // Caducada: fuera, abierto o cerrado.
+  const cad = [{ ...paradas[0], caducaMs: -1 }];
+  ok(tramosDelPanel(null, cad, null, false, null, undefined, ruta, ahora).length === 0, "empezada caducada: no se vigila con el panel abierto");
+  // Saltando: el intermedio guardado y de quién es el camino, como cerrado.
+  const cerradaSalto = [{ ...cerradas[0], salto: true, via_system_id: 3 }];
+  const cerradoSalto = tramosEmpezados(cerradaSalto, null, ruta, nom, ahora, () => ({ desde: null, quien: "Cyno Alt", saltaEn: null }));
+  const abiertoSalto = tramosDelPanel(null, [{ ...paradas[0], viaGuardada: 3 }], null, true, null, "Cyno Alt", ruta, ahora);
+  ok(J(abiertoSalto) === J(cerradoSalto) && abiertoSalto[0].quien === "Cyno Alt", "saltando, sin origen: el mismo camino y el mismo «quién» que cerrado");
+}
+const panelAbierto = cuenta - fase1 - fase2 - salto - fase3 - fase3b - fase3bTras - panel - fallos3a - retoques - parteB;
+
+console.log(`\n${cuenta - fallos}/${cuenta} bien (fase 1: ${fase1}, fase 2: ${fase2}, salto: ${salto}, fase 3a: ${fase3}, fase 3b: ${fase3b}, 3b después: ${fase3bTras}, panel: ${panel}, fallos 3a: ${fallos3a}, retoques: ${retoques}, parte B: ${parteB}, panel abierto: ${panelAbierto})`);
 process.exit(fallos ? 1 : 0);
