@@ -14,6 +14,13 @@ Salió del panel del plan el 2026-11-29: EVE aplicado a Koru, sobre las plantill
    camino y «EN CAMINO» salían del mismo verde que el margen que va bien. En Amarr el dorado choca
    con el ámbar, y en Blood, Triglaviano y Ambiente nulo, el rojo con «se pierde». No se arregla
    tema a tema: con quince plantillas, alguna siempre pinta el acento del color de un juicio.
+   **Y todo panel lleva el acento en su MARCO**, en líneas y fondos: si no, deja de seguir a las
+   plantillas. *Por qué (29-11):* al sacar el acento de los datos, el panel del plan por puertas se
+   quedó sin una sola regla con el acento o el tinte, y cambiar de plantilla no lo cambiaba de color.
+   Ahora lleva la línea de arriba y la que separa la cabecera en `--accent-border`, la franja de
+   cifras con borde `--accent-border` y fondo teñido con `--bg-tint`, y la etiqueta del título en
+   `--accent-text`. El acento va en líneas y fondos, no en un texto pegado a un dato con juicio: así
+   el dorado de Amarr no choca con el ámbar, ni el rojo de Blood con «se pierde».
 2. **El dato que decide va grande y a la derecha**, en la tipografía de títulos, con su etiqueta
    pequeña debajo. En una parada del plan es el margen: «2 h 10 m · DE SOBRA», «25 m · TARDE».
 3. **Lo del conjunto arriba, lo de cada uno abajo.** Una franja de cifras del conjunto, y debajo
@@ -44,7 +51,7 @@ con la facción.
 | Se pierde | `--danger-text` (texto) · `--danger-bg` · `--danger-border` |
 | Ojo | `--warn` (texto) · `--warn-bg` · `--warn-border` |
 | Identifica, dentro de los datos (en camino, de quién es cada barra) | Neutros por claridad: `--fg` (lo más claro) · `--fg-muted-2` · `--fg-muted` · `--border-2` · `--bg-control` (lo más oscuro) |
-| El marco (cabeceras, pestañas, botones, bordes de caja) | `--accent-text` · `--accent-border` · `--accent` |
+| El marco (cabeceras, pestañas, botones, bordes de caja) | `--accent-text` · `--accent-border` · `--accent` · y para teñir sus fondos, `--bg-tint` (transparente en el tema por defecto) |
 | Texto | `--fg` · y para etiquetas y lo secundario, `--fg-muted-2` |
 | Celdas y cajas | `--bg-panel-accent` |
 | Líneas | `--border` (entre filas) · `--border-accent` · `--border-accent-2` |
@@ -56,6 +63,11 @@ tema). Para etiquetas, `--fg-muted-2` (4,7:1 en el peor). Sí vale para un borde
 Los dos neutros de los relojes del plan, como ejemplo: el que salta en `--border-2` con borde
 `--fg-muted` y texto `--fg` (9,3:1); el cyno en `--fg-muted-2` con texto `--bg-app` (6,1:1). Contra
 la pista (`--bg-app`), el borde del primero da 4,8:1 y la barra del segundo 6,1:1.
+
+⚠️ **Las líneas del acento no llegan a 3:1 en todos los temas**: contra `--bg-surface` dan 1,95 en
+Blood, 2,19 en Triglaviano, 2,62 en Gallente y 2,63 en Minmatar (el resto, por encima de 3,3). Para
+una línea de marco, que no lleva información, vale; para algo que hay que leer o pulsar, no: ahí,
+`--accent-text`, que pasa de 5,8:1 en todos.
 
 ⚠️ `--accent` es un tono MEDIO que se usa de fondo y de texto: no es el color de la facción. Ver el
 comentario largo sobre los temas en `App.css` antes de tocarlo.

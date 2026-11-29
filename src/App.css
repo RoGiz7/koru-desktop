@@ -39,6 +39,9 @@
   --accent: #34507a;
   --accent-border: #4f9cff;
   --accent-text: #7fb0ff;
+  /* Tinte de la facción para los fondos del MARCO. El tema por defecto no tiñe: las plantillas lo
+     pisan (su `html[data-theme=…]` pesa más que `:root`). */
+  --bg-tint: transparent;
   /* Texto */
   --fg: #e8e8e8;
   --fg-muted: #888;
@@ -12399,10 +12402,22 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   max-width: 100%;
   gap: 1px;
   background: var(--border-accent);
-  border: 1px solid var(--border-accent);
+  /* El borde, del acento (marco); las divisiones de dentro, neutras: con el acento las tres líneas
+     interiores pesaban más que las cifras. */
+  border: 1px solid var(--accent-border);
   margin: 0.5rem 0;
 }
-.ko-cifra { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0.9rem 0.45rem 0.7rem; background: var(--bg-panel-accent); min-width: 8rem; }
+/* El tinte de la facción, como capa plana sobre el fondo de la celda (`linear-gradient` de UN solo
+   color: no es un degradado, es la forma de CSS de poner un color encima de otro; la misma que usa el
+   fondo de la app). */
+.ko-cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.45rem 0.9rem 0.45rem 0.7rem;
+  background: linear-gradient(var(--bg-tint), var(--bg-tint)), var(--bg-panel-accent);
+  min-width: 8rem;
+}
 .ko-cifra-valor {
   display: flex;
   align-items: center;
@@ -12483,12 +12498,26 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .ko-mal { color: var(--danger-text); }
 
 /* ----- El panel del plan, con esas piezas ----- */
+/* ★ EL MARCO LLEVA EL ACENTO (docs/ESTILO.md, regla 1). ⚠️ Al sacar el acento de los datos, por
+   puertas no quedaba en el panel ni una regla con el acento o el tinte del tema, y cambiar de
+   plantilla no lo cambiaba de color. El acento va aquí, en LÍNEAS y FONDOS del marco: la línea de
+   arriba, la que separa la cabecera, la franja de cifras y la etiqueta «PLAN». Nada dentro de las
+   filas de las paradas, y ningún texto de acento pegado a un dato con juicio. */
 .plan-nav {
   margin: 0.2rem 0 0.8rem;
   padding: 0.7rem 0.8rem;
   border: 1px solid var(--border);
+  border-top-color: var(--accent-border);
 }
-.plan-nav-head { display: flex; align-items: center; gap: 0.75rem; margin: 0 0 0.4rem; }
+.plan-nav-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.6rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--accent-border);
+}
+.plan-titulo .ko-etiqueta { color: var(--accent-text); }
 .plan-titulo { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; margin-right: auto; }
 .plan-nombre { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; line-height: 1.05; color: var(--fg); }
 .plan-viaje {
