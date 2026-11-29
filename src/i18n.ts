@@ -3972,6 +3972,8 @@ const EN: Record<string, string> = {
   "el camino del plan no está al día": "the plan route is not up to date",
   "Camino: fallo": "Route: fault",
   "Posición: fallo": "Position: fault",
+  // Sin orígenes, pero el tramo empezado del plan sí suena: «No avisa» sería mentira (saludIntel.ts).
+  "Solo el plan": "Plan only",
   "Conectados": "Online",
   "Resto": "Others",
   "Ver todos los personajes": "Show all characters",

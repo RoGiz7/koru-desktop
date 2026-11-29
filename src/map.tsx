@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { EVENTO_MINIMAPA, aplicarMinimapa, minimapaEncendido } from "./minimapaControl";
 import { tr, getLang } from "./i18n";
-import { saludVigilante } from "./saludIntel";
+import { origenesPastilla, saludVigilante } from "./saludIntel";
 import { fmtAgo, fmtIsk, fmtSp, fmtMin, fmtCompact, secColor, ownerColor, heatColor, typeIcon } from "./format";
 import { OverlayIcon, maxOf } from "./charts";
 import { findRoute, proximityBFS, type RouteMode } from "./mapRoute";
@@ -31,7 +31,7 @@ import { openExternal } from "./openExternal";
 import { NotasAncla } from "./notas";
 import { PlanNav } from "./planNav";
 import { sinConfirmar, type TarjetaPos } from "./posiciones";
-import type { FalloPosiciones } from "./saludIntel";
+import type { Origenes } from "./saludIntel";
 import { PLAN_CAMBIADO, dondeEsta, sistemaDe, tramosEmpezados, type ParadaEmpezada, type PilotoPlan, type PlanTramoIntel, type Tramo } from "./plan";
 import type {
   IntelConfig,
@@ -2599,11 +2599,19 @@ export function MapView(props: {
   const caminoFallo = planIntelErr || (tramosPanel == null ? empezadasErr : "") || null;
   // Color y palabra de la pastilla «Activo»: salen de la MISMA salud que la línea de abajo.
   // ★ Posiciones sin confirmar: se re-evalúa con la hora en cada render, y el estado del intel llega
-  //   cada 3 s, así que vuelve a verde sola cuando el sondeo responde. «Sin referencias» es POR ESTE
-  //   fallo: los orígenes del intel vacíos y alguno de tus pilotos sin posición.
+  //   cada 3 s, así que vuelve a verde sola cuando el sondeo responde. Con los orígenes vacíos, la
+  //   causa la decide `causaSinOrigenes` (saludIntel.ts).
+  // Las MARCAS del mapa miran a todos (`posSin`); la PASTILLA, solo a quien cuenta: ver `origenesPastilla`.
   const posSin = sinConfirmar(tarjetasPos ?? [], Date.now());
-  const posFallo: FalloPosiciones | null =
-    posSin.length > 0 ? { sin: posSin, sinReferencias: intelOrigins.length === 0 && posSin.some((p) => p.clase === "sin_posicion") } : null;
+  const posFallo: Origenes = origenesPastilla(
+    tarjetasPos ?? [],
+    posSin,
+    hereCharId ?? null,
+    pilotsOff,
+    intelOrigins.length > 0,
+    // De lo que se MANDÓ a Rust y le llegó (sin `planIntelErr`), no de «hay una run abierta».
+    !planIntelErr && tramosVigilados.some((t) => t.empezado),
+  );
   const posSinDe = new Map(posSin.map((p) => [p.id, p] as const));
   /** «posición sin confirmar desde hace 3 min», para el tooltip de la marca. Frase por idioma. */
   const notaSinConfirmar = (id: number): string => {

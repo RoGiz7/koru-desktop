@@ -10,7 +10,8 @@
  * cierta ELLA SOLA, y lo que ya decía la pastilla antes del plan gana al camino.
  * Entró al repo el 26-11 con sus 8 comprobaciones (venía de un temporal de sesión).
  */
-import { saludVigilante } from "../src/saludIntel.ts";
+import { saludVigilante, causaSinOrigenes, origenesPastilla } from "../src/saludIntel.ts";
+import { SCOPE_UBICACION } from "../src/posiciones.ts";
 import { esFaltaPermiso } from "../src/errores.ts";
 let fallos = 0;
 let cuenta = 0;
@@ -44,8 +45,8 @@ const pastilla = cuenta;
 // Posiciones sin confirmar (src/posiciones.ts). Pilotos de mentira.
 console.log("Posiciones — la palabra y su sitio en el orden");
 const hace3 = Date.now() - 3 * 60000;
-const vieja = { sin: [{ id: 1, name: "Piloto 1", clase: "vieja", desdeMs: hace3, motivo: "sin_respuesta_posicion" }], sinReferencias: false };
-const sinPos = { sin: [{ id: 2, name: "Piloto 2", clase: "sin_posicion", desdeMs: hace3, motivo: null }], sinReferencias: false };
+const vieja = { sin: [{ id: 1, name: "Piloto 1", clase: "vieja", desdeMs: hace3, motivo: "sin_respuesta_posicion" }], causa: null, planSuena: false };
+const sinPos = { sin: [{ id: 2, name: "Piloto 2", clase: "sin_posicion", desdeMs: hace3, motivo: null }], causa: null, planSuena: false };
 const pv = saludVigilante(sano, null, vieja);
 ok(pv[0] === "warn" && pv[3] === "Posición: fallo", "posición vieja: ámbar y «Posición: fallo» (el aviso sí suena)");
 ok(pv[1].includes("1 piloto,") && pv[1].includes("3 min"), "la línea dice cuántos pilotos y desde hace cuánto");
@@ -57,13 +58,65 @@ ok(ps[3] === "Posición: fallo" && ps[2].includes("sin posición") && ps[2].incl
 ok(saludVigilante({ ...sano, files: 0 }, null, vieja)[3] === "Sin logs", "«sin logs» gana a la posición (va antes en el orden)");
 ok(saludVigilante(sano, err, vieja)[3] === "Posición: fallo", "la posición gana al camino del plan");
 ok(saludVigilante({ ...sano, graph_systems: 0 }, null, vieja)[3] === "No avisa", "los rojos de hoy ganan a la posición");
-const sr = saludVigilante(sano, null, { ...sinPos, sinReferencias: true });
-ok(sr[0] === "bad" && sr[3] === "No avisa" && sr[2].includes("no tiene desde dónde medir"),
-  "sin NINGUNA referencia por este fallo: rojo y «No avisa», con el motivo");
-ok(saludVigilante({ ...sano, files: 0 }, null, { ...sinPos, sinReferencias: true })[3] === "No avisa", "y eso gana también a «sin logs»: no puede avisar");
-ok(saludVigilante(sano, null, null)[3] === "Activo" && saludVigilante(sano, null, { sin: [], sinReferencias: false })[3] === "Activo",
+ok(saludVigilante(sano, null, null)[3] === "Activo" && saludVigilante(sano, null, { sin: [], causa: null, planSuena: false })[3] === "Activo",
   "vuelta a la normalidad: sin nadie sin confirmar, «Activo» otra vez");
 const posiciones = cuenta - pastilla;
+
+// ★ SIN ORÍGENES (brief, decisiones del 29-11): la causa VERDADERA, y su sitio en el orden.
+console.log("Sin orígenes — ¿desde dónde mide? (causaSinOrigenes, origenesPastilla)");
+const pil = (id, extra = {}) => ({ id, scopes: [SCOPE_UBICACION], online: true, apagado: false, ...extra });
+const sinDe = (id, clase = "sin_posicion") => ({ id, name: `Piloto ${id}`, clase, desdeMs: hace3, motivo: null });
+// La causa, fila a fila.
+ok(causaSinOrigenes(true, [pil(1, { online: false })], []) === null, "con orígenes: no hay causa que buscar");
+ok(causaSinOrigenes(false, [pil(1, { online: false }), pil(2, { online: false })], []) === "nadie_conectado", "todos desconectados con certeza: «nadie conectado»");
+ok(causaSinOrigenes(false, [pil(1, { online: false }), pil(2, { online: null })], [sinDe(2)]) === "posiciones", "alguno sin confirmar: el fallo de posiciones");
+ok(causaSinOrigenes(false, [pil(1, { scopes: [] }), pil(2, { scopes: [] })], []) === "sin_permiso", "nadie con permiso de posición: «sin permiso»");
+ok(causaSinOrigenes(false, [], []) === "sin_permiso", "sin ningún personaje: tampoco hay permiso de nadie");
+ok(causaSinOrigenes(false, [pil(1, { apagado: true }), pil(2, { apagado: true })], [sinDe(1)]) === "apagados", "todos apagados: «apagados», aunque alguno esté sin confirmar");
+ok(causaSinOrigenes(false, [pil(1, { online: null })], []) === "esperando", "con permiso y aún dentro del corte: «esperando», no un fallo");
+// 🚨 Los dos casos en que el 28-11 nombraba una causa falsa.
+ok(causaSinOrigenes(false, [pil(1, { online: false }), pil(2, { apagado: true })], [sinDe(2)]) === "nadie_conectado",
+  "desconectado + uno APAGADO sin posición: «nadie conectado», no «sin posición» (causa falsa del 28-11)");
+ok(causaSinOrigenes(false, [pil(1, { online: false }), pil(2, { scopes: [] })], []) === "nadie_conectado",
+  "desconectado + uno sin permiso: «nadie conectado»; el sin permiso no cambia la causa");
+// Quién cuenta para la pastilla.
+const tarjetas = [{ character_id: 1, scopes: [SCOPE_UBICACION], online: true }, { character_id: 2, scopes: [SCOPE_UBICACION], online: true }];
+ok(origenesPastilla(tarjetas, [sinDe(2, "vieja")], null, new Set([2]), true, false).sin.length === 0,
+  "un piloto APAGADO sin confirmar no pone la pastilla en ámbar");
+ok(origenesPastilla(tarjetas, [sinDe(2, "vieja")], 1, new Set(), true, false).sin.length === 0,
+  "con uno elegido arriba, otro sin confirmar tampoco: no cuenta para el intel");
+ok(origenesPastilla(tarjetas, [sinDe(2, "vieja")], null, new Set(), true, false).sin.length === 1, "en Global y encendido, sí cuenta");
+ok(origenesPastilla(tarjetas, [], null, new Set([1, 2]), false, false).causa === "apagados", "origenesPastilla pasa los apagados a la causa");
+// La pastilla, fila a fila.
+const o = (causa, planSuena = false, sin = []) => ({ sin, causa, planSuena });
+const nc = saludVigilante(sano, null, o("nadie_conectado"));
+ok(nc[0] === "ok" && nc[3] === "Activo" && nc[1].includes("nadie conectado") && nc[2].includes("Medirá en cuanto entre uno"),
+  "nadie conectado: verde, «Activo», la línea lo dice y el tooltip que medirá en cuanto entre uno");
+const es = saludVigilante(sano, null, o("esperando"));
+ok(es[0] === "ok" && es[3] === "Activo" && es[1].includes("esperando posiciones"), "esperando: verde, «Activo», con su nota");
+const rp = saludVigilante(sano, null, o("posiciones", false, [sinDe(2)]));
+ok(rp[0] === "bad" && rp[3] === "No avisa" && rp[1].includes("no se confirma la posición") && rp[2].includes("Piloto 2"),
+  "fallo de posiciones sin orígenes: rojo «No avisa», con la causa y quién");
+const rs = saludVigilante(sano, null, o("sin_permiso"));
+ok(rs[0] === "bad" && rs[3] === "No avisa" && rs[1].includes("permiso de posición") && rs[2].includes("Concede el permiso") && rs[2].includes("pon un ancla"),
+  "sin permiso: rojo «No avisa»; el tooltip, conceder el permiso o poner un ancla");
+const ra = saludVigilante(sano, null, o("apagados"));
+ok(ra[0] === "bad" && ra[3] === "No avisa" && ra[1].includes("apagados") && ra[2].includes("Enciende alguno") && ra[2].includes("pon un ancla"),
+  "todos apagados: rojo «No avisa»; el tooltip, encender uno o poner un ancla");
+const sp = saludVigilante(sano, null, o("posiciones", true, [sinDe(2)]));
+ok(sp[0] === "warn" && sp[3] === "Solo el plan" && sp[1].includes("solo suena el plan") && sp[1].includes("no se confirma la posición"),
+  "con un tramo empezado: ámbar «Solo el plan», y la línea dice por qué no el otro");
+ok(saludVigilante(sano, null, o("nadie_conectado", true))[3] === "Solo el plan", "nadie conectado y tramo empezado: también «Solo el plan»");
+ok(saludVigilante(sano, null, o("apagados", true))[3] === "Solo el plan" && saludVigilante(sano, null, o("sin_permiso", true))[3] === "Solo el plan",
+  "apagados o sin permiso, con tramo empezado: «Solo el plan», no «No avisa»");
+// El orden.
+ok(saludVigilante({ ...sano, graph_systems: 0 }, null, o("apagados"))[1].includes("sin mapa de sistemas"), "los rojos de siempre ganan a los de sin orígenes");
+ok(saludVigilante({ ...sano, files: 0 }, null, o("sin_permiso"))[3] === "No avisa", "sin orígenes en rojo gana a «Sin logs»");
+ok(saludVigilante({ ...sano, files: 0 }, null, o("posiciones", true, [sinDe(2)]))[3] === "Sin logs", "«Sin logs» gana a «Solo el plan»");
+ok(saludVigilante(sano, err, o("posiciones", true, [sinDe(2)]))[3] === "Solo el plan", "«Solo el plan» gana a «Camino: fallo» y a «Posición: fallo»");
+ok(saludVigilante(sano, err, o("nadie_conectado"))[3] === "Camino: fallo", "«Camino: fallo» gana al «Activo» de nadie conectado");
+ok(saludVigilante(sano, null, o(null, true))[3] === "Activo", "con orígenes, un tramo empezado no cambia nada: «Activo»");
+const sinOrigenes = cuenta - pastilla - posiciones;
 
 // «Falta el acceso» SOLO cuando falta el acceso (AppError::FaltaScope). Los textos son los que
 // devuelve el backend hoy: el de token_with_scope, un 502 de ESI y el OAuth que sigue existiendo.
@@ -74,5 +127,5 @@ ok(!esFaltaPermiso("ESI 502 Bad Gateway en /characters/1/fatigue/: "), "un 502 d
 ok(!esFaltaPermiso("OAuth: sin refresh token para 1"), "otro error de OAuth: no");
 ok(!esFaltaPermiso("HTTP: error sending request"), "la red: no");
 
-console.log(`\n${cuenta - fallos}/${cuenta} bien (pastilla: ${pastilla}, posiciones: ${posiciones}, errores: ${cuenta - pastilla - posiciones})`);
+console.log(`\n${cuenta - fallos}/${cuenta} bien (pastilla: ${pastilla}, posiciones: ${posiciones}, sin orígenes: ${sinOrigenes}, errores: ${cuenta - pastilla - posiciones - sinOrigenes})`);
 process.exit(fallos ? 1 : 0);

@@ -2,12 +2,65 @@
 // Vive aparte de map.tsx para poder probarla sin montar el mapa.
 import { getLang, tr } from "./i18n.ts";
 import type { IntelStatus } from "./types";
-import type { SinConfirmar } from "./posiciones.ts";
+import { SCOPE_UBICACION, type SinConfirmar } from "./posiciones.ts";
 
-/** Lo que el vigilante no sabe de las posiciones de tus pilotos (ver `src/posiciones.ts`).
- *  `sinReferencias`: por este fallo no le queda NINGÚN sitio desde el que medir (los orígenes del
- *  intel están vacíos y alguno de tus pilotos no tiene posición): el aviso de siempre no puede sonar. */
-export type FalloPosiciones = { sin: SinConfirmar[]; sinReferencias: boolean };
+/** ★ POR QUÉ NO HAY DESDE DÓNDE MEDIR. Con los orígenes vacíos (ni pilotos que cuenten ni anclas) el
+ *  aviso de siempre no puede sonar (Rust se salta la proximidad con `cfg.origins` vacío), y la
+ *  pastilla tiene que decir la causa VERDADERA:
+ *   · `apagados`: el piloto ha apagado a todos en «Pilotos que cuentan para la proximidad».
+ *   · `sin_permiso`: ninguno (de los encendidos) tiene permiso de posición.
+ *   · `posiciones`: alguno con permiso lleva más del corte sin confirmarse (el fallo de posiciones).
+ *   · `nadie_conectado`: todos los que tienen permiso, desconectados con certeza. No es un fallo.
+ *   · `esperando`: con permiso, sin posición y aún dentro del corte (el arranque): todavía no se
+ *     sabe, y tampoco ha fallado nada.
+ *  ⚠️ La primera versión (28-11, `sinReferencias`) decía en rojo «ningún piloto tiene posición» en
+ *     cuanto UNO estaba sin posición, aunque el resto estuviera desconectado o apagado: una causa
+ *     falsa con toda la pinta de buena, que manda a arreglar lo que no estaba roto. */
+export type CausaSinOrigenes = "apagados" | "sin_permiso" | "posiciones" | "nadie_conectado" | "esperando";
+
+/** Un piloto del ámbito del intel (Global: todos; con uno elegido arriba: ese), como lo mira la pastilla. */
+export type PilotoCuenta = { id: number; scopes: string[]; online: boolean | null; apagado: boolean };
+
+/** `null` = hay orígenes: el aviso de siempre tiene desde dónde medir. `sin`: los sin confirmar
+ *  (de `sinConfirmar`); aquí solo cuentan los de pilotos encendidos. */
+export function causaSinOrigenes(hayOrigenes: boolean, pilotos: PilotoCuenta[], sin: SinConfirmar[]): CausaSinOrigenes | null {
+  if (hayOrigenes) return null;
+  const encendidos = pilotos.filter((p) => !p.apagado);
+  if (pilotos.length > 0 && encendidos.length === 0) return "apagados";
+  const conPermiso = encendidos.filter((p) => p.scopes.includes(SCOPE_UBICACION));
+  if (conPermiso.length === 0) return "sin_permiso";
+  const sinIds = new Set(sin.map((x) => x.id));
+  if (conPermiso.some((p) => sinIds.has(p.id))) return "posiciones";
+  if (conPermiso.every((p) => p.online === false)) return "nadie_conectado";
+  return "esperando";
+}
+
+/** Lo que la pastilla sabe de desde dónde se mide. Solo pilotos que CUENTAN (no apagados).
+ *  · `sin`: los sin confirmar (ver `src/posiciones.ts`).
+ *  · `causa`: de `causaSinOrigenes`; `null` si hay orígenes.
+ *  · `planSuena`: lo que se le MANDÓ a Rust (y le llegó) lleva algún tramo con `empezado: true`. Se
+ *    lee de lo enviado y no de «hay una run abierta»: el panel abierto llegó a mandar `[]` con una
+ *    run abierta (d8c70b9), y una palabra sacada de la run lo habría tapado. */
+export type Origenes = { sin: SinConfirmar[]; causa: CausaSinOrigenes | null; planSuena: boolean };
+
+/** ★ QUIÉN CUENTA PARA LA PASTILLA, y su `Origenes`. Las marcas del mapa miran a todos; la pastilla,
+ *  solo a quien cuenta para el intel: su ámbito (Global, `elegido` null: todos; con uno elegido
+ *  arriba: ese, como `charLocations`) y no apagado en «Pilotos que cuentan». Un piloto que no cuenta
+ *  no puede poner la pastilla en ámbar ni en rojo. */
+export function origenesPastilla(
+  tarjetas: { character_id: number; scopes: string[]; online: boolean | null }[],
+  sinTodos: SinConfirmar[],
+  elegido: number | null,
+  apagados: Set<number>,
+  hayOrigenes: boolean,
+  planSuena: boolean,
+): Origenes {
+  const ambito = tarjetas.filter((c) => elegido == null || c.character_id === elegido);
+  const ids = new Set(ambito.map((c) => c.character_id));
+  const sin = sinTodos.filter((p) => ids.has(p.id) && !apagados.has(p.id));
+  const pilotos = ambito.map((c) => ({ id: c.character_id, scopes: c.scopes, online: c.online, apagado: apagados.has(c.character_id) }));
+  return { sin, causa: causaSinOrigenes(hayOrigenes, pilotos, sin), planSuena };
+}
 
 /** «45 s», «12 min», «1 h 5 min»: desde hace cuánto. */
 function hace(ms: number): string {
@@ -27,9 +80,9 @@ function textoMotivo(m: string | null): string {
 }
 
 /** Una línea por piloto para el tooltip: quién, qué clase y desde cuándo, y por qué. */
-function lineasPilotos(f: FalloPosiciones, ahora: number): string {
+function lineasPilotos(sin: SinConfirmar[], ahora: number): string {
   const en = getLang() === "en";
-  return f.sin
+  return sin
     .map((p) =>
       en
         ? `${p.name}: ${p.clase === "vieja" ? "last known position" : "no position"} for ${hace(ahora - p.desdeMs)} (${textoMotivo(p.motivo)})`
@@ -56,7 +109,7 @@ export type Salud = ["ok" | "warn" | "bad", string, string, string];
  *    demás a propósito: si el vigilante no avisa o no tiene logs, el camino tampoco, y la palabra
  *    de antes sigue siendo verdad ella sola. Ámbar y no rojo: la alerta de tus pilotos sí suena, así
  *    que «No avisa» sería mentira. */
-export function saludVigilante(s: IntelStatus, camino: string | null = null, posiciones: FalloPosiciones | null = null): Salud {
+export function saludVigilante(s: IntelStatus, camino: string | null = null, origenes: Origenes | null = null): Salud {
   const stale = Date.now() - s.last_tick_ms > 15000;
   const base: [Salud[0], string, string] = stale
     ? ["bad", `⚠ ${tr("vigilante sin responder")}`, tr("El hilo del intel no responde")]
@@ -88,25 +141,59 @@ export function saludVigilante(s: IntelStatus, camino: string | null = null, pos
             ];
   const ahora = Date.now();
   const en = getLang() === "en";
-  // ★ POSICIONES. Después de los rojos de siempre (si el vigilante no responde o no tiene mapa, eso
-  //   es lo cierto y lo incluye todo). Rojo si por este fallo no queda NINGÚN sitio desde el que medir:
-  //   el aviso de siempre no puede sonar, y «No avisa» es la verdad. Si no, ámbar, DESPUÉS de «sin
-  //   logs» y antes del camino: la alerta suena, pero midiendo desde donde ya no se sabe si están.
-  if (base[0] !== "bad" && posiciones?.sinReferencias) {
+  const causa = origenes?.causa ?? null;
+  const sin = origenes?.sin ?? [];
+  // ★ EL ORDEN (brief, decisiones del 29-11): rojos de siempre → sin orígenes en rojo → «Sin logs» →
+  //   «Solo el plan» → «Posición: fallo» → «Camino: fallo» → «Activo» (con su nota si nadie está
+  //   conectado o aún no se sabe). Cada uno solo habla si los de antes no tienen nada que decir.
+  if (base[0] === "bad") return [...base, palabraPastilla("bad")];
+  const roja = causa === "apagados" || causa === "sin_permiso" || causa === "posiciones";
+  if (roja && !origenes?.planSuena) {
+    const [txt, tip] =
+      causa === "posiciones"
+        ? en
+          ? ["⚠ your pilots' positions can't be confirmed: can't alert",
+             "It hasn't been possible to confirm where your pilots are, and there are no anchors: the usual alert has nowhere to measure from and can't sound.\n" + lineasPilotos(sin, ahora)]
+          : ["⚠ no se confirma la posición de tus pilotos: no puede avisar",
+             "No se ha podido confirmar dónde están tus pilotos y no hay anclas: el aviso de siempre no tiene desde dónde medir y no puede sonar.\n" + lineasPilotos(sin, ahora)]
+        : causa === "sin_permiso"
+          ? en
+            ? ["⚠ no pilot has location permission: can't alert",
+               "None of your pilots has the «Location (current system)» permission and there are no anchors: the usual alert has nowhere to measure from. Grant the permission («Grant access») or set an anchor."]
+            : ["⚠ ningún piloto tiene permiso de posición: no puede avisar",
+               "Ninguno de tus pilotos tiene el permiso «Ubicación (sistema actual)» y no hay anclas: el aviso de siempre no tiene desde dónde medir. Concede el permiso («Conceder acceso») o pon un ancla."]
+          : en
+            ? ["⚠ all your pilots are switched off: can't alert",
+               "You've switched off all your pilots in «Pilots that count for proximity» and there are no anchors: the usual alert has nowhere to measure from. Switch one on or set an anchor."]
+            : ["⚠ todos tus pilotos apagados: no puede avisar",
+               "Has apagado a todos tus pilotos en «Pilotos que cuentan para la proximidad» y no hay anclas: el aviso de siempre no tiene desde dónde medir. Enciende alguno o pon un ancla."];
+    return ["bad", txt, tip, palabraPastilla("bad")];
+  }
+  if (base[0] === "warn") return [...base, palabraPastilla("warn")];
+  if (causa && origenes?.planSuena) {
+    const porque: Record<CausaSinOrigenes, [string, string]> = {
+      apagados: ["you've switched off all your pilots", "has apagado a todos tus pilotos"],
+      sin_permiso: ["no pilot has location permission", "ningún piloto tiene permiso de posición"],
+      posiciones: ["your pilots' positions can't be confirmed", "no se confirma la posición de tus pilotos"],
+      nadie_conectado: ["none of your pilots is logged in", "no hay ninguno de tus pilotos conectado"],
+      esperando: ["it isn't known yet where your pilots are", "aún no se sabe dónde están tus pilotos"],
+    };
+    const p = porque[causa][en ? 0 : 1];
+    const pilotos = causa === "posiciones" ? `\n${lineasPilotos(sin, ahora)}` : "";
     return [
-      "bad",
-      en ? "⚠ no pilot has a position: can't alert" : "⚠ ningún piloto tiene posición: no puede avisar",
+      "warn",
+      en ? `⚠ only the plan alerts: ${p}` : `⚠ solo suena el plan: ${p}`,
       (en
-        ? "None of your pilots has a known position and there are no anchors: the usual alert has nowhere to measure from and can't sound.\n"
-        : "Ninguno de tus pilotos tiene posición conocida y no hay anclas: el aviso de siempre no tiene desde dónde medir y no puede sonar.\n") +
-        lineasPilotos(posiciones, ahora),
-      palabraPastilla("bad"),
+        ? `The alert for the plan's started leg sounds. The usual one can't: ${p} and there are no anchors, so it has nowhere to measure from.`
+        : `Suena el aviso del tramo empezado del plan. El de siempre no puede: ${p} y no hay anclas, así que no tiene desde dónde medir.`) + pilotos,
+      tr("Solo el plan"),
     ];
   }
-  if (base[0] === "ok" && posiciones && posiciones.sin.length > 0) {
-    const n = posiciones.sin.length;
-    const desde = hace(ahora - Math.min(...posiciones.sin.map((p) => p.desdeMs)));
-    const sinPos = posiciones.sin.some((p) => p.clase === "sin_posicion");
+  // POSICIONES con orígenes: la alerta suena, pero midiendo desde donde ya no se sabe si están.
+  if (sin.length > 0) {
+    const n = sin.length;
+    const desde = hace(ahora - Math.min(...sin.map((p) => p.desdeMs)));
+    const sinPos = sin.some((p) => p.clase === "sin_posicion");
     const pie = en
       ? `The intel's jumps are measured from their last known position.${sinPos ? " A pilot with no position doesn't count for the intel's jumps until it's known where they are." : ""}`
       : `Los saltos del intel se miden desde su última posición conocida.${sinPos ? " Quien no tiene posición no cuenta para medir los saltos del intel hasta que se sepa dónde está." : ""}`;
@@ -115,13 +202,34 @@ export function saludVigilante(s: IntelStatus, camino: string | null = null, pos
       en
         ? `⚠ position not confirmed: ${n} ${n === 1 ? "pilot" : "pilots"}, for ${desde}`
         : `⚠ posición sin confirmar: ${n} ${n === 1 ? "piloto" : "pilotos"}, desde hace ${desde}`,
-      `${lineasPilotos(posiciones, ahora)}\n${pie}`,
+      `${lineasPilotos(sin, ahora)}\n${pie}`,
       tr("Posición: fallo"),
     ];
   }
   // Solo sobre un vigilante sano: cualquier otro estado ya dice algo cierto que incluye al camino.
   if (base[0] === "ok" && camino) {
     return ["warn", `⚠ ${tr("el camino del plan no está al día")}`, camino, tr("Camino: fallo")];
+  }
+  // «Activo», que es verdad: o hay desde dónde medir, o no hay nadie a quien medir (no es un fallo).
+  if (causa === "nadie_conectado") {
+    return [
+      "ok",
+      `${base[1]} · ${en ? "nobody logged in" : "nadie conectado"}`,
+      en
+        ? "None of your pilots is logged in: there's no one to measure from. It will measure as soon as one logs in."
+        : "No hay ninguno de tus pilotos conectado: no hay nadie desde quien medir. Medirá en cuanto entre uno.",
+      palabraPastilla("ok"),
+    ];
+  }
+  if (causa === "esperando") {
+    return [
+      "ok",
+      `${base[1]} · ${en ? "waiting for positions" : "esperando posiciones"}`,
+      en
+        ? "It isn't known yet where your pilots are: Koru asks every 30 seconds, and it will measure as soon as it knows."
+        : "Aún no se sabe dónde están tus pilotos: Koru lo pregunta cada 30 segundos, y medirá en cuanto lo sepa.",
+      palabraPastilla("ok"),
+    ];
   }
   return [...base, palabraPastilla(base[0])];
 }
@@ -139,6 +247,8 @@ export function saludVigilante(s: IntelStatus, camino: string | null = null, pos
  *     porque «Sin logs» sería falso ahí.
  *   · warn (posiciones sin confirmar) → «Posición: fallo»: también lo pone `saludVigilante`. Vale para
  *     las dos clases, la posición vieja y la que no hay.
+ *   · warn (sin orígenes, pero el tramo empezado del plan sí suena) → «Solo el plan»: también desde
+ *     `saludVigilante`. «No avisa» sería mentira: el del plan suena.
  *   · ok → «Activo», que entonces sí es verdad. */
 export function palabraPastilla(cls: "ok" | "warn" | "bad"): string {
   return cls === "bad" ? tr("No avisa") : cls === "warn" ? tr("Sin logs") : tr("Activo");

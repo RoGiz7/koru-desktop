@@ -14,10 +14,10 @@ quedan para la siguiente jornada.** En este orden:
    dos minutos** y vea: pastilla en ámbar con «Posición: fallo» pasados ~90 s, marcas discontinuas y
    apagadas con «sin confirmar desde hace N min»; y al volver la red, «Activo» en menos de un minuto
    sin reiniciar. Detalle en «las posiciones viejas ya se dicen», abajo.
-2. **Pendiente de DECIDIR:** con cero referencias para medir porque nadie tiene permiso de posición y
-   no hay anclas, la pastilla sigue diciendo «Activo» en verde mientras el aviso de siempre no puede
-   sonar (el hilo se salta la proximidad con `cfg.origins` vacío). Solo el caso causado por las
-   posiciones sale ya en rojo.
+2. ✅ **Decidido y hecho el 29-11, SIN VER EN PANTALLA:** con cero orígenes la pastilla dice la causa
+   verdadera (`causaSinOrigenes`, brief «Decisiones del 29-11 — ¿desde dónde mide?»): nadie
+   conectado, verde; posiciones, permiso o todos apagados, rojo «No avisa»; con un tramo del plan
+   empezado, ámbar «Solo el plan». Solo cuentan los pilotos no apagados.
 3. **«Probar el aviso» del plan (`86dc9e9`): sin oír todavía.** No entra en el changelog hasta que
    alguien lo haya oído sonar.
 4. **Después: boceto de estética del panel del plan.**
@@ -236,9 +236,10 @@ Brief `documentacion/brief-posiciones-viejas.md` y sus «Decisiones del paso 0»
 - ⏳ **Sin tocar, a propósito** (la lista de la pregunta 3 del paso 0): el texto del aviso flotante,
   el minimapa, el plan (`pilotosPlan`), el recorrido, el planificador del mapa y el resto de lectores.
 - ⚠️ Antes, con CERO referencias para medir, la pastilla decía «Activo» en verde mientras el hilo se
-  saltaba la proximidad (`if !cfg.origins.is_empty()`). Ahora solo lo dice si la causa son las
-  posiciones; con cero referencias por otra causa (nadie con permiso de posición y sin anclas),
-  sigue diciendo «Activo».
+  saltaba la proximidad (`if !cfg.origins.is_empty()`). El 28-11 se puso en rojo solo el caso de
+  las posiciones (`sinReferencias`), que además nombraba una causa falsa con pilotos desconectados
+  o apagados. El 29-11 lo sustituye `causaSinOrigenes` (saludIntel.ts), con sus casos en
+  `verificar_salud_intel`.
 
 ### La historia (antes del arreglo)
 
