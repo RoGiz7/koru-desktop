@@ -1410,25 +1410,23 @@ export function PlanNav(props: {
 
   return (
     <div className="plan-nav">
-      {/* ★ CABECERA (estética del 29-11, docs/ESTILO.md): el nombre del plan y, a la derecha, cómo
-          viajas con el icono de EVE (el render del casco que salta; por puertas, el mismo icono del
-          título del planificador). Lo que se ELIGE sigue abajo, en los ajustes: esto solo lo dice. */}
+      {/* ★ CABECERA (estética del 29-11, docs/ESTILO.md): el nombre del plan y, a la derecha y SOLO
+          saltando, con qué casco (su render de EVE). Por puertas no dice nada que el campo «Cómo
+          viajas» de debajo no diga ya. Lo que se ELIGE sigue en los campos: esto solo lo dice. */}
       <div className="plan-nav-head">
         <div className="plan-titulo">
           <span className="ko-etiqueta">{tr("Plan")}</span>
           <span className="plan-nombre">{nombrePlan}</span>
         </div>
-        <div className="plan-viaje">
-          {saltando && casco ? (
-            <img src={typeRender(casco.id, 64)} alt="" width={28} height={28} loading="lazy" />
-          ) : (
-            <img src={typeIcon(439, 32)} alt="" width={22} height={22} loading="lazy" />
-          )}
-          <div className="plan-viaje-txt">
-            <span className="ko-etiqueta">{tr("Cómo viajas")}</span>
-            <span className="plan-viaje-nom">{forma ? (saltando && casco ? `${forma.nombre} · ${casco.name}` : forma.nombre) : tr("Por puertas")}</span>
+        {saltando && forma && (
+          <div className="plan-viaje">
+            {casco && <img src={typeRender(casco.id, 64)} alt="" width={28} height={28} loading="lazy" />}
+            <div className="plan-viaje-txt">
+              <span className="ko-etiqueta">{tr("Cómo viajas")}</span>
+              <span className="plan-viaje-nom">{casco ? `${forma.nombre} · ${casco.name}` : forma.nombre}</span>
+            </div>
           </div>
-        </div>
+        )}
         <button className="route-stop-del" title={tr("Cerrar el plan (no lo borra)")} onClick={onCerrar}>
           ✕
         </button>
@@ -1439,59 +1437,113 @@ export function PlanNav(props: {
       ) : (
         <>
           <div className="plan-nav-ajustes">
-            <div className="route-stop">
-              <span className="route-stop-label">{tr("Origen")}</span>
-              <SystemSearch
-                systems={systems}
-                value={origen}
-                placeholder={tr("Sistema de salida…")}
-                onPick={(id) => void fijarOrigen(id)}
-              />
-              {plan?.origen_system_id != null && (
-                <button
-                  className="route-add"
-                  title={tr("Volver a contar desde donde está el personaje activo")}
-                  onClick={() => void fijarOrigen(null)}
-                >
-                  {tr("Personaje activo")}
-                </button>
-              )}
-            </div>
-            {/* ★ FASE 3a · LA FORMA DE VIAJAR, a la vista: decide los márgenes igual que los minutos. */}
-            <div className="route-stop">
-              <span className="route-stop-label">{tr("Cómo viajas")}</span>
-              <select value={plan?.forma_id ?? ""} onChange={(e) => void fijarForma(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">{tr("Por puertas")}</option>
-                {formas.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.nombre}
-                  </option>
-                ))}
-              </select>
-              {forma && (
-                <button className="route-add" onClick={() => abrirEditor({ ...forma })}>
-                  {tr("Editar")}
-                </button>
-              )}
-              {/* Lo que se crea desde aquí es SIEMPRE un salto: «por puertas» es no elegir nada. */}
-              <button className="route-add" onClick={() => abrirEditor(nuevaForma())}>
-                {tr("+ Salto con cyno")}
-              </button>
+            {/* ★ LOS CAMPOS DEL PLAN, en una fila y con la etiqueta ENCIMA (docs/ESTILO.md, regla 4):
+                de dónde sales, cómo viajas y los dos números que deciden el veredicto. */}
+            <div className="ko-campos">
+              <div className="ko-campo">
+                <span className="ko-etiqueta">{tr("Origen")}</span>
+                <span className="ko-campo-ctl">
+                  <SystemSearch
+                    systems={systems}
+                    value={origen}
+                    placeholder={tr("Sistema de salida…")}
+                    onPick={(id) => void fijarOrigen(id)}
+                  />
+                  {plan?.origen_system_id != null && (
+                    <button
+                      className="route-add"
+                      title={tr("Volver a contar desde donde está el personaje activo")}
+                      onClick={() => void fijarOrigen(null)}
+                    >
+                      {tr("Personaje activo")}
+                    </button>
+                  )}
+                </span>
+              </div>
+              {/* ★ FASE 3a · LA FORMA DE VIAJAR, a la vista: decide los márgenes igual que los minutos. */}
+              <div className="ko-campo">
+                <span className="ko-etiqueta">{tr("Cómo viajas")}</span>
+                <span className="ko-campo-ctl">
+                  <select value={plan?.forma_id ?? ""} onChange={(e) => void fijarForma(e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">{tr("Por puertas")}</option>
+                    {formas.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.nombre}
+                      </option>
+                    ))}
+                  </select>
+                  {forma && (
+                    <button className="route-add" onClick={() => abrirEditor({ ...forma })}>
+                      {tr("Editar")}
+                    </button>
+                  )}
+                  {/* Lo que se crea desde aquí es SIEMPRE un salto: «por puertas» es no elegir nada. */}
+                  <button className="route-add" onClick={() => abrirEditor(nuevaForma())}>
+                    {tr("+ Salto con cyno")}
+                  </button>
+                </span>
+              </div>
+              {/* ⚠️ A LA VISTA y no en Ajustes: el veredicto depende de estos dos números, y un número
+                  que decide si llegas no puede ser invisible. Con ficha, el de la ficha (y no se edita
+                  aquí): UN solo dueño. */}
+              <div className="ko-campo">
+                <span className="ko-etiqueta">{forma && forma.modo === "salto" ? tr("Minutos por puerta del cyno") : tr("Minutos por puerta")}</span>
+                <span className="ko-campo-ctl">
+                  {forma ? (
+                    <span className="ko-campo-fijo">
+                      <b>{forma.min_por_salto}</b>{" "}
+                      <span className="muted">({getLang() === "en" ? `set by “${forma.nombre}”` : `lo pone «${forma.nombre}»`})</span>
+                    </span>
+                  ) : (
+                    <input
+                      type="number"
+                      min={0.1}
+                      step={0.1}
+                      value={minSalto}
+                      onChange={(e) => {
+                        const v = Math.max(0.1, parseFloat(e.target.value) || DEF_MIN_SALTO);
+                        setMinSalto(v);
+                        localStorage.setItem(MIN_SALTO_KEY, String(v));
+                      }}
+                    />
+                  )}
+                </span>
+              </div>
+              <label className="ko-campo">
+                <span className="ko-etiqueta">{tr("Minutos en cada sitio")}</span>
+                <span className="ko-campo-ctl">
+                  <input
+                    type="number"
+                    min={0}
+                    step={5}
+                    value={minSitio}
+                    onChange={(e) => {
+                      const v = Math.max(0, parseFloat(e.target.value) || 0);
+                      setMinSitio(v);
+                      localStorage.setItem(MIN_SITIO_KEY, String(v));
+                    }}
+                  />
+                </span>
+              </label>
             </div>
             {/* ★ PARTE B · primero QUIÉN salta y QUIÉN pone el cyno, después la nave: la nave se
                 propone según el piloto, y pedirla antes es pedirla a ciegas. */}
             {(saltando || editando?.modo === "salto") && (
-              <div className="route-stop">
-                <span className="route-stop-label">{tr("Quién salta")}</span>
-                <select value={salta ?? ""} onChange={(e) => void fijarPapeles(e.target.value ? Number(e.target.value) : null, cyno)}>
-                  <option value="">—</option>
-                  {opcionesPapel(papeles.salta, salta)}
-                </select>
-                <span className="route-stop-label">{tr("Quién pone el cyno")}</span>
-                <select value={cyno ?? ""} onChange={(e) => void fijarPapeles(salta, e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">—</option>
-                  {opcionesPapel(papeles.cyno, cyno)}
-                </select>
+              <div className="ko-campos">
+                <label className="ko-campo">
+                  <span className="ko-etiqueta">{tr("Quién salta")}</span>
+                  <select value={salta ?? ""} onChange={(e) => void fijarPapeles(e.target.value ? Number(e.target.value) : null, cyno)}>
+                    <option value="">—</option>
+                    {opcionesPapel(papeles.salta, salta)}
+                  </select>
+                </label>
+                <label className="ko-campo">
+                  <span className="ko-etiqueta">{tr("Quién pone el cyno")}</span>
+                  <select value={cyno ?? ""} onChange={(e) => void fijarPapeles(salta, e.target.value ? Number(e.target.value) : null)}>
+                    <option value="">—</option>
+                    {opcionesPapel(papeles.cyno, cyno)}
+                  </select>
+                </label>
               </div>
             )}
             {preseleccion.length > 0 && (
@@ -1688,46 +1740,6 @@ export function PlanNav(props: {
                 ⚠ {s}
               </div>
             ))}
-            {/* ⚠️ A LA VISTA y no en Ajustes: el veredicto depende de estos dos números, y un número
-                que decide si llegas no puede ser invisible. Con ficha, el de la ficha (y no se edita
-                aquí): UN solo dueño. */}
-            {forma ? (
-              <span className="muted small">
-                {forma.modo === "salto" ? tr("Minutos por puerta del cyno") : tr("Minutos por puerta")}: <b>{forma.min_por_salto}</b> (
-                {getLang() === "en" ? `set by “${forma.nombre}”` : `lo pone «${forma.nombre}»`})
-              </span>
-            ) : (
-              <label className="muted small">
-                {tr("Minutos por puerta")}:&nbsp;
-                <input
-                  type="number"
-                  min={0.1}
-                  step={0.1}
-                  value={minSalto}
-                  style={{ width: "4.5rem" }}
-                  onChange={(e) => {
-                    const v = Math.max(0.1, parseFloat(e.target.value) || DEF_MIN_SALTO);
-                    setMinSalto(v);
-                    localStorage.setItem(MIN_SALTO_KEY, String(v));
-                  }}
-                />
-              </label>
-            )}
-            <label className="muted small">
-              {tr("Minutos en cada sitio")}:&nbsp;
-              <input
-                type="number"
-                min={0}
-                step={5}
-                value={minSitio}
-                style={{ width: "4.5rem" }}
-                onChange={(e) => {
-                  const v = Math.max(0, parseFloat(e.target.value) || 0);
-                  setMinSitio(v);
-                  localStorage.setItem(MIN_SITIO_KEY, String(v));
-                }}
-              />
-            </label>
           </div>
 
           {origen == null && (

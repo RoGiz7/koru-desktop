@@ -12450,6 +12450,27 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   border: 1px solid var(--accent-border);
   padding: 0 0.4rem;
 }
+/* Una fila de campos con la etiqueta ENCIMA. El control lleva el MISMO aspecto que el resto de
+   campos del tema (`.campo-texto`, `.sys-search input`, `select`): sus valores, aquí por variable. */
+.ko-campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1rem; margin: 0.4rem 0; flex-basis: 100%; }
+.ko-campo { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.ko-campo-ctl { display: flex; align-items: center; gap: 0.4rem; min-height: 2.1rem; }
+.ko-campo select,
+.ko-campo input[type="number"] {
+  box-sizing: border-box;
+  height: 2.1rem;
+  font-size: 0.9rem;
+  border-radius: var(--radius-sm);
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border-2);
+  background: var(--bg-control);
+  color: var(--fg);
+}
+.ko-campo-ctl > button { height: 2.1rem; padding: 0 0.6rem; font-size: 0.85rem; white-space: nowrap; }
+.ko-campo input[type="number"] { width: 4.5rem; }
+.ko-campo .sys-search { flex: 0 0 10rem; min-width: 0; }
+.ko-campo .sys-search input { height: 2.1rem; }
+.ko-campo-fijo { font-size: 0.9rem; }
 /* Texto con juicio dentro de una línea neutra. */
 .ko-ojo { color: var(--warn); }
 .ko-mal { color: var(--danger-text); }
