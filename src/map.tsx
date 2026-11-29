@@ -32,7 +32,7 @@ import { NotasAncla } from "./notas";
 import { PlanNav } from "./planNav";
 import { sinConfirmar, type TarjetaPos } from "./posiciones";
 import type { Origenes } from "./saludIntel";
-import { PLAN_CAMBIADO, dondeEsta, sistemaDe, tramosEmpezados, type ParadaEmpezada, type PilotoPlan, type PlanTramoIntel, type Tramo } from "./plan";
+import { PLAN_CAMBIADO, dondeEsta, sistemaDe, tramosAVigilar, tramosEmpezados, type ParadaEmpezada, type PilotoPlan, type Tramo, type VigilaPanel } from "./plan";
 import type {
   IntelConfig,
   SysActivity,
@@ -2527,7 +2527,7 @@ export function MapView(props: {
   //   · panel abierto → manda él: todos los tramos que faltan, marcados, y suena el empezado;
   //   · panel cerrado → las paradas con «▶ Voy» y la run abierta, de cualquier plan.
   // Terminar o abandonar la run la saca de `plan_paradas_empezadas`, y con eso deja de mirarse.
-  const [tramosPanel, setTramosPanel] = useState<PlanTramoIntel[] | null>(null);
+  const [tramosPanel, setTramosPanel] = useState<VigilaPanel | null>(null);
   /** Fase 3a: los SALTOS del plan abierto (pares origen → destino), para pintarlos como rectas con
    *  otro trazo. La línea amarilla es entonces la ruta a puertas del CYNO. `null` = el plan no salta. */
   const [saltosPlan, setSaltosPlan] = useState<[number, number][] | null>(null);
@@ -2563,10 +2563,11 @@ export function MapView(props: {
       window.clearInterval(t);
     };
   }, []);
-  const tramosVigilados = useMemo(
+  // ★ Lo que se manda: las empezadas de TODOS los planes siempre, y lo del panel encima. Ver
+  //   `tramosAVigilar`: abrir el panel nunca quita vigilancia de algo empezado.
+  const vigilados = useMemo(
     () =>
-      tramosPanel ??
-      tramosEmpezados(empezadas, hereSystemId ?? null, calcTramo, nameOf, Date.now(), (e) => {
+      tramosAVigilar(tramosPanel, empezadas, tramosEmpezados(empezadas, hereSystemId ?? null, calcTramo, nameOf, Date.now(), (e) => {
         // Fase 3a: si su plan va saltando, el camino es el del CYNO, desde donde esté él.
         if (!e.salto) return undefined;
         // De `pilotosPlan` y NO de `charLocations`: con un personaje elegido arriba, esa solo lleva a
@@ -2577,11 +2578,12 @@ export function MapView(props: {
         // Fase 3b: dónde está el que SALTA decide si el camino aún pasa por el intermedio.
         const saltaEn = sistemaDe(dondeEsta(pilotos, e.salta_character_id));
         return { desde: sistemaDe(dondeEsta(pilotos, e.cyno_character_id)), quien: nombre ?? loc?.name ?? tr("el cyno"), saltaEn };
-      }),
+      })),
     // `nameOf` cambia en cada render; el nombre sale del mismo `ne` que `calcTramo`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tramosPanel, empezadas, hereSystemId, calcTramo, pilotosPlan, characters],
   );
+  const tramosVigilados = vigilados.tramos;
   const tramosVigiladosKey = JSON.stringify(tramosVigilados);
   useEffect(() => {
     invoke("plan_intel_set", { tramos: tramosVigilados })
@@ -2596,7 +2598,8 @@ export function MapView(props: {
   // ¿Tiene el vigilante el camino al día? Si no, lo dice la pastilla de Intel en vivo, que es donde
   // se mira con el panel cerrado. Las empezadas solo cuentan con el panel cerrado: abierto, el
   // camino lo manda él y no las usa.
-  const caminoFallo = planIntelErr || (tramosPanel == null ? empezadasErr : "") || null;
+  // Las empezadas se leen y se mandan SIEMPRE (también con el panel abierto): su fallo cuenta siempre.
+  const caminoFallo = planIntelErr || empezadasErr || null;
   // Color y palabra de la pastilla «Activo»: salen de la MISMA salud que la línea de abajo.
   // ★ Posiciones sin confirmar: se re-evalúa con la hora en cada render, y el estado del intel llega
   //   cada 3 s, así que vuelve a verde sola cuando el sondeo responde. Con los orígenes vacíos, la
@@ -6418,6 +6421,7 @@ export function MapView(props: {
               killsAt={killsAt}
               killsErr={killsErr}
               onTramosIntel={setTramosPanel}
+              vigiladosOtros={vigilados.deOtros}
               characters={characters}
               pilotos={pilotosPlan ?? []}
               intelError={planIntelErr || empezadasErr}

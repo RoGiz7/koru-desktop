@@ -1100,6 +1100,9 @@ export type PlanTramoIntel = {
 /** `plan_paradas_empezadas`: paradas con «▶ Voy» y la run abierta, de cualquier plan. */
 export type ParadaEmpezada = {
   stop_id: number;
+  /** El objeto (`kind` + `ref_id`): ver `tramosAVigilar`. */
+  kind: string;
+  ref_id: number;
   system_id: number;
   system_name: string;
   caduca_at: string;
@@ -1181,6 +1184,39 @@ export function tramosEmpezados(
     if (t) out.push(t);
   }
   return out;
+}
+
+/** Lo que manda el panel abierto: sus tramos y QUÉ objetos lleva (`kind:ref_id`), para no vigilar
+ *  dos veces una escalación que también está en otro plan. */
+export type VigilaPanel = { tramos: PlanTramoIntel[]; refs: string[] };
+
+/** La clave de un objeto del plan, la misma en los dos lados: `kind:ref_id`. */
+export const refDe = (kind: string, refId: number): string => `${kind}:${refId}`;
+
+/** ★ LO QUE SE MANDA A RUST. La regla: abrir el panel NUNCA quita vigilancia de algo empezado.
+ *  · Siempre, los tramos empezados de TODOS los planes (`empezados`, de `tramosEmpezados`: la regla
+ *    única de `tramoEmpezado`).
+ *  · Con panel, además lo suyo: sus no empezados (marcan sin sonar) y su versión de sus empezados,
+ *    que manda porque sabe su camino desde su cálculo.
+ *  · Sin duplicar: un empezado que el panel ya lleva (el mismo objeto, aunque con OTRO `stop_id`
+ *    porque viene de otro plan) no entra dos veces.
+ *  🚨 Antes, con el panel abierto se mandaba SOLO lo del panel: las empezadas de otros planes
+ *     dejaban de vigilarse mientras estuviera abierto, sin decirlo.
+ *  `deOtros`: lo que se vigila y no es del panel, para que el panel lo cuente y su número cuadre. */
+export function tramosAVigilar(
+  panel: VigilaPanel | null,
+  empezadas: ParadaEmpezada[],
+  empezados: PlanTramoIntel[],
+): { tramos: PlanTramoIntel[]; deOtros: PlanTramoIntel[] } {
+  if (!panel) return { tramos: empezados, deOtros: [] };
+  const refs = new Set(panel.refs);
+  const stops = new Set(panel.tramos.map((t) => t.stop_id));
+  const refDeStop = new Map(empezadas.map((e) => [e.stop_id, refDe(e.kind, e.ref_id)] as const));
+  const deOtros = empezados.filter((t) => {
+    const r = refDeStop.get(t.stop_id);
+    return !stops.has(t.stop_id) && !(r !== undefined && refs.has(r));
+  });
+  return { tramos: [...panel.tramos, ...deOtros], deOtros };
 }
 
 /** Una parada EMPEZADA, como la ven los dos caminos (panel abierto y cerrado). */

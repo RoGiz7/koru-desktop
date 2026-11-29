@@ -384,8 +384,9 @@ la ventana principal—, nunca por número.
    preparando la pastilla «Solo el plan», al exigir leer el camino del panel abierto antes de
    afirmar que el aviso del plan suena con los orígenes vacíos. Ahora `tramosDelPanel` y
    `tramosEmpezados` comparten `tramoEmpezado` (plan.ts), con casos en `verificar_plan`.
-   ⏳ **Queda, sin tocar:** con el panel abierto solo se vigila ESE plan; las empezadas de OTROS
-   planes dejan de vigilarse mientras está abierto (con el panel cerrado entran todas).
+   ✅ **Y el cabo, cerrado el mismo día:** con el panel abierto solo se vigilaba ESE plan, y las
+   empezadas de otros planes dejaban de mirarse. Ahora se mandan siempre las empezadas de todos
+   los planes y lo del panel encima, sin duplicar (`tramosAVigilar`); el panel cuenta las de otros.
 8. **Menor · corporación y alianza en `refresh()`**: si falla `/characters/{id}/`,
    `get_character_cards` manda `corporation_id` y `alliance_id` a `null` y el `...c` de
    `fusionarRefresh` borra los buenos; si falla `resolve_names`, se pierden sus nombres con ids

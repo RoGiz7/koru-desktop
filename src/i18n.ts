@@ -3974,6 +3974,8 @@ const EN: Record<string, string> = {
   "Posición: fallo": "Position: fault",
   // Sin orígenes, pero el tramo empezado del plan sí suena: «No avisa» sería mentira (saludIntel.ts).
   "Solo el plan": "Plan only",
+  // Un tramo empezado de OTRO plan que se sigue vigilando con este panel abierto (planNav.tsx).
+  "de otro plan": "from another plan",
   "Conectados": "Online",
   "Resto": "Others",
   "Ver todos los personajes": "Show all characters",

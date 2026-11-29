@@ -15,7 +15,7 @@
  *    (11 de la fase 1 y 18 de la fase 2): si un día salen otras cuentas sin que nadie haya añadido
  *    ni quitado ninguna, algo se perdió.
  */
-import { proponer, evaluar, cacheTramos, posponer, muertesTramo, bajaNula, cuestaIrSeguro, mejor, tramosEmpezados, tramosDelPanel, muertesViejas } from "../src/plan.ts";
+import { proponer, evaluar, cacheTramos, posponer, muertesTramo, bajaNula, cuestaIrSeguro, mejor, tramosEmpezados, tramosDelPanel, tramosAVigilar, muertesViejas } from "../src/plan.ts";
 import { saltoFatiga, destinoSaltable } from "../src/jumpCalc.ts";
 import { llega, formaPuertas, formaSalto, fatigaInicial, separarImposibles } from "../src/plan.ts";
 import { buscarIntermedio, buscarIntermedioYa, contextoIntermedio, probarIntermedio, LOTE_INTERMEDIO } from "../src/plan.ts";
@@ -696,5 +696,41 @@ console.log("Panel abierto — el tramo empezado se vigila igual que con el pane
 }
 const panelAbierto = cuenta - fase1 - fase2 - salto - fase3 - fase3b - fase3bTras - panel - fallos3a - retoques - parteB;
 
-console.log(`\n${cuenta - fallos}/${cuenta} bien (fase 1: ${fase1}, fase 2: ${fase2}, salto: ${salto}, fase 3a: ${fase3}, fase 3b: ${fase3b}, 3b después: ${fase3bTras}, panel: ${panel}, fallos 3a: ${fallos3a}, retoques: ${retoques}, parte B: ${parteB}, panel abierto: ${panelAbierto})`);
+console.log("Otros planes — abrir el panel nunca quita vigilancia de algo empezado (tramosAVigilar)");
+{
+  // 🚨 Antes, con el panel abierto se mandaba SOLO lo del panel: lo empezado en otros planes dejaba
+  //    de vigilarse mientras estuviera abierto.
+  const ahora = 0;
+  const H = 3600_000;
+  const ruta = (a, b) => (a === b ? { saltos: 0, path: [a], wormhole: false } : { saltos: 1, path: [a, b], wormhole: false });
+  const nom = (s) => ({ 1: "Jita", 2: "Dodixie", 3: "Amarr", 4: "Rens" })[s] ?? "";
+  const emp = (stop_id, system_id, kind, ref_id) => ({ stop_id, kind, ref_id, system_id, system_name: nom(system_id), caduca_at: new Date(10 * H).toISOString(), salto: false, cyno_character_id: null, salta_character_id: null, via_system_id: null });
+  // Plan A (abierto): parada 51 en Dodixie, NO empezada. Plan B: parada 61 en Amarr, empezada.
+  const empezadas = [emp(61, 3, "escalacion", 900)];
+  const empezados = tramosEmpezados(empezadas, null, ruta, nom, ahora);
+  const panelA = { tramos: [{ stop_id: 51, destino: "Dodixie", sistemas: [1, 2], empezado: false }], refs: ["escalacion:800"] };
+  const v = tramosAVigilar(panelA, empezadas, empezados);
+  ok(v.tramos.some((t) => t.stop_id === 61 && t.empezado), "panel abierto en A con un tramo empezado en B: el de B sigue vigilado");
+  ok(v.tramos.some((t) => t.stop_id === 51 && !t.empezado), "y lo del panel A también: su no empezado, marcando sin sonar");
+  ok(v.deOtros.length === 1 && v.deOtros[0].stop_id === 61, "«de otros» lleva el de B, para que el panel lo cuente");
+  ok(v.tramos.length === panelA.tramos.length + v.deOtros.length, "el número del panel (suyos + de otros) cuadra con lo que se manda");
+  // Panel cerrado: solo las empezadas, de todos los planes.
+  const c = tramosAVigilar(null, empezadas, empezados);
+  ok(JSON.stringify(c.tramos) === JSON.stringify(empezados) && c.deOtros.length === 0, "panel cerrado: las empezadas de todos los planes, tal cual");
+  // La MISMA escalación empezada en A y en B: Rust la da una vez, con el stop de B; el panel A la
+  // lleva con su stop. Se vigila una vez, la del panel.
+  const empezadas2 = [emp(61, 3, "escalacion", 900), emp(62, 4, "escalacion", 901)];
+  const empezados2 = tramosEmpezados(empezadas2, null, ruta, nom, ahora);
+  const panelA2 = { tramos: [{ stop_id: 52, destino: "Rens", sistemas: [1, 4], empezado: true }], refs: ["escalacion:901"] };
+  const v2 = tramosAVigilar(panelA2, empezadas2, empezados2);
+  ok(v2.tramos.filter((t) => t.destino === "Rens").length === 1 && v2.tramos.some((t) => t.stop_id === 52) && !v2.tramos.some((t) => t.stop_id === 62),
+    "la misma escalación en A (abierto) y en B: una sola vez, la del panel");
+  ok(v2.tramos.some((t) => t.stop_id === 61), "y la otra empezada de B, que A no lleva, sigue");
+  // Por stop_id también: si la empezada que da Rust ES la del panel, no se duplica.
+  const v3 = tramosAVigilar({ tramos: [{ stop_id: 61, destino: "Amarr", sistemas: [1, 3], empezado: true }], refs: [] }, empezadas, empezados);
+  ok(v3.tramos.filter((t) => t.stop_id === 61).length === 1 && v3.tramos[0].sistemas.join() === "1,3", "la misma parada por los dos lados: una vez, con el camino del panel");
+}
+const otrosPlanes = cuenta - fase1 - fase2 - salto - fase3 - fase3b - fase3bTras - panel - fallos3a - retoques - parteB - panelAbierto;
+
+console.log(`\n${cuenta - fallos}/${cuenta} bien (fase 1: ${fase1}, fase 2: ${fase2}, salto: ${salto}, fase 3a: ${fase3}, fase 3b: ${fase3b}, 3b después: ${fase3bTras}, panel: ${panel}, fallos 3a: ${fallos3a}, retoques: ${retoques}, parte B: ${parteB}, panel abierto: ${panelAbierto}, otros planes: ${otrosPlanes})`);
 process.exit(fallos ? 1 : 0);

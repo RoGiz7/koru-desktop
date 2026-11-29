@@ -27,6 +27,8 @@ import {
   formaSalto,
   cacheSalto,
   tramosDelPanel,
+  refDe,
+  type VigilaPanel,
   resumenMarcas,
   ordenarMarcas,
   avisoComun,
@@ -214,7 +216,10 @@ export function PlanNav(props: {
   /** Los tramos que tiene que mirar el vigilante mientras este panel está abierto; `null` al cerrarlo
    *  (el mapa pasa entonces a vigilar solo las paradas empezadas). Quien llama a `plan_intel_set` es
    *  el mapa, que está siempre montado: ver «QUÉ CAMINO MIRA EL VIGILANTE» en map.tsx. */
-  onTramosIntel: (t: PlanTramoIntel[] | null) => void;
+  onTramosIntel: (t: VigilaPanel | null) => void;
+  /** Lo que el mapa vigila ADEMÁS de lo del panel: tramos empezados de otros planes. Se cuentan
+   *  aquí para que «El intel mira N tramos» cuadre con lo que de verdad se manda. */
+  vigiladosOtros: PlanTramoIntel[];
   /** Si el vigilante no recibió los tramos o no se pudieron leer las empezadas. */
   intelError: string;
   /** Tus personajes, para los papeles (quién salta, quién pone el cyno). */
@@ -237,7 +242,7 @@ export function PlanNav(props: {
   focusSystem: (sid: number) => void;
   onCerrar: () => void;
 }) {
-  const { planId, nonce, systems, hereSystemId, nameOf, calcTramo, routeMode, kills, killsAt, killsErr, onTramosIntel, intelError, characters, pilotos, onPintar, onSaltos, conectado, rutaActual, intercepting, focusSystem, onCerrar } = props;
+  const { planId, nonce, systems, hereSystemId, nameOf, calcTramo, routeMode, kills, killsAt, killsErr, onTramosIntel, vigiladosOtros, intelError, characters, pilotos, onPintar, onSaltos, conectado, rutaActual, intercepting, focusSystem, onCerrar } = props;
   const [cargado, setCargado] = useState<PlanCargado | null>(null);
   const [error, setError] = useState("");
   const [minSalto, setMinSalto] = useState(() => leerNum(MIN_SALTO_KEY, DEF_MIN_SALTO));
@@ -527,9 +532,12 @@ export function PlanNav(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [actual, calc, hereSystemId, calcTramo, nameOf, ahora, saltando, cynoLoc, saltaLoc, cyno],
   );
-  const tramosIntelKey = JSON.stringify(tramosIntel);
+  // Qué objetos lleva este plan: con ellos el mapa no vigila dos veces una escalación que también
+  // está empezada en otro plan (ver `tramosAVigilar`). Van en la clave: si cambian, se reenvía.
+  const refsPanel = calc.map((x) => refDe(x.p.kind, x.p.ref_id));
+  const tramosIntelKey = JSON.stringify([tramosIntel, refsPanel]);
   useEffect(() => {
-    onTramosIntel(tramosIntel);
+    onTramosIntel({ tramos: tramosIntel, refs: refsPanel });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tramosIntelKey]);
   // Al cerrar el panel NO se deja de vigilar: el mapa vuelve a las paradas con la run abierta.
@@ -561,7 +569,8 @@ export function PlanNav(props: {
   }, []);
   const vigila =
     !!vigilante && vigilante.collecting && !vigilante.idle_reason && !vigilante.last_error && vigilante.graph_systems > 0;
-  const idsPlan = new Set(tramosIntel.map((t) => t.stop_id));
+  // Con los de otros planes: el resumen de marcas habla de todo lo que se vigila, como el número.
+  const idsPlan = new Set([...tramosIntel, ...vigiladosOtros].map((t) => t.stop_id));
   // Sin vigilante, las marcas que queden son de antes: no se pintan como si fueran de ahora.
   const marcasPlan = vigila ? marcas.filter((m) => idsPlan.has(m.stop_id)) : [];
 
@@ -1725,16 +1734,19 @@ export function PlanNav(props: {
 
               {/* ★ FASE 2 · QUIÉN MIRA EL CAMINO. Sin vigilante no hay marcas, y un panel sin marcas
                   no puede parecer un camino limpio. */}
-              {tramosIntel.length > 0 &&
+              {tramosIntel.length + vigiladosOtros.length > 0 &&
                 (!vigila ? (
                   <div className="small route-scope-warn">
                     ⚠ {tr("El intel no está vigilando: el camino del plan no se mira.")}
                   </div>
                 ) : (
                   <div className="small muted">
-                    👁 {tr("El intel mira")} {tramosIntel.length} {tr("tramos")} ·{" "}
-                    {empezados.length > 0
-                      ? `${tr("suena el de")} ${empezados.map((t) => t.destino).join(", ")} (${tr("también con el plan cerrado")})`
+                    👁 {tr("El intel mira")} {tramosIntel.length + vigiladosOtros.length} {tr("tramos")} ·{" "}
+                    {empezados.length + vigiladosOtros.length > 0
+                      ? `${tr("suena el de")} ${[
+                          ...empezados.map((t) => t.destino),
+                          ...vigiladosOtros.map((t) => `${t.destino} (${tr("de otro plan")})`),
+                        ].join(", ")} (${tr("también con el plan cerrado")})`
                       : tr("ninguno empezado: marca sin sonar")}{" "}
                     ·{" "}
                     {marcasPlan.length > 0 ? textoResumenMarcas() : tr("nada cantado en el camino")}

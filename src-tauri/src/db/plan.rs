@@ -214,6 +214,11 @@ pub struct PlanCargado {
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct ParadaEmpezada {
     pub stop_id: i64,
+    /// Qué objeto es (`kind` + `ref_id`): la MISMA escalación puede estar en varios planes, y aquí
+    /// sale una sola vez (la del primer plan). El frontend lo necesita para no vigilarla dos veces
+    /// cuando el panel abierto es de OTRO plan que también la lleva (su `stop_id` es otro).
+    pub kind: String,
+    pub ref_id: i64,
     pub system_id: i64,
     pub system_name: String,
     pub caduca_at: String,
@@ -360,6 +365,8 @@ impl Db {
             if r.empezada && vistas.insert((kind.clone(), ref_id)) {
                 out.push(ParadaEmpezada {
                     stop_id,
+                    kind: kind.clone(),
+                    ref_id,
                     system_id: sid,
                     system_name: r.system_name,
                     caduca_at: r.caduca_at,
