@@ -30,14 +30,6 @@ export type ConfirmacionPos = {
 };
 export type TarjetaPos = CharacterCard & ConfirmacionPos;
 
-/** ★ `refresh()` (el `get_character_cards` del arranque, iniciar sesión, quitar un personaje).
- *  · Confirma a quien llega con sistema, o desconectado con certeza.
- *  · ⚠️ Si la tarjeta nueva llega SIN sistema y la anterior de ESE personaje lo tenía, se conserva
- *    la posición anterior (sistema, nombre y nave) y su hora: el dato no se quita, solo deja de
- *    estar confirmado. Antes se perdía hasta el siguiente sondeo y el personaje desaparecía del
- *    mapa y de los orígenes del intel sin decirlo.
- *  · `online`: ver `onlineTrasVuelta`.
- *  · Solo para quien sigue en la lista nueva: uno quitado o borrado desaparece, como siempre. */
 /** ★ Qué `online` le queda a una tarjeta tras una vuelta (sondeo o `refresh()`).
  *  · Un `true`/`false` que trae la vuelta es un dato cierto: manda siempre.
  *  · `null` en una vuelta que NO confirmó nada de él (token caído, `/location/` sin respuesta): se
@@ -52,6 +44,18 @@ export function onlineTrasVuelta(antes: boolean | null | undefined, nuevo: boole
   return confirma ? null : antes ?? null;
 }
 
+/** ★ `refresh()` (el `get_character_cards` del arranque, iniciar sesión, quitar un personaje).
+ *  · Confirma a quien llega con sistema, o desconectado con certeza.
+ *  · ⚠️ Si la tarjeta nueva llega SIN sistema y la anterior de ESE personaje lo tenía, se conserva
+ *    la posición anterior (sistema, nombre y nave) y su hora: el dato no se quita, solo deja de
+ *    estar confirmado. Antes se perdía hasta el siguiente sondeo y el personaje desaparecía del
+ *    mapa y de los orígenes del intel sin decirlo.
+ *  · Si llega CON sistema (posición confirmada) y le falta algo que la anterior sí tenía:
+ *     - el nombre del sistema, si es el MISMO sistema: se conserva. Un `resolve_names` caído lo
+ *       dejaba vacío sobre un id bueno. Si el sistema cambió, vacío: nunca el nombre del viejo.
+ *     - la nave entera (`/ship/` sin respuesta): se conserva la anterior, como hace el sondeo.
+ *  · `online`: ver `onlineTrasVuelta`.
+ *  · Solo para quien sigue en la lista nueva: uno quitado o borrado desaparece, como siempre. */
 export function fusionarRefresh(prev: Record<number, TarjetaPos>, nuevas: CharacterCard[], ahoraMs: number): Record<number, TarjetaPos> {
   const m: Record<number, TarjetaPos> = {};
   for (const c of nuevas) {
@@ -73,8 +77,14 @@ export function fusionarRefresh(prev: Record<number, TarjetaPos>, nuevas: Charac
         pos_motivo: motivo,
       };
     } else {
+      const mismoSistema = c.system_id != null && c.system_id === p?.system_id;
+      const sinNave = c.system_id != null && c.ship_type_id == null && p != null;
       m[c.character_id] = {
         ...c,
+        system_name: c.system_name ?? (mismoSistema ? p.system_name : null),
+        ship_type_id: sinNave ? p.ship_type_id : c.ship_type_id,
+        ship_type_name: sinNave ? p.ship_type_name : c.ship_type_name,
+        ship_name: sinNave ? p.ship_name : c.ship_name,
         online: onlineTrasVuelta(p?.online, c.online, confirma),
         pos_confirmada_ms: confirma ? ahoraMs : p?.pos_confirmada_ms ?? null,
         tarjeta_desde_ms: desde,
@@ -102,6 +112,9 @@ export function aplicarSondeo(prev: Record<number, TarjetaPos>, ps: PositionUpda
       system_name: p.system_id != null && p.system_id !== card.system_id ? p.system_name : card.system_name,
       ship_type_id: p.ship_type_id ?? card.ship_type_id,
       ship_type_name: p.ship_type_name ?? card.ship_type_name,
+      // Lo mismo con el nombre propio de la nave: el sondeo no lo trae, así que si cambió de nave se
+      // queda vacío. Heredarlo pegaba «Mi Rifter» a una Venture.
+      ship_name: p.ship_type_id != null && p.ship_type_id !== card.ship_type_id ? null : card.ship_name,
       online: onlineTrasVuelta(card.online, p.online, p.confirmado),
       pos_confirmada_ms: p.confirmado ? ahoraMs : card.pos_confirmada_ms ?? null,
       pos_motivo: p.confirmado ? null : p.motivo ?? card.pos_motivo ?? null,

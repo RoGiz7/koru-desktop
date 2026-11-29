@@ -229,6 +229,10 @@ Brief `documentacion/brief-posiciones-viejas.md` y sus «Decisiones del paso 0»
 - La pastilla dice «Posición: fallo» (ámbar, tras «sin logs» y antes del camino del plan); rojo y
   «No avisa» si por esto los orígenes del intel quedan vacíos. En el mapa, la marca del piloto sin
   confirmar va discontinua y apagada, con «sin confirmar desde hace N min» en el tooltip.
+- Revisión del 29-11: `91db483` (una vuelta sin confirmar ya no borra un `online` cierto, regla en
+  `onlineTrasVuelta`) y el commit siguiente (nombre propio de la nave al cambiar de nave en el
+  sondeo; nombre del sistema y nave en un `refresh()` que confirma). Misma regla: lo que no se
+  confirma se queda como estaba.
 - ⏳ **Sin tocar, a propósito** (la lista de la pregunta 3 del paso 0): el texto del aviso flotante,
   el minimapa, el plan (`pilotosPlan`), el recorrido, el planificador del mapa y el resto de lectores.
 - ⚠️ Antes, con CERO referencias para medir, la pastilla decía «Activo» en verde mientras el hilo se
@@ -370,6 +374,11 @@ la ventana principal—, nunca por número.
      resto va tras un «+N» con buscador. `online: null` no cuenta como conectado; el «!» de un
      recogido lo lleva el botón. Regla pura en `src/listaPersonajes.ts`, probada con
      `scripts/verificar_lista_personajes.mjs`. Para el changelog de la próxima release.
+8. **Menor · corporación y alianza en `refresh()`**: si falla `/characters/{id}/`,
+   `get_character_cards` manda `corporation_id` y `alliance_id` a `null` y el `...c` de
+   `fusionarRefresh` borra los buenos; si falla `resolve_names`, se pierden sus nombres con ids
+   buenos. No se conserva a ciegas porque «sin alianza» es un dato legítimo: haría falta que Rust
+   distinga «no se pudo saber» de «no tiene».
 
 ## Mapa del terreno
 

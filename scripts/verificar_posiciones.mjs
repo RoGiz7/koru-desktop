@@ -146,6 +146,32 @@ console.log("Posiciones sin confirmar");
   cards = fusionarRefresh({}, [tarjeta(14, JITA, { online: false })], t0);
   cards = aplicarSondeo(cards, [sondeo(14, { system_id: JITA, online: null, confirmado: true })], t0 + 30 * S);
   ok(cards[14].online === null, "vuelta que confirma posición con `online` desconocido: null, no el false viejo");
+
+  // Nombre propio de la nave en el sondeo: si cambia de nave, no se hereda.
+  const RIFTER = 587, VENTURE = 32880;
+  cards = fusionarRefresh({}, [tarjeta(16, JITA, { ship_type_id: RIFTER, ship_type_name: "Rifter", ship_name: "Mi Rifter" })], t0);
+  cards = aplicarSondeo(cards, [sondeo(16, { system_id: JITA, ship_type_id: RIFTER, ship_type_name: "Rifter", confirmado: true })], t0 + 30 * S);
+  ok(cards[16].ship_name === "Mi Rifter", "sondeo con la misma nave: el nombre propio se queda");
+  cards = aplicarSondeo(cards, [sondeo(16, { system_id: JITA, ship_type_id: null, confirmado: true })], t0 + 60 * S);
+  ok(cards[16].ship_name === "Mi Rifter" && cards[16].ship_type_id === RIFTER, "sondeo sin nave: se queda la anterior, con su nombre");
+  cards = aplicarSondeo(cards, [sondeo(16, { system_id: JITA, ship_type_id: VENTURE, ship_type_name: "Venture", confirmado: true })], t0 + 90 * S);
+  ok(cards[16].ship_name === null && cards[16].ship_type_name === "Venture", "sondeo con otra nave: el nombre propio no se hereda, vacío");
+
+  // Nombre del sistema en un refresh() que confirma: mismo sistema y nombre vacío → el de antes.
+  cards = fusionarRefresh({}, [tarjeta(17, JITA)], t0);
+  cards = fusionarRefresh(cards, [tarjeta(17, JITA, { system_name: null })], t0 + 30 * S);
+  ok(cards[17].system_id === JITA && cards[17].system_name === "Jita" && cards[17].pos_confirmada_ms === t0 + 30 * S,
+    "refresh() que confirma el mismo sistema sin nombre: se conserva el nombre, y confirma");
+  cards = fusionarRefresh(cards, [tarjeta(17, PERIMETER, { system_name: null })], t0 + 60 * S);
+  ok(cards[17].system_id === PERIMETER && cards[17].system_name === null, "refresh() con OTRO sistema sin nombre: vacío, nunca el del viejo");
+
+  // La nave en un refresh() que confirma posición pero no trae nave: se conserva la anterior.
+  cards = fusionarRefresh({}, [tarjeta(18, JITA, { ship_type_id: RIFTER, ship_type_name: "Rifter", ship_name: "Mi Rifter" })], t0);
+  cards = fusionarRefresh(cards, [tarjeta(18, PERIMETER)], t0 + 30 * S);
+  ok(cards[18].system_id === PERIMETER && cards[18].ship_type_id === RIFTER && cards[18].ship_type_name === "Rifter" && cards[18].ship_name === "Mi Rifter",
+    "refresh() que confirma posición sin nave: se conserva la nave anterior, con su nombre");
+  cards = fusionarRefresh(cards, [tarjeta(18, PERIMETER, { ship_type_id: VENTURE, ship_type_name: "Venture" })], t0 + 60 * S);
+  ok(cards[18].ship_type_id === VENTURE && cards[18].ship_name === null, "refresh() que trae otra nave: manda la nueva, sin el nombre viejo");
 }
 
 console.log(`\n${cuenta - fallos}/${cuenta} bien`);
