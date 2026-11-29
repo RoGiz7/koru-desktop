@@ -15,9 +15,9 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { save, open as openDialog, message, confirm as dialogConfirm } from "@tauri-apps/plugin-dialog";
-import { tr, setLang as setI18nLang, type Lang } from "./i18n";
+import { getLang, tr, setLang as setI18nLang, type Lang } from "./i18n";
 import "./App.css";
-import { fmtAgo, fmtMMSS, fmtSp, fmtBytes, typeIcon } from "./format";
+import { fmtAgo, fmtSp, fmtBytes, typeIcon } from "./format";
 import { FitsView } from "./fit";
 import { MapView } from "./map";
 import { CazadorView } from "./cazador";
@@ -187,6 +187,16 @@ function DowntimeBadge() {
     </span>
   );
 }
+/** «próxima en 22 min», y en segundos el último minuto. ⚠️ Antes decía «próxima 22:04» (mm:ss), que
+ *  se lee como una HORA del reloj y es una cuenta atrás. Frase entera por idioma. Si ya tocaba y
+ *  aún no ha empezado, «en 0 s»: no se inventa un número negativo. */
+function proximaEn(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const en = getLang() === "en";
+  if (s < 60) return en ? `next in ${s} s` : `próxima en ${s} s`;
+  const m = Math.floor(s / 60);
+  return en ? `next in ${m} min` : `próxima en ${m} min`;
+}
 function SyncBadge({ lastSync, autoBusy }: { lastSync: number | null; autoBusy: boolean }) {
   const now = useNow(1000);
   return (
@@ -195,7 +205,7 @@ function SyncBadge({ lastSync, autoBusy }: { lastSync: number | null; autoBusy: 
       {autoBusy
         ? tr("Sincronizando…")
         : lastSync
-          ? `${tr("Sync")} ${fmtAgo(now - lastSync)} · ${tr("próxima")} ${fmtMMSS(lastSync + AUTO_SYNC_MS - now)}`
+          ? `${tr("Sync")} ${fmtAgo(now - lastSync)} · ${proximaEn(lastSync + AUTO_SYNC_MS - now)}`
           : tr("Sin sincronizar")}
     </span>
   );

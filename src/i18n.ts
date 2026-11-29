@@ -109,7 +109,6 @@ const EN: Record<string, string> = {
   "Estado de la sincronización automática": "Automatic sync status",
   "Sincronizando…": "Syncing…",
   Sync: "Sync",
-  "próxima": "next",
   "Sin sincronizar": "Not synced",
   // Los dos trabajos largos del intel, vistos desde la barra de estado (ver `ReconBadge`).
   "Aprendiendo nombres": "Learning names",
