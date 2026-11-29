@@ -65,7 +65,10 @@ Genéricas a propósito, para no inventar otras en el siguiente panel:
   vuelve a medirlo, y comprueba que el medidor marca MAL con un gris que no llega (`--fg-muted`).
 - Lo que se afirme del aspecto se mira en la build de release, en dos o tres plantillas distintas.
 
-⚠️ **La tipografía de títulos hoy no llega a la release.** `--font-display` pide Rajdhani, pero
-sus ficheros (`public/fonts/`) no están en el repo y ninguna release los ha llevado: se ve Inter.
-Es el pendiente «Fuentes Rajdhani» del HANDOFF. Con Inter, las etiquetas en mayúsculas siguen
-leyéndose como etiquetas; no diseñes contando con el ancho de Rajdhani.
+## La tipografía de títulos
+
+`--font-display` es **Rajdhani** (Indian Type Foundry, SIL Open Font License 1.1), en los tres pesos
+que declara `App.css`: 500, 600 y 700. Va en el repo, en `public/fonts/`, con su `OFL.txt`, que la
+licencia exige que viaje con la fuente; se bajó del repositorio oficial de Google Fonts
+(`google/fonts`, `ofl/rajdhani`) el 2026-11-29. Si un día faltara un fichero, cae a Inter sin
+romper nada, y `vite build` lo avisa con «didn't resolve at build time»: ese aviso es la señal.

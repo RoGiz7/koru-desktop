@@ -1,16 +1,14 @@
 # Fuente display — Rajdhani (SIL Open Font License)
 
-La app busca aquí estos 3 ficheros (si faltan, cae a Inter sin romper nada):
+Los 3 pesos que declara `src/App.css` están aquí, en el repo, desde el 2026-11-29:
 
-- `Rajdhani-Medium.ttf`
-- `Rajdhani-SemiBold.ttf`
-- `Rajdhani-Bold.ttf`
+- `Rajdhani-Medium.ttf` (500)
+- `Rajdhani-SemiBold.ttf` (600)
+- `Rajdhani-Bold.ttf` (700)
 
-Cómo conseguirlos:
+Origen: el repositorio oficial de Google Fonts, `google/fonts`, carpeta `ofl/rajdhani`, sin
+modificar. Si faltara uno, la app cae a Inter sin romper nada, y `vite build` lo dice con «didn't
+resolve at build time».
 
-1. Ir a https://fonts.google.com/specimen/Rajdhani
-2. "Download family" → descomprimir el zip.
-3. Copiar los 3 TTF de arriba a esta carpeta (`public/fonts/`).
-
-Licencia: SIL OFL 1.1 (libre para empaquetar en la app, también comercialmente).
-El zip incluye el fichero `OFL.txt` — cópialo también aquí como atribución.
+Licencia: SIL OFL 1.1, © Indian Type Foundry. Permite empaquetarla y redistribuirla con la app
+siempre que vaya con el aviso y la licencia: por eso `OFL.txt` está al lado y no se quita.

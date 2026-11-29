@@ -360,8 +360,8 @@ la ventana principal—, nunca por número.
      (antes decía «puedes pilotarlo» con el catálogo aún vacío).
 3. **Mensaje a testers** — el de la 0.57.0 nunca se envió, así que ahora acumula dos versiones.
    Titulares: *tu sesión nunca se perdió* (0.57.0) y *el intel vuelve a avisar* (0.58.0).
-4. **Fuentes Rajdhani**: o se commitean (la OFL lo permite) o se quitan los `@font-face`. Hoy son
-   decorativas: ninguna release las ha llevado nunca.
+4. ✅ ~~**Fuentes Rajdhani**~~: en el repo desde el 29-11 (`public/fonts/`, con su `OFL.txt`), y el
+   aviso «didn't resolve at build time» ya no sale. Ninguna release publicada las lleva todavía: la próxima será la primera.
 5. **Las notas de la release 0.57.0 en GitHub** siguen con la frase falsa; se editan a mano.
 6. **Reintento en `apt-get update`** del workflow: el tope de 45 min es el tope, no la cura.
 7. **Cuatro ideas llegadas de usuarios**:
