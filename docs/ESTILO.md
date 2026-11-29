@@ -1,0 +1,71 @@
+# El estilo de Koru
+
+Salió del panel del plan el 2026-11-29: EVE aplicado a Koru, sobre las plantillas de facción.
+**Léelo antes de tocar interfaz.** El panel del plan (`src/planNav.tsx`) es el ejemplo vivo.
+
+## Las ocho reglas
+
+1. **El color solo significa juicio**: verde va bien, rojo se pierde, ámbar ojo. Nada más lleva
+   esos colores. Lo que identifica (qué parada, quién, cuál está en camino) va en neutro o en el
+   acento del tema.
+2. **El dato que decide va grande y a la derecha**, en la tipografía de títulos, con su etiqueta
+   pequeña debajo. En una parada del plan es el margen: «2 h 10 m · DE SOBRA», «25 m · TARDE».
+3. **Lo del conjunto arriba, lo de cada uno abajo.** Una franja de cifras del conjunto, y debajo
+   los elementos. No se mezclan.
+4. **Etiquetas pequeñas en mayúsculas con espaciado**, en la tipografía de títulos. El texto que
+   se lee, en la de cuerpo.
+5. **Líneas finas de 1 px y esquinas rectas.** Sin sombras, sin degradados, sin bordes gruesos de
+   color a un lado.
+6. **Todo color sale de las variables del tema.** Ningún color escrito a mano en lo nuevo: tiene
+   que seguir las plantillas de facción. Si falta una variable, se crea en el sistema de temas
+   (`:root` de `src/App.css`), no en el panel.
+7. **Iconografía de EVE, sin emoji**: el render de la nave, el icono del módulo o del material.
+   Con el typeID comprobado en los catálogos locales (`public/*.json`), nunca de memoria.
+8. **Contraste AA** (4,5:1) en todos los temas, también en las etiquetas pequeñas grises.
+
+## Las variables
+
+En `:root` de `src/App.css`. Las plantillas (`html[data-theme=…]`) solo cambian el acento y el
+tinte del fondo, así que **el juicio es el mismo en todas** y lo que identifica cambia con la facción.
+
+| Para qué | Variable |
+|---|---|
+| Va bien | `--ok` |
+| Se pierde | `--danger-text` (texto) · `--danger-bg` · `--danger-border` |
+| Ojo | `--warn` (texto) · `--warn-bg` · `--warn-border` |
+| Identifica (en camino, el elegido) | `--accent-text` · `--accent-border` · `--bg-panel-accent-2` |
+| Texto | `--fg` · y para etiquetas y lo secundario, `--fg-muted-2` |
+| Celdas y cajas | `--bg-panel-accent` |
+| Líneas | `--border` (entre filas) · `--border-accent` · `--border-accent-2` |
+| Títulos y cifras | `--font-display` |
+
+⚠️ **`--fg-muted` (#888) no llega a AA en letra pequeña** sobre `--bg-surface` (3,7:1 en el peor
+tema). Para etiquetas, `--fg-muted-2` (4,7:1 en el peor).
+
+⚠️ `--accent` es un tono MEDIO que se usa de fondo y de texto: no es el color de la facción. Ver el
+comentario largo sobre los temas en `App.css` antes de tocarlo.
+
+## Las piezas
+
+Genéricas a propósito, para no inventar otras en el siguiente panel:
+
+| Clase | Qué es |
+|---|---|
+| `.ko-etiqueta` | Etiqueta pequeña en mayúsculas (regla 4). |
+| `.ko-cifras` > `.ko-cifra` | Franja de cifras del conjunto (regla 3). Dentro: `.ko-etiqueta`, `.ko-cifra-valor` (con `.ko-cifra-de` para «de 3») y `.ko-cifra-pie`. |
+| `.ko-franja` (+ `.ojo`) | Franja de una línea; neutra, y ámbar solo con `.ojo`. |
+| `.ko-dato` (+ `.ok` / `.mal`) | El dato que decide, a la derecha (regla 2): `.ko-dato-valor` y `.ko-etiqueta`. |
+| `.ko-insignia` | Insignia que identifica, en el acento del tema. |
+| `.ko-ojo` · `.ko-mal` | Texto con juicio dentro de una línea neutra. |
+
+## Cómo se comprueba
+
+- El contraste se midió para los 15 temas con un guion de una vez (no está en el repo): cada
+  color de texto sobre su fondo, aplicando el tinte del tema. Si cambias un color o añades un tema,
+  vuelve a medirlo, y comprueba que el medidor marca MAL con un gris que no llega (`--fg-muted`).
+- Lo que se afirme del aspecto se mira en la build de release, en dos o tres plantillas distintas.
+
+⚠️ **La tipografía de títulos hoy no llega a la release.** `--font-display` pide Rajdhani, pero
+sus ficheros (`public/fonts/`) no están en el repo y ninguna release los ha llevado: se ve Inter.
+Es el pendiente «Fuentes Rajdhani» del HANDOFF. Con Inter, las etiquetas en mayúsculas siguen
+leyéndose como etiquetas; no diseñes contando con el ancho de Rajdhani.

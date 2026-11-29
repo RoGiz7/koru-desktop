@@ -125,6 +125,9 @@ python scripts/sde_check.py      # ¿nos importa esta release? qué tablas y qu�
 
 ## ✍️ ESTILO
 
+- **Antes de tocar interfaz, lee `docs/ESTILO.md`**: el color solo es juicio, todo color sale de
+  las variables del tema, iconos de EVE sin emoji, contraste AA en todos los temas, y las piezas
+  `ko-*` que hay que usar en vez de inventar otras.
 - **Comentarios que explican la TRAMPA y el PORQUÉ**, no lo que hace la línea. Si algo está escrito
   de una forma rara, el comentario dice qué pasó cuando se escribió de la forma obvia.
 - **Mensajes de commit**: en español SIN acentos (compatibilidad de terminal), título corto, y
