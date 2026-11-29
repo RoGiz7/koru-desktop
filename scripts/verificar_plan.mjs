@@ -27,6 +27,16 @@ import { readFileSync } from "node:fs";
 
 let fallos = 0;
 let cuenta = 0;
+/** ★ Los dos relojes que guarda cada salto (`enfriaMin`, `cynoMin`) tienen que CUADRAR con la
+ *  espera que decidió `saltar`: la espera es el MAYOR de los dos (no la diferencia), la dice quien
+ *  tarda más (empate: el cyno), y sin espera los dos son 0. Si un día alguien cambia la decisión y no
+ *  los relojes (o al revés), las barras del panel dirían otra cosa que la frase. */
+const relojesCuadran = (s) => {
+  const mayor = Math.max(s.enfriaMin, s.cynoMin);
+  if (!(s.enfriaMin >= 0 && s.cynoMin >= 0)) return false;
+  if (s.espera == null) return mayor < 1e-9;
+  return Math.abs(s.espera.min - mayor) < 1e-6 && s.espera.quien === (s.cynoMin >= s.enfriaMin ? "cyno" : "cooldown");
+};
 const ok = (c, m) => {
   cuenta++;
   if (!c) {
@@ -295,6 +305,14 @@ console.log("Fase 3a — la forma de viajar y los dos relojes");
     "cyno en B en t = 12, cooldown hasta 12,5: saltas en 12,5, esperas 2,5 m de cooldown");
   ok(pb.llega && casi(pb.salto.saltos[0].cooldownMin, 3) && casi(pb.salto.saltos[0].fatigaMin, 67.5),
     "llegas con 22,5 de fatiga: cooldown 3, fatiga 67,5");
+  // Los dos relojes guardados, en los tres saltos de arriba.
+  const sb = pb.llega && pb.salto.saltos[0];
+  ok(casi(sA.enfriaMin, 0) && casi(sA.cynoMin, 10) && casi(sB.enfriaMin, 0) && casi(sB.cynoMin, 16),
+    "relojes O → A y A → B: el que salta ya ha enfriado; el cyno tarda 10 y 16 m desde que acaba el sitio");
+  ok(casi(sb.enfriaMin, 2.5) && casi(sb.cynoMin, 2), "relojes cuando manda el cooldown: enfría 2,5 m, el cyno llega en 2 m");
+  ok(casi(sb.espera.min, Math.max(sb.enfriaMin, sb.cynoMin)) && !casi(sb.espera.min, Math.abs(sb.enfriaMin - sb.cynoMin)),
+    "la espera es el MAYOR de los dos relojes (2,5), no su diferencia (0,5): la diferencia es lo que el cyno espera al que salta");
+  ok([sA, sB, sb].every(relojesCuadran), "los tres saltos: espera, quién y los dos relojes cuadran");
   const caducada = [{ stopId: 21, systemId: 2, caducaMs: 5 * M }, AB[1]];
   ok(separarImposibles(caducada, tr2, ahora, 1, f3).has(0), "A caducada antes de t = 10 yendo directo: imposible, fuera del recorrido");
 
@@ -420,6 +438,7 @@ console.log("Fase 3b — el salto intermedio");
   ok(casi(k2.salidaMs, 7.5 * M) && k2.espera?.quien === "cooldown" && casi(k2.espera.min, 2.5) && k2.espera.en === 11,
     "cyno en B en t = 7, cooldown hasta 7,5: saltas en 7,5 y esperas 2,5 m de cooldown en M1");
   ok(casi(k2.cooldownMin, 2.75) && casi(k2.fatigaMin, 61.875), "llegas con 22,5 de fatiga: cooldown 2,75, fatiga 61,875");
+  ok([j1, j2, ec.resultados[0].salto.saltos[0], k2].every(relojesCuadran), "con intermedio, en los dos saltos y en los dos casos: los relojes cuadran con la espera");
 
   // ---- sin aceptar ----
   const e0 = evaluar([0], soloB, trB, ahora, 1, 45, formaSalto(mk()));

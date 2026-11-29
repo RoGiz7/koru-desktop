@@ -321,6 +321,15 @@ export type SaltoHecho = {
   /** Con qué quedas: cooldown (rojo) y fatiga (azul), en minutos. Según lo publicado: «~». */
   cooldownMin: number;
   fatigaMin: number;
+  /** ★ LOS DOS RELOJES, contados desde que puedes salir del sitio anterior (`t`), en minutos, ≥ 0:
+   *  lo que le falta al que salta para enfriar, y lo que tarda el cyno en estar en el destino (su
+   *  ciclo pendiente más sus puertas). Solo se GUARDAN aquí, para las barras del panel: la decisión
+   *  sigue siendo la de `saltar`, y `espera.min` es el MAYOR de los dos (no su diferencia), dicho
+   *  por quien tarda más. La diferencia es lo que el primero en estar listo espera al otro.
+   *  ⚠️ Sin estos dos campos, el panel tendría que rehacer el cálculo para dibujarlas: una segunda
+   *     copia de la regla, que discreparía de la primera en cuanto una cambiase. */
+  enfriaMin: number;
+  cynoMin: number;
 };
 
 /** Lo que pasó en una pata con una forma `salto`. */
@@ -515,6 +524,9 @@ export function formaSalto(p: ParamsSalto): FormaCalc<EstadoSalto> {
       espera,
       cooldownMin: f.cooldown,
       fatigaMin: f.fatiga,
+      // Los MISMOS dos valores que entran en el `Math.max` de `salida`, medidos desde `t`.
+      enfriaMin: Math.max(0, e.cdHastaMs - t) / 60000,
+      cynoMin: Math.max(0, cynoEn - t) / 60000,
     };
     const despues: EstadoSalto = {
       salta: dst,

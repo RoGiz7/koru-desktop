@@ -12524,6 +12524,26 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .plan-dato-ico { display: inline-flex; align-items: center; gap: 0.3rem; }
 .plan-espera { font-weight: 600; }
 .plan-mandos { display: flex; flex-direction: column; align-items: center; }
+/* Los dos relojes (estética B): dos barras sobre el mismo eje. Sin colores propios: el que salta en
+   neutro, el cyno en el acento del tema, y la espera en ámbar DISCONTINUO (es «ojo»). */
+.plan-relojes { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: center; gap: 0.3rem 0.5rem; }
+.plan-relojes-cab { grid-column: 1 / -1; }
+.reloj-fila { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.reloj-pista { display: flex; flex: 1 1 auto; height: 1.15rem; background: var(--bg-app); min-width: 0; }
+.reloj-barra {
+  display: flex;
+  align-items: center;
+  padding-left: 0.35rem;
+  box-sizing: border-box;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.reloj-salta { background: var(--border-accent-2); color: var(--fg); }
+.reloj-cyno { background: var(--accent); color: var(--fg); }
+.reloj-espera { border: 1px dashed var(--warn); color: var(--warn); }
+.reloj-fuera { flex: none; font-size: 0.72rem; color: var(--fg-muted-2); white-space: nowrap; }
 /* Lo que no entra en el recorrido, aparte y discreto. */
 .plan-aparte { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.6rem 0 0; padding: 0.5rem 0.7rem; border: 1px dashed var(--border-accent-2); }
 .plan-fuera-fila { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.15rem 0; }

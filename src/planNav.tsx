@@ -965,6 +965,57 @@ export function PlanNav(props: {
   }
   /** `enIntermedio`: el salto sale de un intermedio, donde NO hay sitio. La espera dice DÓNDE se
    *  espera parado, que es la frase entera de la fase 3b. Frase entera por idioma: el orden cambia. */
+  /** ★ LOS DOS RELOJES DE UN SALTO, en dos barras sobre el MISMO eje de tiempo (desde que puedes salir
+   *  del sitio): lo que le falta al que salta para enfriar y lo que tarda el cyno en estar allí. La
+   *  más larga llena el ancho; la otra va en proporción, y quien espera lleva su espera en ámbar
+   *  discontinuo en SU fila (el que salta si manda el cyno; el cyno si manda el cooldown).
+   *  Los números son los que guardó `saltar` (`enfriaMin`, `cynoMin`): aquí no se calcula nada.
+   *  ⚠️ El tramo discontinuo es la DIFERENCIA entre los dos relojes (lo que el primero en estar listo
+   *     espera al otro). La frase «esperas X al cyno» dice el MAYOR (desde que acabas el sitio): no
+   *     son el mismo número cuando los dos relojes corren a la vez, y ninguno de los dos está mal.
+   *  Sin nada que esperar (los dos a 0), no hay barras: la frase ya dice «sales nada más acabar». */
+  function relojes(s: SaltoHecho, k: number, n: number) {
+    const total = Math.max(s.enfriaMin, s.cynoMin);
+    if (total < 1e-9) return null;
+    const en = getLang() === "en";
+    const pct = (min: number) => (min / total) * 100;
+    // Un texto que no cabe dentro de su barra va al lado (por debajo de ~30 % del ancho no cabe).
+    const tramo = (cls: string, min: number, texto: string) =>
+      min < 1e-9 ? null : (
+        <div className={cls} style={{ width: `${pct(min)}%` }} title={texto}>
+          {pct(min) >= 30 ? texto : ""}
+        </div>
+      );
+    const fuera = (...partes: [number, string][]) =>
+      partes.filter(([min]) => min >= 1e-9 && pct(min) < 30).map(([, t]) => t).join(" · ");
+    const enfria = en ? `cools ${minutos(s.enfriaMin)}` : `enfría ${minutos(s.enfriaMin)}`;
+    const cyno = en ? `there in ${minutos(s.cynoMin)}` : `llega en ${minutos(s.cynoMin)}`;
+    const esperaSalta = s.cynoMin - s.enfriaMin; // > 0: el que salta espera al cyno
+    const textoEspera = (min: number) => (en ? `waits ${minutos(min)}` : `espera ${minutos(min)}`);
+    const fueraSalta = fuera([s.enfriaMin, enfria], [Math.max(0, esperaSalta), textoEspera(esperaSalta)]);
+    const fueraCyno = fuera([s.cynoMin, cyno], [Math.max(0, -esperaSalta), textoEspera(-esperaSalta)]);
+    return (
+      <div key={`relojes-${k}`} className="plan-relojes">
+        {n > 1 && <span className="ko-etiqueta plan-relojes-cab">{en ? `Jump ${k + 1} of ${n}` : `Salto ${k + 1} de ${n}`}</span>}
+        <span className="ko-etiqueta">{en ? "Jumps" : "Salta"}</span>
+        <div className="reloj-fila">
+          <div className="reloj-pista">
+            {tramo("reloj-barra reloj-salta", s.enfriaMin, enfria)}
+            {esperaSalta > 1e-9 && tramo("reloj-barra reloj-espera", esperaSalta, textoEspera(esperaSalta))}
+          </div>
+          {fueraSalta && <span className="reloj-fuera">{fueraSalta}</span>}
+        </div>
+        <span className="ko-etiqueta">Cyno</span>
+        <div className="reloj-fila">
+          <div className="reloj-pista">
+            {tramo("reloj-barra reloj-cyno", s.cynoMin, cyno)}
+            {esperaSalta < -1e-9 && tramo("reloj-barra reloj-espera", -esperaSalta, textoEspera(-esperaSalta))}
+          </div>
+          {fueraCyno && <span className="reloj-fuera">{fueraCyno}</span>}
+        </div>
+      </div>
+    );
+  }
   function partesSalto(s: SaltoHecho, enIntermedio = false): { ly: string; iso: string; espera: string; esperaCyno: boolean; queda: string } {
     // Frase ENTERA por idioma, nunca trozos de `tr()` pegados. Antes era «esperas» + «al cyno» y
     // «quedas con» + «de cooldown y»: que en inglés encajara era suerte, y un trozo como «al cyno»
@@ -1869,6 +1920,8 @@ export function PlanNav(props: {
                           </a>
                           {res.empezada && <span className="ko-insignia">{tr("en camino")}</span>}
                         </div>
+                        {/* ★ LOS DOS RELOJES (estética B), SOLO en la parada en camino y SOLO saltando. */}
+                        {res.empezada && formaCalc && r.salto?.saltos.map((s, k, todos) => relojes(s, k, todos.length))}
                         <div className="plan-datos">
                           {!llega(r.estado) ? (
                             <span>{textoNoLlega(r)}</span>
