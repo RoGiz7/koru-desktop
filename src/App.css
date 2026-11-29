@@ -12389,16 +12389,20 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   text-transform: uppercase;
   color: var(--fg-muted-2);
 }
-/* Franja de cifras del conjunto: celdas separadas por 1 px (el hueco deja ver el borde). */
+/* Franja de cifras del conjunto: celdas separadas por 1 px (el hueco deja ver el borde).
+   ⚠️ Flex y `fit-content`, no una rejilla `1fr`: con dos cifras (por puertas), cada celda se
+   estiraba a media pantalla y la cifra quedaba perdida en una caja enorme. Cada celda mide lo suyo. */
 .ko-cifras {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
   gap: 1px;
   background: var(--border-accent);
   border: 1px solid var(--border-accent);
   margin: 0.5rem 0;
 }
-.ko-cifra { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0.7rem; background: var(--bg-panel-accent); min-width: 0; }
+.ko-cifra { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.45rem 0.9rem 0.45rem 0.7rem; background: var(--bg-panel-accent); min-width: 8rem; }
 .ko-cifra-valor {
   display: flex;
   align-items: center;

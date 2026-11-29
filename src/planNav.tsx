@@ -1792,6 +1792,15 @@ export function PlanNav(props: {
                     </div>
                   );
                 })()}
+                {/* Por puertas, el total de puertas del recorrido: la suma de las que ya dice cada parada.
+                    «Sistemas con muertes» NO va: `muertesTramo` cuenta por tramo, un sistema que cruzan
+                    dos tramos contaría dos veces, y un total honrado pediría un cálculo nuevo. */}
+                {!formaCalc && (
+                  <div className="ko-cifra">
+                    <span className="ko-etiqueta">{tr("puertas")}</span>
+                    <span className="ko-cifra-valor">{actual.resultados.filter((r) => llega(r.estado)).reduce((n, r) => n + r.saltos, 0)}</span>
+                  </div>
+                )}
                 {totalSalto && (
                   <div className="ko-cifra">
                     <span className="ko-etiqueta">{tr("isótopos")}</span>
