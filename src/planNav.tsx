@@ -107,22 +107,40 @@ function textoAviso(a: PlanMarca["aviso"]): string {
   // hasta tener su frase. Sin él, la marca decía «🔊 suena» sin que sonara nada.
   switch (a) {
     case "avisa":
-      return `🔊 ${tr("suena: has salido hacia aquí")}`;
+      return tr("suena: has salido hacia aquí");
     case "no_empezado":
-      return `🔕 ${tr("marcado, no suena: no has pulsado «Voy» en esta")}`;
+      return tr("marcado, no suena: no has pulsado «Voy» en esta");
     case "silenciado":
-      return `🔕 ${tr("marcado, no suena: el sistema está silenciado")}`;
+      return tr("marcado, no suena: el sistema está silenciado");
     case "alertas_apagadas":
-      return `🔕 ${tr("marcado, no suena: Intel en vivo está apagado")}`;
+      return tr("marcado, no suena: Intel en vivo está apagado");
     case "ya_sono":
       return getLang() === "en"
-        ? "🔕 marked, doesn't sound again: it already sounded for being near your pilots"
-        : "🔕 marcado, no suena otra vez: ya sonó por estar cerca de tus pilotos";
+        ? "marked, doesn't sound again: it already sounded for being near your pilots"
+        : "marcado, no suena otra vez: ya sonó por estar cerca de tus pilotos";
     default: {
       const nunca: never = a;
       return nunca;
     }
   }
+}
+
+/** ★ El motivo de una marca CON SU ICONO: una campana si suena, tachada si no. Antes eran los emoji
+ *  🔊 y 🔕 metidos en la frase (docs/ESTILO.md, regla 7). Ningún typeID de EVE da una campana: es
+ *  interfaz, no algo del juego, así que es un dibujo de línea en `currentColor`, que toma el color
+ *  de su línea (el ámbar del intel) y no lleva ninguno propio. */
+function AvisoMarca({ a }: { a: PlanMarca["aviso"] }) {
+  const suena = a === "avisa";
+  return (
+    <div className="plan-intel-aviso">
+      <svg className="ko-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9" />
+        <path d="M10.2 20.5a2 2 0 0 0 3.6 0" />
+        {!suena && <path d="M3 3l18 18" />}
+      </svg>
+      {textoAviso(a)}
+    </div>
+  );
 }
 
 /** El piloto del cyno va en una nave que no puede montar ese tipo. UNA frase, la misma en el editor y
@@ -2076,7 +2094,7 @@ export function PlanNav(props: {
                           return (
                             <div className={`plan-intel ${ms.some((m) => m.aviso === "avisa") ? "suena" : "calla"}`}>
                               <div className="ko-etiqueta">{saltando ? tr("Intel en el camino del cyno") : tr("Intel en este tramo")}</div>
-                              {comun && <div className="plan-intel-aviso">{textoAviso(comun)}</div>}
+                              {comun && <AvisoMarca a={comun} />}
                               {/* ★ La lista ENTERA solo en la parada en camino (la que suena). En las demás,
                                   un resumen (cuántos, el más cercano y hace cuánto) y la lista detrás de un
                                   botón: no se pierde nada, pero diez paradas con su lista ahogaban la que
@@ -2121,7 +2139,7 @@ export function PlanNav(props: {
                                       ? `${m.jumps} ${m.jumps === 1 ? "gate" : "gates"} off the route, near ${m.cerca_de_name}`
                                       : `a ${m.jumps} ${m.jumps === 1 ? "puerta" : "puertas"} del camino, junto a ${m.cerca_de_name}`}{" "}
                                   · {haceMin(m.ts_ms, Date.now())} — {m.author}: {m.message}
-                                  {!comun && <div className="plan-intel-aviso">{textoAviso(m.aviso)}</div>}
+                                  {!comun && <AvisoMarca a={m.aviso} />}
                                 </div>
                               ))}
                               {pos && (

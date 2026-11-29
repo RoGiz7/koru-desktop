@@ -12599,7 +12599,9 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .plan-intel.calla { border: 1px dashed var(--warn-border); }
 .plan-intel .ko-etiqueta { color: var(--warn); }
 .plan-intel-linea { margin-top: 0.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
-.plan-intel-aviso { white-space: normal; }
+.plan-intel-aviso { display: flex; align-items: center; gap: 0.35rem; white-space: normal; }
+/* Icono de línea de la interfaz: sin color propio, toma el de su texto. */
+.ko-ico { flex: none; }
 .plan-intel-resumen { display: flex; align-items: center; gap: 0.5rem 0.8rem; flex-wrap: wrap; margin-top: 0.15rem; color: var(--fg); }
 /* Lo que está EN el camino manda; lo que está a varios saltos se lee, pero no compite. */
 .plan-intel-linea.en-camino { font-weight: 600; }

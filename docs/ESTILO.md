@@ -26,7 +26,10 @@ Salió del panel del plan el 2026-11-29: EVE aplicado a Koru, sobre las plantill
    que seguir las plantillas de facción. Si falta una variable, se crea en el sistema de temas
    (`:root` de `src/App.css`), no en el panel.
 7. **Iconografía de EVE, sin emoji**: el render de la nave, el icono del módulo o del material.
-   Con el typeID comprobado en los catálogos locales (`public/*.json`), nunca de memoria.
+   Con el typeID comprobado en los catálogos locales (`public/*.json`), nunca de memoria. Para lo
+   que es interfaz y no algo del juego (la campana de si suena un aviso), no hay typeID: un dibujo
+   de línea en `currentColor` (clase `.ko-ico`), que toma el color de su texto y no lleva ninguno
+   propio. Nunca un emoji: cada sistema lo pinta a su manera y con sus colores.
 8. **Contraste AA** (4,5:1) en todos los temas, también en las etiquetas pequeñas grises.
 
 ## Las variables
@@ -69,6 +72,7 @@ Genéricas a propósito, para no inventar otras en el siguiente panel:
 | `.ko-dato` (+ `.ok` / `.mal`) | El dato que decide, a la derecha (regla 2): `.ko-dato-valor` y `.ko-etiqueta`. |
 | `.ko-insignia` | Insignia que identifica, en neutro (regla 1: no en el acento). |
 | `.ko-ojo` · `.ko-mal` | Texto con juicio dentro de una línea neutra. |
+| `.ko-ico` | Icono de línea de la interfaz (un `<svg>` con `stroke="currentColor"`), sin color propio. |
 
 ## Cómo se comprueba
 
