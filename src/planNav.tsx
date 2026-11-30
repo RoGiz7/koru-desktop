@@ -2113,14 +2113,7 @@ export function PlanNav(props: {
                         {llega(r.estado) &&
                           (() => {
                             const m = lineaMuertes(r);
-                            // En un <span> y no en la clase del <div>: `.plan-datos` va después en App.css y pone
-                            // `--fg`, así que le gana a `.muted` y a `.ko-ojo` puestas a su lado. Por eso
-                            // esta línea, con `muted`, salía en blanco y no en gris.
-                            return (
-                              <div className="plan-datos">
-                                <span className={m.ojo ? "ko-ojo" : "plan-gris"}>{m.texto}</span>
-                              </div>
-                            );
+                            return <div className={`plan-datos ${m.ojo ? "ko-ojo" : "muted"}`}>{m.texto}</div>;
                           })()}
                         {lineaOtra(r) && <div className="plan-datos muted">{lineaOtra(r)}</div>}
                         {(() => {

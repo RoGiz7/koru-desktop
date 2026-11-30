@@ -12580,10 +12580,15 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .plan-sys { cursor: pointer; font-size: 0.95rem; font-weight: 700; color: var(--fg); }
 .plan-ded { font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; color: var(--fg-muted-2); }
 .plan-sitio { font-size: 0.85rem; color: var(--fg-muted-2); min-width: 0; }
-/* Lo secundario de una línea de datos, en el gris que pasa AA (no `.muted`, que es #888 y no llega). */
-.plan-gris { color: var(--fg-muted-2); }
 /* Los datos de la parada, en una línea que envuelve. */
 .plan-datos { display: flex; align-items: center; gap: 0.35rem 0.9rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--fg); }
+/* ⚠️ La marca de color de una línea GANA a la regla de la línea. Antes `.plan-datos` ponía `--fg`, iba
+   después de `.muted` y de `.ko-ojo` en este fichero y, a igual peso, les ganaba: las líneas marcadas
+   «muted» salían en blanco. Con dos clases pesa más, sea cual sea el orden. Y el gris es el que pasa
+   AA (`--fg-muted-2`), no el #888 de `.muted`. */
+.plan-datos.muted { color: var(--fg-muted-2); }
+.plan-datos.ko-ojo { color: var(--warn); }
+.plan-datos.ko-mal { color: var(--danger-text); }
 .plan-dato-ico { display: inline-flex; align-items: center; gap: 0.3rem; }
 .plan-espera { font-weight: 600; }
 .plan-mandos { display: flex; flex-direction: column; align-items: center; }

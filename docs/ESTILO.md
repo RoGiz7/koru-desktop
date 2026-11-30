@@ -86,6 +86,11 @@ Genéricas a propósito, para no inventar otras en el siguiente panel:
 | `.ko-ojo` · `.ko-mal` | Texto con juicio dentro de una línea neutra. |
 | `.ko-ico` | Icono de línea de la interfaz (un `<svg>` con `stroke="currentColor"`), sin color propio. |
 
+⚠️ **El color de un dato se pone con su clase, y tiene que ganar a la regla del contenedor**: si la
+pieza pone su propio color, declara también `.pieza.muted`, `.pieza.ko-ojo` y `.pieza.ko-mal` (así
+`.plan-datos`). *Por qué (30-11):* `.plan-datos` ponía `--fg` e iba después de `.muted` en `App.css`,
+y las líneas marcadas en gris salían en blanco.
+
 ## Cómo se comprueba
 
 - El contraste se midió para los 15 temas con un guion de una vez (no está en el repo): cada
