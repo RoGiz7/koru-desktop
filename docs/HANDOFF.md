@@ -14,8 +14,9 @@ default EGL display: EGL_BAD_PARAMETER», es que el AppImage lleva una `libwayla
 que la del sistema. Hoy solo hay nota en los README (usar el `.deb`/`.rpm`, o `LD_PRELOAD` con la
 del sistema; ruta comprobada solo la de openSUSE y Fedora, `/usr/lib64/libwayland-client.so.0`).
 El arreglo: **sacar las `libwayland-*` del AppImage al construirlo, con una guarda en el CI que
-FALLE si vuelven a entrar** (y que se pruebe que salta), y **probarlo con una versión de prueba
-antes de publicarlo**: una release mala llega sola a todas las máquinas.
+FALLE si vuelven a entrar** (y que se pruebe que salta). **Va dentro de la siguiente release
+normal, junto con lo demás, SIN versión de prueba (RC)** (decidido el 30-11): hay un solo usuario
+de Linux y tiene salida con el `.rpm`. La guarda del CI se mantiene.
 
 ⏳ **Tras la 0.59.0, DECISIÓN DE DISEÑO por tomar (no un arreglo urgente): un piloto apagado en
 «Pilotos que cuentan para la proximidad» sigue contando como origen del intel si es el personaje
