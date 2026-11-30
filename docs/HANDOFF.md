@@ -1,30 +1,38 @@
-# Dónde estamos — actualizado 2026-11-30 (v0.58.0 publicada; la 0.59.0, a punto de cortarse)
+# Dónde estamos — actualizado 2026-11-30 (v0.59.0 publicada; remates tras ella, sin ver)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (30-11, a punto de cortar la 0.59.0)
+## ▶ RETOMAR AQUÍ (30-11, remates tras la 0.59.0)
 
-**Lo siguiente: etiquetar y publicar la 0.59.0.** La versión ya está en los seis sitios
-(`5625d68`) y el changelog, repasado (fecha 2026-11-30). Falta el tag; nada empujado de esto aún.
+**Publicada la 0.59.0** (`v0.59.0` = `c5820c0`). Encima, en local y sin push, los remates del
+brief `documentacion/brief-remates-tras-059.md`. **Nada de esto en el changelog todavía: RoGiz7 no
+lo ha visto en pantalla.**
+- `d442518` — **B.** Un piloto apagado o desconectado ya no es origen del intel, tampoco si es el
+  elegido arriba: la regla, pura, en `origenesIntel`/`pilotosQueCuentan` (`src/saludIntel.ts`), y
+  `intelOrigins` deja de sumar `hereSystemId` aparte. Cierra la «decisión de diseño» que había aquí.
+  Con el elegido apagado y sin anclas, «No avisa» en rojo; desconectado, «Activo» con «nadie
+  conectado».
+- `cc48fc3` — **C.** Corporación y alianza no se pierden en un `refresh()` fallido: Rust manda
+  `publica_confirmada`, y `fusionarRefresh` conserva lo de antes si no contestó (y el nombre, si el
+  id es el mismo). Cierra el pendiente 8.
+- `847b442` — **D.** La lista de Escalaciones y su franja del plan, con el estilo de Koru: lo que
+  queda como dato que decide, la urgencia en ese dato, sin colores a mano ni emoji en ese alcance,
+  el rating con `.plan-ded`, «✓ plan» en neutro, el marco con el acento. AA medido en los 15 temas.
+- **A, solo investigado** (`release.yml` sin tocar): propuesta en
+  `documentacion/propuesta-appimage-wayland.md`.
 
-🔺 **LO PRIMERO TRAS LA 0.59.0: el AppImage en Wayland.** Si no arranca con «Could not create
-default EGL display: EGL_BAD_PARAMETER», es que el AppImage lleva una `libwayland-client` más vieja
-que la del sistema. Hoy solo hay nota en los README (usar el `.deb`/`.rpm`, o `LD_PRELOAD` con la
-del sistema; ruta comprobada solo la de openSUSE y Fedora, `/usr/lib64/libwayland-client.so.0`).
-El arreglo: **sacar las `libwayland-*` del AppImage al construirlo, con una guarda en el CI que
-FALLE si vuelven a entrar** (y que se pruebe que salta). **Va dentro de la siguiente release
-normal, junto con lo demás, SIN versión de prueba (RC)** (decidido el 30-11): hay un solo usuario
-de Linux y tiene salida con el `.rpm`. La guarda del CI se mantiene.
-
-⏳ **Tras la 0.59.0, DECISIÓN DE DISEÑO por tomar (no un arreglo urgente): un piloto apagado en
-«Pilotos que cuentan para la proximidad» sigue contando como origen del intel si es el personaje
-elegido arriba.** `intelOrigins` (`src/map.tsx`) suma `hereSystemId`, el sistema del elegido, sin
-mirar `pilotsOff`; los demás pilotos sí se filtran (`intelPilots`). Con un elegido, apagar a todos
-deja la pastilla en «Activo», y no miente: el aviso mide de verdad desde ahí. Lo que hay que
-decidir es si apagar al elegido debe sacarlo también como origen. Por eso la viñeta 5 del
-changelog describe la condición («sin desde dónde medir») y no la receta.
+🔺 **EL APPIMAGE EN WAYLAND, en la siguiente release normal, sin RC** (decidido el 30-11; un solo
+usuario de Linux, con salida por el `.rpm`). Si no arranca con «Could not create default EGL display:
+EGL_BAD_PARAMETER», el AppImage lleva una `libwayland-client` más vieja que la del sistema; hoy solo
+hay nota en los README. **Lo que salió de investigarlo:** Tauri lo arregló en `tauri-bundler` 2.10.0
+(PR #16062, linuxdeploy nuevo), que entra con `tauri-cli` 2.12; nosotros vamos en 2.11.3. Propuesta:
+subir Tauri a ≥ 2.12 (la firma y `latest.json` siguen saliendo de `tauri-action` como hoy) y una
+guarda en el CI, solo en Linux, que desmonte el AppImage y FALLE si queda alguna `libwayland-*`, con
+su prueba de que salta. Quitarlas a mano después de `tauri build` obliga a re-firmar y rehacer
+`latest.json`: descartado mientras haya otra vía. Dudas abiertas en la propuesta (sobre todo, si
+con 2.12 quedan `-cursor`, `-egl` y `-server`, y qué cambia en Windows al subir de menor).
 
 ✅ **Vista y aceptada la tanda previa al corte** (RoGiz7, 30-11, en pantalla; subida, `main` =
 `42102e1`): `579c7a0` (SDE 3754864: salen 8 SKIN «Frost Thorn» despublicados de
@@ -71,15 +79,13 @@ Aceptados `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
 
 ## Estado
 
-- **`main` lleva OCHENTA Y SEIS commits por encima del tag `v0.58.0` (`a3b330a`). SIN
-  PUBLICAR.** Todo está empujado (RoGiz7, hasta `42102e1`) salvo DOS, **solo en local, sin
-  push**: la nota de Wayland en los README con este fichero, y la entrada del changelog de la
-  0.59.0.
-  ⚠️ Cuenta sacada de git el 30-11 (`git rev-list --count v0.58.0..HEAD` y `origin/main..HEAD`): en
-  los informes, de git, nunca de memoria. Ni versión, ni changelog,
-  ni release: el plan no se anuncia todavía. Además del plan de escalaciones (abajo): `FaltaScope`
-  (`0981590`), el salto (`dff63d9`), los huérfanos de `public/`, el skill-check y la lista de
-  personajes.
+- **Publicada: v0.59.0** = tag `v0.59.0` = **`c5820c0`** (según el brief de remates del 30-11; la
+  verificación desde fuera, `latest.json` y los assets, no la hizo esta sesión).
+- **`main` lleva CINCO commits por encima de `v0.59.0`.** Empujado (RoGiz7) el primero, `602b3aa`
+  (el AppImage sin RC); **CUATRO solo en local, sin push**: `d442518` (B), `cc48fc3` (C), `847b442`
+  (D) y este fichero. Sin tag, y nada en el changelog.
+  ⚠️ Cuenta sacada de git el 30-11 (`git rev-list --count v0.59.0..HEAD` y `origin/main..HEAD`): en
+  los informes, de git, nunca de memoria.
 - **Publicado: v0.58.0** (2026-11-26) = tag `v0.58.0` = **`a3b330a`**.
   Verificado desde fuera, no por un «listo»: `releases/latest/download/latest.json` dice
   `version: 0.58.0` con **7 plataformas y las 7 firmadas**, y la release esta publicada
@@ -430,7 +436,8 @@ la ventana principal—, nunca por número.
    ✅ **Y el cabo, cerrado el mismo día:** con el panel abierto solo se vigilaba ESE plan, y las
    empezadas de otros planes dejaban de mirarse. Ahora se mandan siempre las empezadas de todos
    los planes y lo del panel encima, sin duplicar (`tramosAVigilar`); el panel cuenta las de otros.
-8. **Menor · corporación y alianza en `refresh()`**: si falla `/characters/{id}/`,
+8. ✅ ~~**Menor · corporación y alianza en `refresh()`**~~ — hecho el 30-11 en `cc48fc3`, sin ver
+   en pantalla. Era: si falla `/characters/{id}/`,
    `get_character_cards` manda `corporation_id` y `alliance_id` a `null` y el `...c` de
    `fusionarRefresh` borra los buenos; si falla `resolve_names`, se pierden sus nombres con ids
    buenos. No se conserva a ciegas porque «sin alianza» es un dato legítimo: haría falta que Rust
