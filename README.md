@@ -90,6 +90,24 @@ Three formats are published — pick the one that fits your distro:
 Tested on X11 and built on Ubuntu 22.04 on purpose, so the AppImage doesn't drag in a glibc newer than
 most distros ship.
 
+#### AppImage on Wayland: «Could not create default EGL display: EGL_BAD_PARAMETER»
+
+If the AppImage doesn't start on Wayland and prints that error, the AppImage is carrying a
+`libwayland-client` older than your system's. Two ways out:
+
+- **Use your distro's `.deb` or `.rpm`** instead of the AppImage (keeping in mind they don't update
+  themselves, see above).
+- **Or launch the AppImage preloading your system's `libwayland-client`:**
+
+  ```sh
+  LD_PRELOAD=/usr/lib64/libwayland-client.so.0 ./koru-desktop_*.AppImage
+  ```
+
+  `/usr/lib64/libwayland-client.so.0` is the path on **openSUSE and Fedora**, and the only one that
+  has been checked. On **Arch** it is probably `/usr/lib/libwayland-client.so.0`, and on
+  **Debian/Ubuntu** probably `/usr/lib/x86_64-linux-gnu/libwayland-client.so.0`; if it isn't there,
+  `ldconfig -p | grep libwayland-client` tells you where it is.
+
 ## ✨ What's in it
 
 - 🚨 **Live intel + the alert overlay** — reads your intel channels from the game's chat log

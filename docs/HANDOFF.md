@@ -4,23 +4,24 @@
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (30-11, tanda previa al corte de la 0.59.0)
+## ▶ RETOMAR AQUÍ (30-11, a punto de cortar la 0.59.0)
 
-**Lo siguiente: que RoGiz7 compile y mire la tanda, ANTES de cortar la 0.59.0.** Nada visto en
-pantalla:
-- `579c7a0` — **SDE 3754864 integrado.** Para el piloto: salen 8 SKIN «Frost Thorn» que CCP
-  despublicó (Oracle, Coercer, Naga, Cormorant, Talos y Catalyst Navy Issue; Tornado y Thrasher
-  Fleet Issue) del buscador de tipos de mercado (`market_types.json`, 19861 → 19853) y de los
-  volúmenes (`type_volumes.json`, 26544 → 26536). Nada más cambia.
-- `0996a61` — **Planetología, solo textos**: «Capacidad bruta/día», la nota que dice que no es lo
-  que ganas, «capacidad X/día» sin emoji en cada planeta, y la línea del saldo bajo «Lo que había
-  en los almacenes». El cálculo, intacto.
-- `95f7852` — **«Pedidos» se llama «Plan de producción»** (pestaña y título; la clave sigue siendo
-  `pedidos` y dentro siguen siendo pedidos).
-- `79de07d` — **en el panel del plan, lo secundario en `--fg-muted-2`** (`.plan-nav .muted`): 23
-  líneas pasan de #888 al gris AA. Solo el panel.
-- `d51a46a` — la regla de `.plan-datos` deja ganar a la marca de color; `lineaOtra` («por la corta /
-  por la segura») pasa de blanco a gris. Ya empujado, también sin ver.
+**Lo siguiente: repasar la entrada del changelog de la 0.59.0** (`src/changelog.ts`, fecha
+provisional 2026-11-30, sin versión ni etiqueta) **y cortar.**
+
+🔺 **LO PRIMERO TRAS LA 0.59.0: el AppImage en Wayland.** Si no arranca con «Could not create
+default EGL display: EGL_BAD_PARAMETER», es que el AppImage lleva una `libwayland-client` más vieja
+que la del sistema. Hoy solo hay nota en los README (usar el `.deb`/`.rpm`, o `LD_PRELOAD` con la
+del sistema; ruta comprobada solo la de openSUSE y Fedora, `/usr/lib64/libwayland-client.so.0`).
+El arreglo: **sacar las `libwayland-*` del AppImage al construirlo, con una guarda en el CI que
+FALLE si vuelven a entrar** (y que se pruebe que salta), y **probarlo con una versión de prueba
+antes de publicarlo**: una release mala llega sola a todas las máquinas.
+
+✅ **Vista y aceptada la tanda previa al corte** (RoGiz7, 30-11, en pantalla; subida, `main` =
+`42102e1`): `579c7a0` (SDE 3754864: salen 8 SKIN «Frost Thorn» despublicados de
+`market_types.json`, 19861 → 19853, y de `type_volumes.json`, 26544 → 26536), `0996a61`
+(Planetología, capacidad bruta), `95f7852` (Plan de producción), `79de07d` (el gris del panel del
+plan) y `d51a46a`. **La prueba del intel en vivo en la release, pasada.**
 
 ✅ **Visto en pantalla el 30-11** (RoGiz7, en la build de release, por puertas y en Gallente): el
 color de la facción en el marco; en cada parada, el sistema delante con su rating y el sitio en
@@ -48,9 +49,10 @@ Aceptados `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
 - La fuente Rajdhani.
 - El aviso del plan: el intel avisa de lo que hay en el camino del tramo en curso (visto el 30-11).
 
-**Pendientes de verse para entrar** (tanda del 30-11): Planetología dice «capacidad bruta» y no se
-lee como ganancia (reporte de usuario); «Pedidos» pasa a «Plan de producción»; al día con el SDE
-3754864 (8 SKIN despublicados: fontanería, probablemente fuera del changelog, como en la 0.58.0).
+- «Pedidos» pasa a «Plan de producción», y Planetología dice «Capacidad bruta» (vistos el 30-11).
+
+**FUERA del changelog, aunque vayan dentro** (decidido el 30-11): las dos barras del plan a salto,
+«Posición: fallo», el SDE, la medición del arranque, el guardián, este fichero y la fontanería.
 
 **NO puede entrar todavía:**
 - El plan a salto con las dos barras: sin ver en la app.
@@ -60,10 +62,10 @@ lee como ganancia (reporte de usuario); «Pedidos» pasa a «Plan de producción
 
 ## Estado
 
-- **`main` lleva OCHENTA Y CUATRO commits por encima del tag `v0.58.0` (`a3b330a`). SIN
-  PUBLICAR.** Todo está empujado (RoGiz7, hasta `62d8196`) salvo CINCO, **solo en local, sin
-  push**: `579c7a0` (SDE), `0996a61` (Planetología), `95f7852` (Plan de producción), `79de07d`
-  (el gris del panel) y este fichero.
+- **`main` lleva OCHENTA Y SEIS commits por encima del tag `v0.58.0` (`a3b330a`). SIN
+  PUBLICAR.** Todo está empujado (RoGiz7, hasta `42102e1`) salvo DOS, **solo en local, sin
+  push**: la nota de Wayland en los README con este fichero, y la entrada del changelog de la
+  0.59.0.
   ⚠️ Cuenta sacada de git el 30-11 (`git rev-list --count v0.58.0..HEAD` y `origin/main..HEAD`): en
   los informes, de git, nunca de memoria. Ni versión, ni changelog,
   ni release: el plan no se anuncia todavía. Además del plan de escalaciones (abajo): `FaltaScope`
