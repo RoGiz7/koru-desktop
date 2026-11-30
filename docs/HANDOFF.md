@@ -1,22 +1,34 @@
-# Dónde estamos — actualizado 2026-11-29 (v0.58.0 publicada; el plan de escalaciones, sin publicar)
+# Dónde estamos — actualizado 2026-11-30 (v0.58.0 publicada; el plan de escalaciones, sin publicar)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (fin de la jornada del 29-11)
+## ▶ RETOMAR AQUÍ (30-11: RoGiz7 compila y mira)
 
-**Lo siguiente: el boceto de estética del panel del plan. Se hace en el chat**, no en el repo.
+**Lo siguiente: que RoGiz7 compile y mire `33fdf69`** (en cada parada, el sistema delante y
+destacado con su rating, y el sitio detrás en gris; la línea de muertes, en ámbar solo si hay
+sistemas con muertes). Sin ver en pantalla.
 
-✅ **Visto en pantalla el 29-11** (RoGiz7, en la build de release): «todos apagados» en rojo; «Solo
-el plan» en ámbar con el panel cerrado, con el panel abierto y con el panel de OTRO plan abierto;
-«Probar el aviso» suena; y la vuelta a verde. Quedan aceptados los seis commits del día:
-`91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
+✅ **Visto en pantalla el 29-11** (RoGiz7): la estética del plan por puertas, en Gallente y en
+Amarr; y «Probar el aviso» con su aviso flotante. Aceptados `7bbf903`, `1b767c6`, `f4fda6b`,
+`92aca04`, `7bace50` y `6f4ec69`.
+
+⏳ **Sigue sin verse en la app:** el plan a salto con las dos barras (los dos relojes), y el color
+de la facción en el marco del panel (`6f4ec69`; se vio en el navegador, no en la app).
+
+✅ **Visto en pantalla el 29-11, antes** (RoGiz7, en la build de release): «todos apagados» en rojo;
+«Solo el plan» en ámbar con el panel cerrado, con el panel abierto y con el panel de OTRO plan
+abierto; «Probar el aviso» suena; y la vuelta a verde. Quedan aceptados los seis commits de esa
+tanda: `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
 
 **Para el changelog de la 0.59.0, SÍ puede entrar** (visto):
 - La pastilla del intel dice desde dónde mide, y por qué no avisa cuando no puede.
 - Abrir el panel del plan ya no apaga la vigilancia (ni la del propio plan ni la de otros planes).
 - El botón «Probar el aviso» del plan.
+- El panel del plan rehecho (la estética del 29-11).
+- «próxima en N min».
+- La fuente Rajdhani.
 
 **NO puede entrar todavía:**
 - Que el plan avisa: falta verlo saltar con un reporte de verdad en el camino de un tramo empezado.
@@ -26,10 +38,10 @@ el plan» en ámbar con el panel cerrado, con el panel abierto y con el panel de
 
 ## Estado
 
-- **`main` lleva SESENTA Y TRES commits por encima del tag `v0.58.0` (`a3b330a`). SIN
-  PUBLICAR.** Todo está empujado (RoGiz7, el 29-11) salvo UNO, **solo en local, sin push**: este
-  fichero con lo visto en pantalla el 29-11.
-  ⚠️ Cuenta sacada de git el 29-11 (`git rev-list --count v0.58.0..HEAD` y `origin/main..HEAD`): en
+- **`main` lleva SETENTA Y SIETE commits por encima del tag `v0.58.0` (`a3b330a`). SIN
+  PUBLICAR.** Todo está empujado salvo DOS, **solo en local, sin push**: `33fdf69` (los dos
+  retoques del 30-11 en las paradas del plan) y este fichero.
+  ⚠️ Cuenta sacada de git el 30-11 (`git rev-list --count v0.58.0..HEAD` y `origin/main..HEAD`): en
   los informes, de git, nunca de memoria. Ni versión, ni changelog,
   ni release: el plan no se anuncia todavía. Además del plan de escalaciones (abajo): `FaltaScope`
   (`0981590`), el salto (`dff63d9`), los huérfanos de `public/`, el skill-check y la lista de
