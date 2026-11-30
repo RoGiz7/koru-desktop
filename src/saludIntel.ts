@@ -62,6 +62,22 @@ export function origenesPastilla(
   return { sin, causa: causaSinOrigenes(hayOrigenes, pilotos, sin), planSuena };
 }
 
+/** ★ QUIÉN ES ORIGEN DEL INTEL: una sola regla. Cuentan los pilotos que no están apagados en
+ *  «Pilotos que cuentan» ni desconectados con certeza (`online: false`; `null` = no se sabe, y
+ *  cuenta), y las anclas. Nada más.
+ *  ⚠️ Antes `map.tsx` sumaba además `hereSystemId`, el sistema del personaje elegido arriba, sin
+ *     filtrar nada: el elegido contaba apagado o desconectado, y los textos del panel prometían lo
+ *     contrario («Apagado: no cuenta para los saltos…», «Desconectado: no cuenta aunque esté
+ *     encendido»). Con un elegido, `charLocations` ya es solo ese personaje, así que sumarlo aparte
+ *     no aportaba ningún origen más que esos dos casos falsos. La caza (`huntFrom`) sí sale de
+ *     `hereSystemId`, a propósito: eso es «desde dónde sales TÚ», no «desde dónde mide el aviso». */
+export function pilotosQueCuentan<T extends { id: number; online?: boolean | null }>(pilotos: T[], apagados: Set<number>): T[] {
+  return pilotos.filter((p) => !apagados.has(p.id) && p.online !== false);
+}
+export function origenesIntel(pilotos: { system_id: number }[], anclas: number[]): number[] {
+  return [...new Set<number>([...pilotos.map((p) => p.system_id), ...anclas])];
+}
+
 /** «45 s», «12 min», «1 h 5 min»: desde hace cuánto. */
 function hace(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));

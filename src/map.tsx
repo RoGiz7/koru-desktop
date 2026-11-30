@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { EVENTO_MINIMAPA, aplicarMinimapa, minimapaEncendido } from "./minimapaControl";
 import { tr, getLang } from "./i18n";
-import { origenesPastilla, saludVigilante } from "./saludIntel";
+import { origenesIntel, origenesPastilla, pilotosQueCuentan, saludVigilante } from "./saludIntel";
 import { fmtAgo, fmtIsk, fmtSp, fmtMin, fmtCompact, secColor, ownerColor, heatColor, typeIcon } from "./format";
 import { OverlayIcon, maxOf } from "./charts";
 import { findRoute, proximityBFS, type RouteMode } from "./mapRoute";
@@ -1449,7 +1449,7 @@ export function MapView(props: {
    *  un fantasma y avisaría de un peligro que no corre nadie. Si el scope no está concedido,
    *  `online` llega `null` y se acepta —mejor un dato de más que ninguno—. */
   const intelPilots = useMemo(
-    () => (charLocations ?? []).filter((c) => !pilotsOff.has(c.id) && c.online !== false),
+    () => pilotosQueCuentan(charLocations ?? [], pilotsOff),
     [charLocations, pilotsOff],
   );
 
@@ -1459,13 +1459,12 @@ export function MapView(props: {
   // los orígenes quedaban reducidos a las anclas. Por eso el feed decía «6 saltos» (a un ancla
   // donde no hay nadie) mientras el aviso flotante decía 5 (a un piloto de verdad). Con los pilotos
   // dentro, las tres superficies —feed, mapa y overlay— miden por fin lo mismo.
-  const intelOrigins = useMemo(() => {
-    const set = new Set<number>();
-    if (hereSystemId != null) set.add(hereSystemId);
-    for (const p of intelPilots) set.add(p.system_id);
-    for (const a of intel?.anchors ?? []) set.add(a);
-    return [...set];
-  }, [hereSystemId, intelPilots, intel?.anchors]);
+  // ★ Y SIN `hereSystemId` aparte (30-11): el elegido arriba ya va en `intelPilots` si cuenta, y
+  //   sumado aparte contaba también apagado o desconectado. La regla, en `origenesIntel`.
+  const intelOrigins = useMemo(
+    () => origenesIntel(intelPilots, intel?.anchors ?? []),
+    [intelPilots, intel?.anchors],
+  );
 
   // --- Intel: proximidad (BFS multi-origen: distancia al más cercano de los orígenes) ---
   //

@@ -10,7 +10,7 @@
  * cierta ELLA SOLA, y lo que ya decía la pastilla antes del plan gana al camino.
  * Entró al repo el 26-11 con sus 8 comprobaciones (venía de un temporal de sesión).
  */
-import { saludVigilante, causaSinOrigenes, origenesPastilla } from "../src/saludIntel.ts";
+import { saludVigilante, causaSinOrigenes, origenesPastilla, origenesIntel, pilotosQueCuentan } from "../src/saludIntel.ts";
 import { SCOPE_UBICACION } from "../src/posiciones.ts";
 import { esFaltaPermiso } from "../src/errores.ts";
 let fallos = 0;
@@ -118,6 +118,43 @@ ok(saludVigilante(sano, err, o("nadie_conectado"))[3] === "Camino: fallo", "«Ca
 ok(saludVigilante(sano, null, o(null, true))[3] === "Activo", "con orígenes, un tramo empezado no cambia nada: «Activo»");
 const sinOrigenes = cuenta - pastilla - posiciones;
 
+// ★ QUIÉN ES ORIGEN (30-11): el elegido arriba ya no cuenta aparte. Se monta como lo hace App.tsx:
+//   con uno elegido, `charLocations` es solo esa tarjeta; en Global, todas. Luego, de punta a punta:
+//   orígenes → causa → palabra de la pastilla.
+console.log("Orígenes — el elegido arriba cuenta solo si cuenta (origenesIntel)");
+const JITA = 30000142, ANCLA = 30000144, OTRO = 30002187;
+const tarjeta = (id, sys, online) => ({ character_id: id, scopes: [SCOPE_UBICACION], online, system_id: sys });
+const loc = (t) => ({ id: t.character_id, system_id: t.system_id, online: t.online });
+/** Lo que hace el mapa: `elegido` null = Global. Devuelve los orígenes y la palabra de la pastilla. */
+const escenario = (tarjetas, elegido, apagados, anclas = []) => {
+  const charLocations = (elegido == null ? tarjetas : tarjetas.filter((t) => t.character_id === elegido)).map(loc);
+  const origenes = origenesIntel(pilotosQueCuentan(charLocations, apagados), anclas);
+  const pastilla = saludVigilante(sano, null, origenesPastilla(tarjetas, [], elegido, apagados, origenes.length > 0, false));
+  return { origenes, pastilla };
+};
+const yo = tarjeta(1, JITA, true);
+let r = escenario([yo], 1, new Set());
+ok(r.origenes.length === 1 && r.origenes[0] === JITA && r.pastilla[3] === "Activo", "elegido encendido y conectado: su sistema es origen, «Activo»");
+r = escenario([yo], 1, new Set([1]));
+ok(r.origenes.length === 0, "elegido APAGADO: no es origen (antes contaba por hereSystemId)");
+ok(r.pastilla[0] === "bad" && r.pastilla[3] === "No avisa" && r.pastilla[1].includes("apagados"),
+  "elegido apagado y sin anclas: rojo «No avisa», causa «apagados» (sin tocar causaSinOrigenes)");
+r = escenario([yo], 1, new Set([1]), [ANCLA]);
+ok(r.origenes.length === 1 && r.origenes[0] === ANCLA && r.pastilla[3] === "Activo", "elegido apagado CON un ancla: el ancla sigue siendo origen, «Activo»");
+r = escenario([tarjeta(1, JITA, false)], 1, new Set());
+ok(r.origenes.length === 0, "elegido DESCONECTADO: no es origen (antes contaba por hereSystemId)");
+ok(r.pastilla[0] === "ok" && r.pastilla[3] === "Activo" && r.pastilla[1].includes("nadie conectado"),
+  "elegido desconectado: «Activo» con su nota «nadie conectado»");
+r = escenario([tarjeta(1, JITA, null)], 1, new Set());
+ok(r.origenes.length === 1 && r.origenes[0] === JITA, "elegido con online: null (sin permiso o sin sondear): cuenta, como antes");
+const varios = [tarjeta(1, JITA, true), tarjeta(2, OTRO, false), tarjeta(3, OTRO, true)];
+r = escenario(varios, null, new Set([1]), [ANCLA]);
+ok(r.origenes.length === 2 && r.origenes.includes(OTRO) && r.origenes.includes(ANCLA) && !r.origenes.includes(JITA),
+  "Global: los encendidos y conectados más las anclas, sin repetir; el apagado y el desconectado fuera");
+r = escenario(varios, null, new Set());
+ok(r.origenes.length === 2 && r.origenes.includes(JITA) && r.origenes.includes(OTRO), "Global, nadie apagado: como siempre");
+const origenesCuenta = cuenta - pastilla - posiciones - sinOrigenes;
+
 // «Falta el acceso» SOLO cuando falta el acceso (AppError::FaltaScope). Los textos son los que
 // devuelve el backend hoy: el de token_with_scope, un 502 de ESI y el OAuth que sigue existiendo.
 console.log("Errores — ¿falta el permiso, o ha fallado otra cosa?");
@@ -127,5 +164,5 @@ ok(!esFaltaPermiso("ESI 502 Bad Gateway en /characters/1/fatigue/: "), "un 502 d
 ok(!esFaltaPermiso("OAuth: sin refresh token para 1"), "otro error de OAuth: no");
 ok(!esFaltaPermiso("HTTP: error sending request"), "la red: no");
 
-console.log(`\n${cuenta - fallos}/${cuenta} bien (pastilla: ${pastilla}, posiciones: ${posiciones}, sin orígenes: ${sinOrigenes}, errores: ${cuenta - pastilla - posiciones - sinOrigenes})`);
+console.log(`\n${cuenta - fallos}/${cuenta} bien (pastilla: ${pastilla}, posiciones: ${posiciones}, sin orígenes: ${sinOrigenes}, orígenes: ${origenesCuenta}, errores: ${cuenta - pastilla - posiciones - sinOrigenes - origenesCuenta})`);
 process.exit(fallos ? 1 : 0);
