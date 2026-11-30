@@ -778,7 +778,8 @@ export function EscalacionesView({
 
       {/* ---- el plan ---- */}
       <div className="esc-plan">
-        <span className="esc-plan-tit">🗂 {tr("Plan")}</span>
+        {/* Etiqueta del MARCO, en el acento (como «PLAN» en el panel del mapa). Sin emoji: regla 7. */}
+        <span className="ko-etiqueta esc-plan-tit">{tr("Plan")}</span>
         <select value={planSel ?? ""} onChange={(ev) => elegirPlan(ev.target.value ? +ev.target.value : null)}>
           <option value="">{tr("— ninguno —")}</option>
           {planes.map((p) => (
@@ -789,7 +790,7 @@ export function EscalacionesView({
         </select>
         {planSel != null && onPlan && (
           <button onClick={() => onPlan(planSel)} title={tr("Abrir el plan en el mapa: orden propuesto, margen de cada parada y arrastre")}>
-            🧭 {tr("Ver el plan en el mapa")}
+            {tr("Ver el plan en el mapa")}
           </button>
         )}
         {planSel != null && (
@@ -833,7 +834,9 @@ export function EscalacionesView({
               <div className="esc-main">
                 <div className="esc-linea1">
                   <strong>{e.system_name}</strong>
-                  {e.ded != null && <span className="intel-count fleet">{e.ded}/10</span>}
+                  {/* El rating, con la pieza del panel del plan: identifica el sitio, no juzga (regla 1).
+                      Antes en `intel-count fleet`, ámbar: el color de «ojo» en algo que no lo es. */}
+                  {e.ded != null && <span className="plan-ded">{e.ded}/10</span>}
                   {e.parte > 1 && <span className="muted small">{tr("parte")} {e.parte}</span>}
                   {e.modo === "venta" && <span className="esc-tag-venta">{tr("en venta")}</span>}
                 </div>
@@ -852,9 +855,11 @@ export function EscalacionesView({
                   </span>
                 )}
               </div>
-              <div className="esc-reloj">
-                <span className="esc-quedan">{restante(e.quedan_min)}</span>
-                <span className="muted small">{tr("caduca en")}</span>
+              {/* ★ EL DATO QUE DECIDE (regla 2): lo que queda, grande y a la derecha. La urgencia va en
+                  ESTE dato y no en un borde de color a un lado (regla 5): ámbar pronto, rojo urge. */}
+              <div className={`ko-dato esc-dato${urgencia(e.quedan_min) === "esc-urge" ? " mal" : ""}`}>
+                <span className="ko-dato-valor">{restante(e.quedan_min)}</span>
+                <span className="ko-etiqueta">{tr("caduca en")}</span>
               </div>
               {/* ★ La ruta hasta allí. Va JUNTO AL RELOJ y no entre las acciones a propósito: no es
                   una decisión sobre la escalación (hacerla, venderla, pasar), es «cómo llego» — y
@@ -863,9 +868,15 @@ export function EscalacionesView({
                 <button
                   className="esc-ruta"
                   title={tr("Trazar la ruta hasta ahí: saltos, seguridad y el intel que haya por el camino")}
+                  aria-label={tr("Trazar la ruta hasta ahí: saltos, seguridad y el intel que haya por el camino")}
                   onClick={() => onRuta(e.system_id as number)}
                 >
-                  🧭
+                  {/* Una ruta de dos paradas, de línea (regla 7: interfaz, no algo del juego). */}
+                  <svg className="ko-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="6" cy="18" r="2.2" />
+                    <circle cx="18" cy="6" r="2.2" />
+                    <path d="M8 16.5c3-1 2-6 5-7.5s3-1 3.5-1" />
+                  </svg>
                 </button>
               )}
               {/* ★ Al plan. Solo las tuyas pendientes y con sistema: una vendida la corre el
@@ -897,7 +908,14 @@ export function EscalacionesView({
                         ▶ {tr("Voy")}
                       </button>
                     ) : (
-                      <span className="intel-count fleet" title={tr("Run en curso")}>⏱</span>
+                      // Run en curso: identifica, no juzga (regla 1), así que en neutro. Un cronómetro de
+                      // línea en vez del emoji (regla 7).
+                      <span className="ko-insignia esc-run" title={tr("Run en curso")} aria-label={tr("Run en curso")}>
+                        <svg className="ko-ico" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="13.5" r="7.5" />
+                          <path d="M12 13.5V9.5M10 2.5h4M12 2.5V6" />
+                        </svg>
+                      </span>
                     )}
                     <button onClick={() => setCerrando({ id: e.id, muerto: false })}>
                       {tr("Hecha")}

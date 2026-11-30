@@ -12002,14 +12002,17 @@ button.cz-calor-h:hover,
   flex-direction: column;
   gap: 0.35rem;
 }
+/* La fila, con el estilo de Koru (docs/ESTILO.md): 1 px y esquinas rectas (regla 5). La urgencia
+   ya no va en un borde de 4 px de color a un lado, sino en el dato que decide (`.esc-dato`). */
 .esc-fila {
   display: flex;
   align-items: center;
   gap: 0.6rem;
   padding: 0.45rem 0.6rem;
-  border: 1px solid var(--border, #333);
-  border-left-width: 4px;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  /* El fondo de celda de `.ko-cifra`. ⚠️ Sin fondo propio, el gris AA (`--fg-muted-2`) sobre el rojo
+     de la fila que urge daba 4,31:1 en Amarr (medido contra `--bg-surface`, como dice ESTILO). */
+  background: linear-gradient(var(--bg-tint), var(--bg-tint)), var(--bg-panel-accent);
 }
 .esc-ico {
   flex: 0 0 auto;
@@ -12027,16 +12030,11 @@ button.cz-calor-h:hover,
   gap: 0.4rem;
   flex-wrap: wrap;
 }
-.esc-reloj {
-  text-align: right;
-  display: flex;
-  flex-direction: column;
-  flex: 0 0 auto;
-}
-.esc-quedan {
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
-}
+/* Lo que queda (`.ko-dato`, regla 2). Normal en `--fg`; la pieza trae `--fg-muted-2` de fábrica, y
+   aquí el dato es lo primero que se lee. Pronto, ámbar; urge, rojo (con `.mal`, de la pieza). */
+.esc-dato { flex: 0 0 auto; }
+.esc-dato .ko-dato-valor { font-size: 1.4rem; color: var(--fg); }
+.esc-fila.esc-pronto .esc-dato .ko-dato-valor { color: var(--warn); }
 .esc-acciones {
   display: flex;
   gap: 0.3rem;
@@ -12100,27 +12098,27 @@ button.cz-calor-h:hover,
   color: inherit;
   font-size: 0.85rem;
 }
-/* ★ Los tres estados de urgencia. Ámbar es el mismo lenguaje que el aviso de región del overlay. */
-.esc-fila.esc-pronto {
-  border-left-color: #b4711e;
-}
+/* ★ Los estados de urgencia: el color va en el dato (`.esc-dato`); la fila solo cuando URGE, con
+   el fondo y el borde del juicio rojo. Ningún color a mano: todo sale del tema (regla 6). */
 .esc-fila.esc-urge {
-  border-color: #c0392b;
-  border-left-color: #ff6b5b;
-  background: rgba(192, 57, 43, 0.08);
+  border-color: var(--danger-border);
+  background: linear-gradient(var(--danger-bg), var(--danger-bg)), linear-gradient(var(--bg-tint), var(--bg-tint)), var(--bg-panel-accent);
 }
 /* Caducada: apagada, NO escondida. Verla es lo que enseña que se perdió — borrarla lo taparía. */
 .esc-fila.esc-muerta {
   opacity: 0.55;
-  border-left-color: #555;
 }
+/* «en venta» identifica el modo, no juzga (regla 1): en neutro, como `.ko-insignia`. */
 .esc-tag-venta {
   font-size: 0.7rem;
   padding: 0.05rem 0.35rem;
-  border-radius: 4px;
-  border: 1px solid #b4711e;
-  color: #ffd9a8;
+  border: 1px solid var(--fg-muted-2);
+  color: var(--fg);
 }
+/* Dentro de la lista, lo secundario en el gris que pasa AA (no el #888 de `.muted`; regla 8). */
+.esc-lista .muted { color: var(--fg-muted-2); }
+/* La run en curso: la insignia neutra, con su cronómetro de línea centrado. */
+.esc-run { display: inline-flex; align-items: center; padding: 0.15rem 0.35rem; }
 .esc-sec {
   margin-top: 1.1rem;
 }
@@ -12359,14 +12357,23 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 /* ★★ EL PLAN — barra en Escalaciones y panel en Navegación (ver planNav.tsx).
    Lo que se lee de reojo es el color del borde: verde llegas, rojo no. El texto lo repite con
    palabras, para que no dependa de distinguir colores. */
+/* La franja del plan lleva el acento en su MARCO, como el panel del mapa (regla 1): la línea de
+   arriba en `--accent-border`, el fondo teñido con `--bg-tint` y la etiqueta en `--accent-text`. */
 .esc-plan {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   margin: 0.4rem 0 0.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-top-color: var(--accent-border);
+  /* El tinte sobre el fondo de celda de `.ko-cifra`. ⚠️ Solo `--bg-tint` sobre lo de detrás dejaba el
+     gris de la franja en 3,96:1 en Amarr (contra `--bg-surface` con dos capas de tinte). */
+  background: linear-gradient(var(--bg-tint), var(--bg-tint)), var(--bg-panel-accent);
 }
-.esc-plan-tit { font-weight: 600; }
+.esc-plan .ko-etiqueta.esc-plan-tit { color: var(--accent-text); }
+.esc-plan .muted { color: var(--fg-muted-2); }
 .esc-plan input { width: 12rem; }
 .esc-plan-btn {
   flex: 0 0 auto;
@@ -12374,10 +12381,13 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   font-size: 0.8rem;
   opacity: 0.75;
 }
-.esc-plan-btn.dentro {
+/* Dentro del plan: IDENTIFICA, no juzga (regla 1), así que en neutro, más claro que los demás (como
+   `.plan-num.camino`). Antes en `--ok` con `!important`: el verde de «va bien» en algo que no lo
+   es. Sin el `!important`, con más peso: `button:hover:not(:disabled)` es (0,2,1) y esto (0,3,0). */
+.esc-fila .esc-plan-btn.dentro {
   opacity: 1;
-  border-color: var(--ok) !important;
-  color: var(--ok);
+  border-color: var(--fg);
+  color: var(--fg);
 }
 /* ★★ PIEZAS DEL ESTILO DE KORU (estética del 29-11; las reglas en docs/ESTILO.md). Genéricas a
    propósito: el siguiente panel las usa en vez de inventar otras. Líneas de 1 px, esquinas rectas,
