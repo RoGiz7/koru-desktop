@@ -278,7 +278,8 @@ const EN: Record<string, string> = {
   nivel: "level",
   pins: "pins",
   rutas: "routes",
-  Capacidad: "Capacity",
+  "Capacidad bruta/día": "Gross capacity/day",
+  capacidad: "capacity",
   "Peor extractor": "Worst extractor",
   Extractores: "Extractors",
   Fábricas: "Factories",
@@ -286,8 +287,8 @@ const EN: Record<string, string> = {
   "Extractores parados": "Stopped extractors",
   "Caducan en <24h": "Expiring in <24h",
   "Sin detalle (aún cargando o sin acceso).": "No detail yet (loading or no access).",
-  "Capacidad = lo que tus esquemas pueden producir a ciclo lleno, valorado a precio medio de mercado. La producción real depende de que los insumos lleguen (eso llega en la siguiente fase).":
-    "Capacity = what your schematics can produce at full cycle, valued at average market price. Real output depends on inputs actually arriving (that lands in the next phase).",
+  "Capacidad bruta = lo que tus esquemas pueden producir a ciclo lleno, valorado a precio medio de mercado. Suma la salida de todas las fábricas, también la de los productos intermedios que luego consumes tú, así que no es lo que ganas. Y una fábrica cuenta aunque no le lleguen los insumos.":
+    "Gross capacity = what your schematics can produce at full cycle, valued at average market price. It adds up the output of every factory, including the intermediate products you then consume yourself, so it is not what you earn. And a factory counts even if its inputs don't reach it.",
   "* Algún producto sin precio de mercado aún: sincroniza y vuelve.":
     "* Some product has no market price yet: sync and come back.",
   // --- Planetología R1b (planificador inverso) ---
@@ -945,7 +946,8 @@ const EN: Record<string, string> = {
   "Días observados": "Days observed",
   "Colonias que aparecen": "Colonies seen",
   "Lo que había en los almacenes": "What was sitting in the warehouses",
-  "Es el SALDO de cada día, no la producción: sube al extraer y baja al lanzar a la aduana. El eje son los días con datos, no un calendario.": "This is each day's BALANCE, not production: it goes up as you extract and down when you launch to the customs office. The axis is days with data, not a calendar.",
+  "Es el saldo de cada día: sube al extraer y baja al fabricar o lanzar. No es lo que extraes.": "This is each day's balance: it goes up as you extract and down as you manufacture or launch. It is not what you extract.",
+  "El eje son los días con datos, no un calendario.": "The axis is days with data, not a calendar.",
   "Ocultar los programas": "Hide the programs",
   "programas de extracción": "extraction programs",
   "Programado": "Installed",

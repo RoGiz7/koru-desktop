@@ -1,11 +1,14 @@
 // Planetología R1a (SPEC_PLANETOLOGIA.md): de tabla plana a dashboard de colonias.
 // Tarjeta por colonia (multi-personaje) con la salud de sus extractores (countdown del PEOR),
-// producción/hora real por producto y CAPACIDAD/día valorada. Click → detalle de pins.
+// producción/hora real por producto y CAPACIDAD BRUTA/día valorada. Click → detalle de pins.
 //
 // Honestidad de los números (spec §4):
 // - Extractores: ritmo REAL del pin (qty_per_cycle/cycle_time). Caducado → su línea es 0.
 // - Fábricas: lo suyo es CAPACIDAD (output del esquema × fábricas), no producción garantizada:
-//   no verificamos aún el flujo de insumos (routes → R1c). La cabecera lo llama "capacidad".
+//   no se comprueba que les lleguen los insumos, y no hay ninguna fase en marcha que lo haga.
+// - ⚠️ La pantalla dice «capacidad BRUTA» y nunca «ganancia»: un usuario la leyó como lo que
+//   gana (30-11). Suma la salida de TODAS las fábricas, intermedios incluidos, y una fábrica sin
+//   insumos cuenta igual. Por eso tampoco lleva el emoji de dinero.
 // - Valor/día: SOLO fábricas si las hay (su output es lo que exportas); si no, extracción.
 //   Sumar ambos contaría el P0 dos veces (la fábrica se lo come).
 // La clasificación de pins es FUNCIONAL (tiene extractor / tiene esquema / tiene contenido),
@@ -299,12 +302,14 @@ export function PlanetologiaView({
         />
         <Kpi label={tr("Caducan en <24h")} value={fmtSp(soon)} tone={soon > 0 ? "neg" : undefined} />
         <Kpi
-          label={`${tr("Capacidad")}/${tr("día")}${allPriced ? "" : " *"}`}
+          label={`${tr("Capacidad bruta/día")}${allPriced ? "" : " *"}`}
           value={fmtIsk(totalValue)}
         />
       </div>
       <p className="muted small">
-        {tr("Capacidad = lo que tus esquemas pueden producir a ciclo lleno, valorado a precio medio de mercado. La producción real depende de que los insumos lleguen (eso llega en la siguiente fase).")}
+        {tr(
+          "Capacidad bruta = lo que tus esquemas pueden producir a ciclo lleno, valorado a precio medio de mercado. Suma la salida de todas las fábricas, también la de los productos intermedios que luego consumes tú, así que no es lo que ganas. Y una fábrica cuenta aunque no le lleguen los insumos.",
+        )}
         {!allPriced && ` ${tr("* Algún producto sin precio de mercado aún: sincroniza y vuelve.")}`}
       </p>
 
@@ -419,7 +424,7 @@ export function PlanetologiaView({
                   <div className="pi-row small muted">
                     {c.valuePerDay > 0 && (
                       <span>
-                        💰 {fmtIsk(c.valuePerDay)}/{tr("día")}
+                        {tr("capacidad")} {fmtIsk(c.valuePerDay)}/{tr("día")}
                         {c.priced ? "" : " *"}
                       </span>
                     )}
@@ -600,6 +605,7 @@ function PiHistorico({
       {serie && serie.dias.length > 1 && (
         <>
           <h4>{tr("Lo que había en los almacenes")}</h4>
+          <p className="small muted">{tr("Es el saldo de cada día: sube al extraer y baja al fabricar o lanzar. No es lo que extraes.")}</p>
           <MultiLineProgress
             labels={serie.dias.map((d) => d.slice(5))}
             series={serie.orden.slice(0, 8).map(([tid, values], i) => ({
@@ -613,9 +619,8 @@ function PiHistorico({
             straight
           />
           <p className="small muted">
-            {tr(
-              "Es el SALDO de cada día, no la producción: sube al extraer y baja al lanzar a la aduana. El eje son los días con datos, no un calendario.",
-            )}
+            {/* Lo del saldo ya va bajo el título; aquí solo lo que dice el eje. */}
+            {tr("El eje son los días con datos, no un calendario.")}
           </p>
         </>
       )}
