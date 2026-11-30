@@ -3820,6 +3820,7 @@ const EN: Record<string, string> = {
   "Nuevo pedido": "New order",
   "Para cada pedido te dice si puedes empezarlo ya, qué jobs hay que lanzar y qué materiales faltan. Un componente se fabrica si tienes su plano; si no, sale como algo a conseguir. Lo que ya tienes hecho se usa antes de fabricar más, y lo que sobra de un job pasa al pedido siguiente.": "For each order it tells you whether you can start it now, which jobs to run and which materials are missing. A component is built if you have its blueprint; if not, it shows as something to get. What you already have built is used before building more, and what a job has left over goes to the next order.",
   "Pedidos": "Orders",
+  "Plan de producción": "Production plan",
   "Pedidos activos": "Active orders",
   "Pedidos cerrados": "Closed orders",
   "Pedidos, en el orden en que se reparten el stock": "Orders, in the order they share out the stock",

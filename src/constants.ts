@@ -150,7 +150,9 @@ export const NAV: { group: string; icon: string; typeId?: number; imgSrc?: strin
       { key: "industria", label: "Industria", scopes: ["esi-industry.read_character_jobs.v1"] },
       // Pedidos (SPEC_PEDIDOS.md): qué te encargan, para quién y para cuándo, cruzado con tus planos
       // y tu stock. Sin scope propio: usa lo que ya sincronizan Industria y Assets.
-      { key: "pedidos", label: "Pedidos" },
+      // La sección se LLAMA «Plan de producción» (30-11); la clave sigue siendo `pedidos` (rutas,
+      // ajustes guardados) y dentro, cada encargo se sigue llamando pedido.
+      { key: "pedidos", label: "Plan de producción" },
       { key: "planetologia", label: "Planetología", scopes: ["esi-planets.manage_planets.v1"] },
     ],
   },
@@ -346,7 +348,7 @@ export const TAB_HEAD: Record<Tab, { title: string; subtitle: string }> = {
   assets: { title: "Assets", subtitle: "Inventario, tipos y valor estimado de mercado" },
   industria: { title: "Industria", subtitle: "Trabajos activos y registro de minería" },
   pedidos: {
-    title: "Pedidos",
+    title: "Plan de producción",
     subtitle: "Lo que te encargan, para quién y para cuándo — qué puedes empezar ya y qué te falta",
   },
   mineria: { title: "Minería", subtitle: "Mineral extraído, valor estimado y por sistema" },
