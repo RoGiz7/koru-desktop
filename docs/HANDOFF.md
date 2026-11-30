@@ -4,23 +4,28 @@
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (30-11: RoGiz7 compila y mira)
+## ▶ RETOMAR AQUÍ (30-11)
 
-**Lo siguiente: que RoGiz7 compile y mire `33fdf69`** (en cada parada, el sistema delante y
-destacado con su rating, y el sitio detrás en gris; la línea de muertes, en ámbar solo si hay
-sistemas con muertes). Sin ver en pantalla.
+**Lo siguiente: que RoGiz7 compile y mire `d51a46a`**: la regla de `.plan-datos` ya deja ganar a
+la marca de color, y la línea «por la corta / por la segura» (`lineaOtra`) pasa de blanco a gris.
+Sin ver en pantalla.
 
-✅ **Visto en pantalla el 29-11** (RoGiz7): la estética del plan por puertas, en Gallente y en
-Amarr; y «Probar el aviso» con su aviso flotante. Aceptados `7bbf903`, `1b767c6`, `f4fda6b`,
-`92aca04`, `7bace50` y `6f4ec69`.
+✅ **Visto en pantalla el 30-11** (RoGiz7, en la build de release, por puertas y en Gallente): el
+color de la facción en el marco; en cada parada, el sistema delante con su rating y el sitio en
+gris; las muertes en gris o en ámbar. **La estética del plan por puertas queda cerrada.**
+Aceptados `33fdf69` y `569511e`.
 
-⏳ **Sigue sin verse en la app:** el plan a salto con las dos barras (los dos relojes), y el color
-de la facción en el marco del panel (`6f4ec69`; se vio en el navegador, no en la app).
+✅ **El plan AVISÓ con un reporte de verdad** (30-11): una parada en «▶ Voy» y un reporte real
+cerca del tramo. Es la primera vez que se le ve avisar fuera del botón de prueba.
 
-✅ **Visto en pantalla el 29-11, antes** (RoGiz7, en la build de release): «todos apagados» en rojo;
-«Solo el plan» en ámbar con el panel cerrado, con el panel abierto y con el panel de OTRO plan
-abierto; «Probar el aviso» suena; y la vuelta a verde. Quedan aceptados los seis commits de esa
-tanda: `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
+⏳ **Siguen sin verse:** el plan a salto con las dos barras (los dos relojes), y «Posición: fallo»
+en ámbar (falta el corte de red).
+
+✅ **Visto el 29-11** (RoGiz7): la estética del plan por puertas en Gallente y Amarr, y «Probar el
+aviso» con su aviso flotante. Aceptados `7bbf903`, `1b767c6`, `f4fda6b`, `92aca04`, `7bace50` y
+`6f4ec69`. Antes, en la build de release: «todos apagados» en rojo; «Solo el plan» en ámbar con el
+panel cerrado, abierto y con el de OTRO plan; «Probar el aviso» suena; y la vuelta a verde.
+Aceptados `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
 
 **Para el changelog de la 0.59.0, SÍ puede entrar** (visto):
 - La pastilla del intel dice desde dónde mide, y por qué no avisa cuando no puede.
@@ -29,18 +34,20 @@ tanda: `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
 - El panel del plan rehecho (la estética del 29-11).
 - «próxima en N min».
 - La fuente Rajdhani.
+- El aviso del plan: el intel avisa de lo que hay en el camino del tramo en curso (visto el 30-11).
 
 **NO puede entrar todavía:**
-- Que el plan avisa: falta verlo saltar con un reporte de verdad en el camino de un tramo empezado.
+- El plan a salto con las dos barras: sin ver en la app.
 - «Posición: fallo» en ámbar: falta el corte de red de dos minutos (pastilla en ámbar pasados
   ~90 s, marcas discontinuas con «sin confirmar desde hace N min», y «Activo» al volver la red sin
   reiniciar). Detalle en «las posiciones viejas ya se dicen», abajo.
 
 ## Estado
 
-- **`main` lleva SETENTA Y SIETE commits por encima del tag `v0.58.0` (`a3b330a`). SIN
-  PUBLICAR.** Todo está empujado salvo DOS, **solo en local, sin push**: `33fdf69` (los dos
-  retoques del 30-11 en las paradas del plan) y este fichero.
+- **`main` lleva SETENTA Y NUEVE commits por encima del tag `v0.58.0` (`a3b330a`). SIN
+  PUBLICAR.** Todo está empujado salvo CUATRO, **solo en local, sin push**: `33fdf69` (las
+  paradas del plan), `569511e` (este fichero, 29-11), `d51a46a` (la regla de `.plan-datos`) y
+  este fichero otra vez (30-11).
   ⚠️ Cuenta sacada de git el 30-11 (`git rev-list --count v0.58.0..HEAD` y `origin/main..HEAD`): en
   los informes, de git, nunca de memoria. Ni versión, ni changelog,
   ni release: el plan no se anuncia todavía. Además del plan de escalaciones (abajo): `FaltaScope`
@@ -90,7 +97,8 @@ solo `escalacion`, y nada se copia de la escalación a la parada).
   comparado con el propuesto. Una parada que no se salva ni yendo directo sale del recorrido a
   una lista aparte; una perdida por TU orden se queda dentro. A puertas: saltos × «Minutos por
   salto», con el mismo buscador y filtros que la línea amarilla.
-- **Fase 2** (`598c0bb`, `9f3035b`, `d1eb4f6`) — **nadie la ha visto avisar en vivo.**
+- **Fase 2** (`598c0bb`, `9f3035b`, `d1eb4f6`) — **vista avisar en vivo el 30-11** (RoGiz7, en
+  la release: una parada en «▶ Voy» y un reporte de verdad cerca del tramo).
   - Por tramo: sistemas con muertes en la última hora y el peor; la misma ruta por la segura y
     qué escalaciones te cuesta ir seguro («No hay ruta por alta seguridad» si la segura aún cruza
     baja o nula: `findRoute` en modo seguro nunca sale vacío).
@@ -104,8 +112,8 @@ solo `escalacion`, y nada se copia de la escalación a la parada).
     (`src/saludIntel.ts`).
   - Las muertes se refrescan cada 5 min con el plan abierto; si el dato pasa de 75 min la frase
     deja de decir «en la última hora».
-  - ⏳ Sin ver: la cadena en vivo (hostil en el camino → notificación, sonido, aviso flotante),
-    cómo se ven los recuadros, y el fallo real de `plan_intel_set` en la pastilla.
+  - ✅ La cadena en vivo avisó el 30-11 con un reporte de verdad; los recuadros, vistos con la
+    estética del 29-11. ⏳ Sin ver: el fallo real de `plan_intel_set` en la pastilla.
 - **Fase 3a** (`337afb5`, `56aa788`) — **sin ver en pantalla y sin un salto real.** Briefs en
   `documentacion/brief-cadena-fase3a.md` y `…-fase3a-decisiones.md` (la de DENTRO; manda el
   segundo).
