@@ -65,6 +65,7 @@ import {
   type TipoCyno,
   type Donde,
   type ResultadoParada,
+  type ParadaResuelta,
   type Tramo,
   buscarIntermedio,
   contextoIntermedio,
@@ -327,6 +328,16 @@ export function PlanNav(props: {
   useEffect(() => {
     void recargarFormas();
     void loadJson<Catalogo>("/jumpships.json", { ships: [], cynos: [] }).then(setCatalogo);
+  }, []);
+  // El rating de cada parada sale del TÍTULO, con el mismo catálogo que Escalaciones (misma URL, así
+  // que `loadJson` lo comparte). Un catálogo que no carga se deja dicho en consola: sin él, ninguna
+  // parada enseña rating, y eso no se distingue a ojo de «ningún título es un sitio DED».
+  const [ded, setDed] = useState<Record<string, { r: number }>>({});
+  useEffect(() => {
+    void loadJson<Record<string, { r: number }>>("/ded_sites.json", {}).then((d) => {
+      if (Object.keys(d).length === 0) console.error("[plan] ded_sites.json vacío o sin cargar: las paradas van sin rating");
+      setDed(d);
+    });
   }, []);
   // ★ Parte B (28-11): de quién puede hacer qué y cuánto dura el cyno. Todo del SDE o de la BD; nada de ESI.
   const [cynoFit, setCynoFit] = useState<CynoFit | null>(null);
@@ -928,8 +939,30 @@ export function PlanNav(props: {
       ? `${etiquetaOtra}: ${saltos}, ${tr("llegas con")} ${duracion(o.margenMin)} ${tr("de sobra")}`
       : `${etiquetaOtra}: ${saltos}, ${tr("llegas")} ${duracion(o.margenMin)} ${tr("tarde")}`;
   }
-  function lineaMuertes(r: ResultadoParada) {
+  /** ★ LA CABEZA DE UNA PARADA: el sistema delante y destacado (pulsable), su rating si el título lo
+   *  resuelve, y el nombre del sitio detrás en gris. Como la lista de Escalaciones: con varias paradas
+   *  del MISMO sitio («Angel Military Operations Complex» tres veces), el título delante hacía leer
+   *  tres filas iguales; lo que las distingue es el sistema. El rating, en neutro (regla 1): identifica
+   *  el sitio, no juzga nada; Escalaciones lo pinta en ámbar, pero ahí no hay juicios al lado. */
+  function cabezaParada(res: ParadaResuelta) {
+    const rating = ded[res.titulo.trim().toLowerCase()]?.r;
+    return (
+      <>
+        <a className="plan-sys" onClick={() => focusSystem(res.system_id!)}>
+          {nameOf(res.system_id!) || res.system_name}
+        </a>
+        {rating != null && <span className="plan-ded">{rating}/10</span>}
+        <span className="plan-sitio">{res.titulo || tr("(sin título)")}</span>
+      </>
+    );
+  }
+  /** La línea de muertes del tramo y si lleva un «ojo»: ámbar solo cuando HAY sistemas con muertes;
+   *  «ninguno» y «sin datos», en gris. La frase es la misma: solo cambia el color. */
+  function lineaMuertes(r: ResultadoParada): { texto: string; ojo: boolean } {
     const mk = muertesTramo(r.path, kills);
+    return { texto: textoMuertes(mk), ojo: !!mk?.peor };
+  }
+  function textoMuertes(mk: ReturnType<typeof muertesTramo>) {
     // «Sin datos» no es «limpio»: se dice cuál de las dos es.
     if (!mk) return `${tr("sin datos de muertes")}${killsErr ? ` (${killsErr})` : ""}`;
     // Un dato viejo NO puede decir «en la última hora»: la frase cambia, no se le pega una nota.
@@ -1967,10 +2000,7 @@ export function PlanNav(props: {
                       <span className={`plan-num${res.empezada ? " camino" : r.estado === "perdida" ? " mal" : ""}`}>{pos + 1}</span>
                       <div className="plan-cuerpo">
                         <div className="plan-cabeza">
-                          <b>{res.titulo || tr("(sin título)")}</b>{" "}
-                          <a className="plan-sys" onClick={() => focusSystem(res.system_id!)}>
-                            {nameOf(res.system_id!) || res.system_name}
-                          </a>
+                          {cabezaParada(res)}
                           {res.empezada && <span className="ko-insignia">{tr("en camino")}</span>}
                         </div>
                         {/* ★ LOS DOS RELOJES (estética B), SOLO en la parada en camino y SOLO saltando. */}
@@ -2080,7 +2110,18 @@ export function PlanNav(props: {
                             </div>
                           );
                         })()}
-                        {llega(r.estado) && <div className="plan-datos muted">{lineaMuertes(r)}</div>}
+                        {llega(r.estado) &&
+                          (() => {
+                            const m = lineaMuertes(r);
+                            // En un <span> y no en la clase del <div>: `.plan-datos` va después en App.css y pone
+                            // `--fg`, así que le gana a `.muted` y a `.ko-ojo` puestas a su lado. Por eso
+                            // esta línea, con `muted`, salía en blanco y no en gris.
+                            return (
+                              <div className="plan-datos">
+                                <span className={m.ojo ? "ko-ojo" : "plan-gris"}>{m.texto}</span>
+                              </div>
+                            );
+                          })()}
                         {lineaOtra(r) && <div className="plan-datos muted">{lineaOtra(r)}</div>}
                         {(() => {
                           // Lo que está EN el camino, arriba y destacado; lo lejano, abajo y atenuado.
@@ -2207,12 +2248,7 @@ export function PlanNav(props: {
                       return (
                         <li key={im.stopId} className="plan-fuera-fila">
                           <div className="plan-cuerpo">
-                            <div>
-                              <b>{res.titulo || tr("(sin título)")}</b>{" "}
-                              <a className="plan-sys" onClick={() => focusSystem(res.system_id!)}>
-                                {nameOf(res.system_id!) || res.system_name}
-                              </a>
-                            </div>
+                            <div className="plan-cabeza">{cabezaParada(res)}</div>
                             <div className="plan-datos">
                               <span className="muted">
                                 {im.saltos} {tr("puertas")}

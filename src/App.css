@@ -12575,8 +12575,13 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .plan-num.mal { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-text); }
 .plan-cuerpo { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
 .plan-cabeza { display: flex; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
-.plan-cabeza b { font-size: 0.95rem; }
-.plan-sys { cursor: pointer; }
+/* El sistema delante y destacado: con varias paradas del mismo sitio, es lo que las distingue. El
+   rating, pegado y en neutro (identifica, no juzga); el nombre del sitio, detrás y en el gris AA. */
+.plan-sys { cursor: pointer; font-size: 0.95rem; font-weight: 700; color: var(--fg); }
+.plan-ded { font-family: var(--font-display); font-weight: 700; font-size: 0.85rem; color: var(--fg-muted-2); }
+.plan-sitio { font-size: 0.85rem; color: var(--fg-muted-2); min-width: 0; }
+/* Lo secundario de una línea de datos, en el gris que pasa AA (no `.muted`, que es #888 y no llega). */
+.plan-gris { color: var(--fg-muted-2); }
 /* Los datos de la parada, en una línea que envuelve. */
 .plan-datos { display: flex; align-items: center; gap: 0.35rem 0.9rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--fg); }
 .plan-dato-ico { display: inline-flex; align-items: center; gap: 0.3rem; }
