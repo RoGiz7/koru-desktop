@@ -6,8 +6,8 @@
 
 ## ▶ RETOMAR AQUÍ (30-11, a punto de cortar la 0.59.0)
 
-**Lo siguiente: repasar la entrada del changelog de la 0.59.0** (`src/changelog.ts`, fecha
-provisional 2026-11-30, sin versión ni etiqueta) **y cortar.**
+**Lo siguiente: etiquetar y publicar la 0.59.0.** La versión ya está en los seis sitios
+(`5625d68`) y el changelog, repasado (fecha 2026-11-30). Falta el tag; nada empujado de esto aún.
 
 🔺 **LO PRIMERO TRAS LA 0.59.0: el AppImage en Wayland.** Si no arranca con «Could not create
 default EGL display: EGL_BAD_PARAMETER», es que el AppImage lleva una `libwayland-client` más vieja
@@ -16,6 +16,14 @@ del sistema; ruta comprobada solo la de openSUSE y Fedora, `/usr/lib64/libwaylan
 El arreglo: **sacar las `libwayland-*` del AppImage al construirlo, con una guarda en el CI que
 FALLE si vuelven a entrar** (y que se pruebe que salta), y **probarlo con una versión de prueba
 antes de publicarlo**: una release mala llega sola a todas las máquinas.
+
+⏳ **Tras la 0.59.0, DECISIÓN DE DISEÑO por tomar (no un arreglo urgente): un piloto apagado en
+«Pilotos que cuentan para la proximidad» sigue contando como origen del intel si es el personaje
+elegido arriba.** `intelOrigins` (`src/map.tsx`) suma `hereSystemId`, el sistema del elegido, sin
+mirar `pilotsOff`; los demás pilotos sí se filtran (`intelPilots`). Con un elegido, apagar a todos
+deja la pastilla en «Activo», y no miente: el aviso mide de verdad desde ahí. Lo que hay que
+decidir es si apagar al elegido debe sacarlo también como origen. Por eso la viñeta 5 del
+changelog describe la condición («sin desde dónde medir») y no la receta.
 
 ✅ **Vista y aceptada la tanda previa al corte** (RoGiz7, 30-11, en pantalla; subida, `main` =
 `42102e1`): `579c7a0` (SDE 3754864: salen 8 SKIN «Frost Thorn» despublicados de
