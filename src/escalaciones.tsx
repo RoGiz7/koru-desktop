@@ -924,7 +924,10 @@ export function EscalacionesView({
                       title={tr("Te mataron dentro: la ventana se gastó igual")}
                       onClick={() => setCerrando({ id: e.id, muerto: true })}
                     >
-                      ☠
+                      {/* Texto y no ☠ (regla 7): la palabra del estado en que queda. «Perdida» con
+                          mayúscula, como «Hecha» y «Paso» a su lado; `perdida` en minúscula es el
+                          estado tal cual (histórico, `tr(e.estado)`), y no se toca. */}
+                      {tr("Perdida")}
                     </button>
                     <button onClick={() => estado(e.id, "abandonada")}>{tr("Paso")}</button>
                   </>
@@ -961,7 +964,7 @@ export function EscalacionesView({
                         )
                       }
                     >
-                      💰 {e.comprador ? tr("La venta") : tr("¿A quién?")}
+                      {e.comprador ? tr("La venta") : tr("¿A quién?")}
                     </button>
                     {e.estado === "en_venta" && (
                       <button onClick={() => estado(e.id, "cobrada")}>{tr("Cobrada")}</button>

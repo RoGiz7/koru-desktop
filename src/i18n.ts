@@ -1205,6 +1205,7 @@ const EN: Record<string, string> = {
   //  reutilizan. `para` también existía… pero traducido «to reach» — otro sentido. Por eso
   //  aquí la clave es «vendida a»: misma palabra en castellano NO es la misma clave.)
   Paso: "Skip",
+  Perdida: "Lost",
   Cobrada: "Paid",
   "Acceso dado": "Access given",
   "Acceso retirado": "Access revoked",
