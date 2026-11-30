@@ -1,14 +1,26 @@
-# Dónde estamos — actualizado 2026-11-30 (v0.58.0 publicada; el plan de escalaciones, sin publicar)
+# Dónde estamos — actualizado 2026-11-30 (v0.58.0 publicada; la 0.59.0, a punto de cortarse)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (30-11)
+## ▶ RETOMAR AQUÍ (30-11, tanda previa al corte de la 0.59.0)
 
-**Lo siguiente: que RoGiz7 compile y mire `d51a46a`**: la regla de `.plan-datos` ya deja ganar a
-la marca de color, y la línea «por la corta / por la segura» (`lineaOtra`) pasa de blanco a gris.
-Sin ver en pantalla.
+**Lo siguiente: que RoGiz7 compile y mire la tanda, ANTES de cortar la 0.59.0.** Nada visto en
+pantalla:
+- `579c7a0` — **SDE 3754864 integrado.** Para el piloto: salen 8 SKIN «Frost Thorn» que CCP
+  despublicó (Oracle, Coercer, Naga, Cormorant, Talos y Catalyst Navy Issue; Tornado y Thrasher
+  Fleet Issue) del buscador de tipos de mercado (`market_types.json`, 19861 → 19853) y de los
+  volúmenes (`type_volumes.json`, 26544 → 26536). Nada más cambia.
+- `0996a61` — **Planetología, solo textos**: «Capacidad bruta/día», la nota que dice que no es lo
+  que ganas, «capacidad X/día» sin emoji en cada planeta, y la línea del saldo bajo «Lo que había
+  en los almacenes». El cálculo, intacto.
+- `95f7852` — **«Pedidos» se llama «Plan de producción»** (pestaña y título; la clave sigue siendo
+  `pedidos` y dentro siguen siendo pedidos).
+- `79de07d` — **en el panel del plan, lo secundario en `--fg-muted-2`** (`.plan-nav .muted`): 23
+  líneas pasan de #888 al gris AA. Solo el panel.
+- `d51a46a` — la regla de `.plan-datos` deja ganar a la marca de color; `lineaOtra` («por la corta /
+  por la segura») pasa de blanco a gris. Ya empujado, también sin ver.
 
 ✅ **Visto en pantalla el 30-11** (RoGiz7, en la build de release, por puertas y en Gallente): el
 color de la facción en el marco; en cada parada, el sistema delante con su rating y el sitio en
@@ -36,6 +48,10 @@ Aceptados `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
 - La fuente Rajdhani.
 - El aviso del plan: el intel avisa de lo que hay en el camino del tramo en curso (visto el 30-11).
 
+**Pendientes de verse para entrar** (tanda del 30-11): Planetología dice «capacidad bruta» y no se
+lee como ganancia (reporte de usuario); «Pedidos» pasa a «Plan de producción»; al día con el SDE
+3754864 (8 SKIN despublicados: fontanería, probablemente fuera del changelog, como en la 0.58.0).
+
 **NO puede entrar todavía:**
 - El plan a salto con las dos barras: sin ver en la app.
 - «Posición: fallo» en ámbar: falta el corte de red de dos minutos (pastilla en ámbar pasados
@@ -44,10 +60,10 @@ Aceptados `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
 
 ## Estado
 
-- **`main` lleva SETENTA Y NUEVE commits por encima del tag `v0.58.0` (`a3b330a`). SIN
-  PUBLICAR.** Todo está empujado salvo CUATRO, **solo en local, sin push**: `33fdf69` (las
-  paradas del plan), `569511e` (este fichero, 29-11), `d51a46a` (la regla de `.plan-datos`) y
-  este fichero otra vez (30-11).
+- **`main` lleva OCHENTA Y CUATRO commits por encima del tag `v0.58.0` (`a3b330a`). SIN
+  PUBLICAR.** Todo está empujado (RoGiz7, hasta `62d8196`) salvo CINCO, **solo en local, sin
+  push**: `579c7a0` (SDE), `0996a61` (Planetología), `95f7852` (Plan de producción), `79de07d`
+  (el gris del panel) y este fichero.
   ⚠️ Cuenta sacada de git el 30-11 (`git rev-list --count v0.58.0..HEAD` y `origin/main..HEAD`): en
   los informes, de git, nunca de memoria. Ni versión, ni changelog,
   ni release: el plan no se anuncia todavía. Además del plan de escalaciones (abajo): `FaltaScope`
@@ -67,17 +83,12 @@ Aceptados `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
   (`src/i18n.ts:328`). «No alerts» se leia como «ahora no hay avisos», que es la lectura benigna
   que esa release venia a quitar.
 
-- **SDE**: base en **`3749835`** (26-11), integrado y con el guardián en código 0. El 3744011 se
-  saltó a propósito: el guardián da el acumulado contra la base.
-  ⏳ **Publicada la 3754864 (27-11), SIN integrar.** El guardián solo marca `types`, y comparado campo a
-  campo con la base cambian 8 tipos y solo en `published` (true → false): 8 SKIN «Frost Thorn» de
-  naves Navy/Fleet Issue. Al regenerar saldrían de `market_types.json` y `type_volumes.json` (sus
-  extractores filtran por publicado). `dogmaAttributes` sale «sin versión en la base» porque la lee
-  `extract_cyno_fit.py` desde el 28-11.
-  🔺 **PASO PREVIO AL CORTE DE LA 0.59.0** (decidido el 28-11): un commit propio que baje el zip de la
-  3754864 a la `documentacion/` HERMANA, regenere lo que cambia (`market_types.json` y
-  `type_volumes.json`; prueba de oro y diff clave por clave, ver `CLAUDE.md`), guarde la base nueva
-  (`sde_check.py --guardar-base`) y deje `sde_check.py` en código 0, también por `dogmaAttributes`.
+- **SDE**: base en **`3754864`** (27-11; integrado el 30-11 en `579c7a0`), con el guardián en
+  código 0, ya también por `dogmaAttributes`. Cambiaban 8 tipos de `types`, solo en `published`
+  (8 SKIN «Frost Thorn»), y `skins.jsonl`, que no lee nadie. Prueba de oro con el 3749835 (byte a
+  byte en `market_types.json`, `market_groups.json` y `type_volumes.json`) y diff clave por clave:
+  salen esos 8 de `market_types.json` y `type_volumes.json`, nada más. Ningún otro fichero de
+  `public/` tenía esos typeID.
   ⚠️ El zip va a la `documentacion/` **HERMANA** (`../documentacion/sde-source/`), que es la que leen
   los extractores. Una ruta relativa lanzada desde el repo cae en la de DENTRO, y la comprobación del
   glob, lanzada desde el mismo sitio, sale en verde mientras ellos usan el zip viejo.
