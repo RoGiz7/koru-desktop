@@ -2173,6 +2173,11 @@ pub struct CharacterCard {
     /// 2 saltos de tu alt» de un personaje que lleva horas fuera.
     pub online: Option<bool>,
     pub scopes: Vec<String>,
+    /// ¿Contestó `/characters/{id}/`? Sin esto, «no se pudo saber» y «no tiene» llegaban iguales
+    /// (`corporation_id` y `alliance_id` a `None`), y el frontend borraba en cada `refresh()` fallido
+    /// la corporación y la alianza buenas. «Sin alianza» es un dato legítimo: solo se distingue así.
+    /// El frontend conserva lo de antes cuando es `false` (`fusionarRefresh`, src/posiciones.ts).
+    pub publica_confirmada: bool,
 }
 
 #[derive(serde::Deserialize)]
@@ -2181,6 +2186,36 @@ struct PublicChar {
     corporation_id: Option<i64>,
     #[serde(default)]
     alliance_id: Option<i64>,
+}
+
+/// Corporación, alianza y si `/characters/{id}/` contestó. Aparte para poder probarlo sin red: la
+/// trampa es que un fallo (`None`) NO es «sin alianza» (`Some` con `alliance_id: None`).
+fn corp_y_alianza(info: Option<PublicChar>) -> (Option<i64>, Option<i64>, bool) {
+    match info {
+        Some(i) => (i.corporation_id, i.alliance_id, true),
+        None => (None, None, false),
+    }
+}
+
+#[cfg(test)]
+mod tests_corp_y_alianza {
+    use super::*;
+
+    #[test]
+    fn un_fallo_no_es_sin_alianza() {
+        assert_eq!(corp_y_alianza(None), (None, None, false));
+        let sin_alianza = PublicChar { corporation_id: Some(98000001), alliance_id: None };
+        assert_eq!(corp_y_alianza(Some(sin_alianza)), (Some(98000001), None, true));
+        let con = PublicChar { corporation_id: Some(98000001), alliance_id: Some(99000001) };
+        assert_eq!(corp_y_alianza(Some(con)), (Some(98000001), Some(99000001), true));
+    }
+
+    #[test]
+    fn la_respuesta_de_esi_sin_alianza_se_lee_como_contestada() {
+        // ESI omite `alliance_id` cuando no hay alianza: tiene que leerse como «contestó, no tiene».
+        let i: PublicChar = serde_json::from_str(r#"{"corporation_id": 98000001, "name": "x"}"#).unwrap();
+        assert_eq!(corp_y_alianza(Some(i)), (Some(98000001), None, true));
+    }
 }
 
 #[derive(serde::Deserialize)]
@@ -2267,8 +2302,8 @@ pub async fn get_character_cards(state: State<'_, AppState>) -> AppResult<Vec<Ch
             )
             .await
             .ok();
-        let corporation_id = info.as_ref().and_then(|i| i.corporation_id);
-        let alliance_id = info.as_ref().and_then(|i| i.alliance_id);
+        // Un fallo aquí NO es «sin corporación ni alianza»: `publica_confirmada` lo dice.
+        let (corporation_id, alliance_id, publica_confirmada) = corp_y_alianza(info);
 
         // Sistema actual + nave actual (requieren scopes de localización). Best-effort.
         let mut system_id = None;
@@ -2367,6 +2402,7 @@ pub async fn get_character_cards(state: State<'_, AppState>) -> AppResult<Vec<Ch
             ship_name,
             online,
             scopes: c.scopes.clone(),
+            publica_confirmada,
         });
     }
 

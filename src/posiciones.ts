@@ -55,7 +55,30 @@ export function onlineTrasVuelta(antes: boolean | null | undefined, nuevo: boole
  *       dejaba vacío sobre un id bueno. Si el sistema cambió, vacío: nunca el nombre del viejo.
  *     - la nave entera (`/ship/` sin respuesta): se conserva la anterior, como hace el sondeo.
  *  · `online`: ver `onlineTrasVuelta`.
+ *  · Corporación y alianza: ver `corpYAlianza`. La misma regla que la posición: lo que no se
+ *    confirma se queda como estaba.
  *  · Solo para quien sigue en la lista nueva: uno quitado o borrado desaparece, como siempre. */
+/** ★ Corporación y alianza tras un `refresh()`.
+ *  · `/characters/{id}/` NO contestó (`publica_confirmada: false`): se conservan las de antes, con
+ *    sus nombres. ⚠️ Antes llegaban a `null` y el `...c` borraba las buenas en cada fallo.
+ *  · Contestó: manda lo nuevo, TAMBIÉN cuando es «sin alianza» (la dejó: `alliance_id: null`).
+ *    Por eso no se conserva a ciegas.
+ *  · Nombres (`resolve_names` caído): mismo id y nombre vacío, el de antes; id distinto y nombre
+ *    vacío, vacío. Nunca el nombre de la corporación anterior sobre una nueva. */
+function corpYAlianza(p: TarjetaPos | undefined, c: CharacterCard): Pick<CharacterCard, "corporation_id" | "corporation_name" | "alliance_id" | "alliance_name"> {
+  if (!c.publica_confirmada && p) {
+    return { corporation_id: p.corporation_id, corporation_name: p.corporation_name, alliance_id: p.alliance_id, alliance_name: p.alliance_name };
+  }
+  const nombre = (id: number | null, nuevo: string | null, idAntes: number | null | undefined, antes: string | null | undefined) =>
+    nuevo ?? (id != null && id === idAntes ? antes ?? null : null);
+  return {
+    corporation_id: c.corporation_id,
+    corporation_name: nombre(c.corporation_id, c.corporation_name, p?.corporation_id, p?.corporation_name),
+    alliance_id: c.alliance_id,
+    alliance_name: nombre(c.alliance_id, c.alliance_name, p?.alliance_id, p?.alliance_name),
+  };
+}
+
 export function fusionarRefresh(prev: Record<number, TarjetaPos>, nuevas: CharacterCard[], ahoraMs: number): Record<number, TarjetaPos> {
   const m: Record<number, TarjetaPos> = {};
   for (const c of nuevas) {
@@ -66,6 +89,7 @@ export function fusionarRefresh(prev: Record<number, TarjetaPos>, nuevas: Charac
     if (c.system_id == null && p?.system_id != null) {
       m[c.character_id] = {
         ...c,
+        ...corpYAlianza(p, c),
         online: onlineTrasVuelta(p.online, c.online, confirma),
         system_id: p.system_id,
         system_name: p.system_name,
@@ -81,6 +105,7 @@ export function fusionarRefresh(prev: Record<number, TarjetaPos>, nuevas: Charac
       const sinNave = c.system_id != null && c.ship_type_id == null && p != null;
       m[c.character_id] = {
         ...c,
+        ...corpYAlianza(p, c),
         system_name: c.system_name ?? (mismoSistema ? p.system_name : null),
         ship_type_id: sinNave ? p.ship_type_id : c.ship_type_id,
         // La misma nave con el nombre vacío (`resolve_names` caído): se conserva el de antes.

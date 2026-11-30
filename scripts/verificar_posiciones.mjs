@@ -36,6 +36,7 @@ const tarjeta = (id, system_id, extra = {}) => ({
   ship_name: null,
   online: true,
   scopes: [SCOPE_UBICACION],
+  publica_confirmada: true,
   ...extra,
 });
 const sondeo = (id, extra = {}) => ({
@@ -184,6 +185,27 @@ console.log("Posiciones sin confirmar");
   ok(cards[19].ship_type_id === VENTURE && cards[19].ship_type_name === "Venture", "refresh() con la misma nave sin nombre: se conserva el de antes");
   cards = fusionarRefresh(cards, [tarjeta(19, JITA, { ship_type_id: RIFTER, ship_type_name: null })], t0 + 150 * S);
   ok(cards[19].ship_type_id === RIFTER && cards[19].ship_type_name === null, "refresh() con otra nave sin nombre: vacío, nunca el del tipo viejo");
+
+  // ★ CORPORACIÓN Y ALIANZA (30-11): lo que no se confirma se queda como estaba; «sin alianza» es un dato.
+  const CORP = 98000001, CORP2 = 98000002, ALI = 99000001;
+  const corp = { corporation_id: CORP, corporation_name: "Corp Uno", alliance_id: ALI, alliance_name: "Alianza Uno" };
+  const fallo = { corporation_id: null, corporation_name: null, alliance_id: null, alliance_name: null, publica_confirmada: false };
+  cards = fusionarRefresh({}, [tarjeta(20, JITA, corp)], t0);
+  cards = fusionarRefresh(cards, [tarjeta(20, JITA, fallo)], t0 + 30 * S);
+  ok(cards[20].corporation_id === CORP && cards[20].corporation_name === "Corp Uno" && cards[20].alliance_id === ALI && cards[20].alliance_name === "Alianza Uno",
+    "refresh() con /characters/{id}/ caído: se conservan corporación y alianza, con sus nombres");
+  cards = fusionarRefresh(cards, [tarjeta(20, null, fallo)], t0 + 60 * S);
+  ok(cards[20].corporation_id === CORP && cards[20].alliance_id === ALI, "también cuando además la posición no se confirma");
+  cards = fusionarRefresh(cards, [tarjeta(20, JITA, { ...corp, alliance_id: null, alliance_name: null })], t0 + 90 * S);
+  ok(cards[20].corporation_id === CORP && cards[20].alliance_id === null && cards[20].alliance_name === null,
+    "respuesta buena con alianza null: la quita (dejó la alianza), no se conserva a ciegas");
+  cards = fusionarRefresh(cards, [tarjeta(20, JITA, { corporation_id: CORP, corporation_name: null })], t0 + 120 * S);
+  ok(cards[20].corporation_name === "Corp Uno", "misma corporación con resolve_names caído: se conserva el nombre de antes");
+  cards = fusionarRefresh(cards, [tarjeta(20, JITA, { corporation_id: CORP2, corporation_name: null })], t0 + 150 * S);
+  ok(cards[20].corporation_id === CORP2 && cards[20].corporation_name === null,
+    "cambio de corporación con resolve_names caído: nombre vacío, nunca el de la anterior");
+  cards = fusionarRefresh({}, [tarjeta(21, JITA, fallo)], t0);
+  ok(cards[21].corporation_id === null && cards[21].alliance_id === null, "primer refresh() con el fallo: no hay nada que conservar, vacío");
 }
 
 console.log(`\n${cuenta - fallos}/${cuenta} bien`);

@@ -24,6 +24,9 @@ export type CharacterCard = {
   /** ¿Conectado AHORA? `null` = no se pudo saber (sin scope o falló). Ver commands.rs. */
   online: boolean | null;
   scopes: string[];
+  /** ¿Contestó `/characters/{id}/`? `false` = no se sabe su corporación ni su alianza (no es «no
+   *  tiene»): `fusionarRefresh` conserva las de antes. Ver commands.rs. */
+  publica_confirmada: boolean;
 };
 
 /** Por qué la capa Ubicación del mapa no sitúa a nadie. Existe porque el cartel NO puede elegir
