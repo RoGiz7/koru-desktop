@@ -1,0 +1,128 @@
+name: Prueba de empaquetado
+
+# ★ EMPAQUETAR SIN PUBLICAR NADA (30-11). Construye y firma lo mismo que `release.yml`, pero NO crea
+# ni toca ninguna release ni ningún tag: los instaladores quedan como artefactos de ESTA ejecución,
+# y caducan solos a los 3 días.
+#
+# Para qué: subir la CLI de Tauri cambia la herramienta que empaqueta TODO (el AppImage, y también
+# el .msi y el .exe de Windows), y la guarda del AppImage no se puede probar en Windows. Esto es el
+# sitio donde ver el empaquetado entero antes de tocar `release.yml`.
+#
+# Solo a mano: Actions → «Prueba de empaquetado» → Run workflow.
+#
+# ⚠️ Los pasos de preparación están COPIADOS de `release.yml` tal cual. Si cambian allí, cambian
+# aquí: una prueba que no prepara lo mismo que la release no prueba la release.
+on:
+  workflow_dispatch:
+
+jobs:
+  empaquetar:
+    # Los mismos 45 minutos que `release.yml` (ver allí por qué ni 30 ni las seis horas de GitHub).
+    timeout-minutes: 45
+    # Solo lectura: aunque `tauri-action` quisiera crear una release, el token no podría. La primera
+    # defensa es no pasarle `tagName`/`releaseName`/`releaseId`; esta es la segunda.
+    permissions:
+      contents: read
+    strategy:
+      # Como en la release: si Linux se rompe, Windows tiene que salir igual.
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          # ubuntu-22.04, como en la release: el AppImage arrastra la glibc de donde se construye.
+          - platform: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # Tauri en Linux se apoya en el WebView del sistema (WebKitGTK) en vez de traerse el suyo,
+      # así que estas librerías no son opcionales: sin ellas ni compila.
+      - name: Dependencias del sistema (solo Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          # ⚠️ NADA de `libappindicator3-dev`: es el paquete VIEJO y declara
+          # `Conflicts: libayatana-appindicator3-dev`, que es el que usa Tauri v2. Listar los dos
+          # hace que apt aborte con «held broken packages» — pasó en el primer intento de la RC.
+          # Esta lista es la de los requisitos oficiales de Tauri v2 para Debian/Ubuntu, más
+          # `patchelf`, que hace falta para empaquetar el AppImage.
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            librsvg2-dev \
+            patchelf \
+            build-essential \
+            curl wget file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev
+
+      - name: Instalar dependencias del frontend
+        run: npm ci
+
+      # ★ SIN `tagName`, `releaseName` ni `releaseId`: así `tauri-action` solo construye (y firma,
+      # con la clave del updater, que es parte de lo que se prueba). No crea ni toca ninguna release.
+      - name: Compilar y firmar (sin release)
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          args: ${{ matrix.args }}
+
+      # ★ LA GUARDA (scripts/guarda_appimage.sh): falla si el AppImage lleva libwayland-client.
+      # Tiene que haber EXACTAMENTE un AppImage: con cero, la guarda no miraría nada; con dos, no
+      # sabríamos cuál se publica.
+      - name: Guarda del AppImage (solo Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        shell: bash
+        run: |
+          mapfile -t encontrados < <(find src-tauri/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage' 2>/dev/null)
+          if [ "${#encontrados[@]}" -ne 1 ]; then
+            echo "❌ se esperaba exactamente un .AppImage y hay ${#encontrados[@]}: ${encontrados[*]:-ninguno}"
+            exit 1
+          fi
+          bash scripts/guarda_appimage.sh "${encontrados[0]}"
+
+      # Los instaladores, como artefactos de esta ejecución. Corre AUNQUE la guarda falle
+      # (`always()`): el AppImage que no pasa es justo el que hay que poder bajarse y mirar.
+      # `error` si no hay ficheros: un paso que «sube» nada no puede salir verde.
+      - name: Subir los instaladores (Windows)
+        if: always() && matrix.platform == 'windows-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: instaladores-windows
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/msi/*
+            src-tauri/target/release/bundle/nsis/*
+
+      # Con los `.sig` del .deb y el .rpm si los hay: desde tauri-bundler 2.10.0 (CLI 2.12) el .deb y
+      # el .rpm cuentan como artefactos del updater, y con `createUpdaterArtifacts: true` pueden
+      # salir firmados. Con la CLI de hoy no deberían; si salen, hay que saberlo antes de la release.
+      - name: Subir los instaladores (Linux)
+        if: always() && matrix.platform == 'ubuntu-22.04'
+        uses: actions/upload-artifact@v4
+        with:
+          name: instaladores-linux
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/appimage/*.AppImage
+            src-tauri/target/release/bundle/appimage/*.AppImage.sig
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/deb/*.sig
+            src-tauri/target/release/bundle/rpm/*.rpm
+            src-tauri/target/release/bundle/rpm/*.sig

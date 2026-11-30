@@ -7,8 +7,14 @@
 ## ▶ RETOMAR AQUÍ (30-11, remates tras la 0.59.0)
 
 **Publicada la 0.59.0** (`v0.59.0` = `c5820c0`). Encima, en local y sin push, los remates del
-brief `documentacion/brief-remates-tras-059.md`. **Nada de esto en el changelog todavía: RoGiz7 no
-lo ha visto en pantalla.**
+brief `documentacion/brief-remates-tras-059.md`, **aceptados** (B, C, D y el HANDOFF), y la tanda 2
+(`documentacion/brief-remates-2-appimage.md`). **Nada de esto en el changelog todavía.**
+- `d0318af` — los dos emojis que quedaban en las filas de Escalaciones: 💰 fuera (queda el texto) y
+  ☠ pasa a «Perdida» / «Lost» (clave nueva con mayúscula; `perdida` en minúscula es el estado).
+- **La prueba del empaquetado** (commit de este fichero y la anterior): `scripts/guarda_appimage.sh` y
+  `.github/workflows/prueba-empaquetado.yml`, solo a mano. **Lo siguiente: que RoGiz7 la lance UNA
+  vez con la CLI de hoy.** Se espera Windows en verde y Linux en ROJO en «Guarda del AppImage»,
+  listando `libwayland-client`. Si Linux sale verde, la guarda o el diagnóstico están mal: parar.
 - `d442518` — **B.** Un piloto apagado o desconectado ya no es origen del intel, tampoco si es el
   elegido arriba: la regla, pura, en `origenesIntel`/`pilotosQueCuentan` (`src/saludIntel.ts`), y
   `intelOrigins` deja de sumar `hereSystemId` aparte. Cierra la «decisión de diseño» que había aquí.
@@ -23,7 +29,14 @@ lo ha visto en pantalla.**
 - **A, solo investigado** (`release.yml` sin tocar): propuesta en
   `documentacion/propuesta-appimage-wayland.md`.
 
-🔺 **EL APPIMAGE EN WAYLAND, en la siguiente release normal, sin RC** (decidido el 30-11; un solo
+🔺 **EL APPIMAGE EN WAYLAND: Vía 1 decidida (subir `@tauri-apps/cli`), pero NO todavía**: primero
+la prueba de arriba en rojo. Después, `@tauri-apps/cli` sola a 2.12.6 (bundler 2.10.6): Tauri
+compara `tauri`↔`@tauri-apps/api` y cada plugin con el suyo, no la CLI con el crate, y hoy todos
+los pares van en la misma minor. ⚠️ **Antes de la release, mirar en la prueba con la CLI nueva
+si salen `.deb.sig`/`.rpm.sig`**: desde bundler 2.10.0 el `.deb` y el `.rpm` cuentan como
+artefactos del updater, y no sabemos qué escribe entonces `tauri-action` en `latest.json` para
+Linux. Ningún cambio de 2.9.4 a 2.10.6 toca los nombres de los ficheros. **En la siguiente release
+normal, sin RC** (decidido el 30-11; un solo
 usuario de Linux, con salida por el `.rpm`). Si no arranca con «Could not create default EGL display:
 EGL_BAD_PARAMETER», el AppImage lleva una `libwayland-client` más vieja que la del sistema; hoy solo
 hay nota en los README. **Lo que salió de investigarlo:** Tauri lo arregló en `tauri-bundler` 2.10.0
@@ -81,9 +94,10 @@ Aceptados `91db483`, `b7dd65c`, `3998ec4`, `d8c70b9`, `1c316e5` y `c3a6575`.
 
 - **Publicada: v0.59.0** = tag `v0.59.0` = **`c5820c0`** (según el brief de remates del 30-11; la
   verificación desde fuera, `latest.json` y los assets, no la hizo esta sesión).
-- **`main` lleva CINCO commits por encima de `v0.59.0`.** Empujado (RoGiz7) el primero, `602b3aa`
-  (el AppImage sin RC); **CUATRO solo en local, sin push**: `d442518` (B), `cc48fc3` (C), `847b442`
-  (D) y este fichero. Sin tag, y nada en el changelog.
+- **`main` lleva SIETE commits por encima de `v0.59.0`.** Empujado solo el primero, `602b3aa`;
+  **SEIS solo en local, sin push**: `d442518` (B), `cc48fc3` (C), `847b442` (D), `061d0c8`
+  (HANDOFF), `d0318af` (los emojis) y la prueba del empaquetado con este fichero. Los cuatro
+  primeros, aceptados. Sin tag, y nada en el changelog.
   ⚠️ Cuenta sacada de git el 30-11 (`git rev-list --count v0.59.0..HEAD` y `origin/main..HEAD`): en
   los informes, de git, nunca de memoria.
 - **Publicado: v0.58.0** (2026-11-26) = tag `v0.58.0` = **`a3b330a`**.
