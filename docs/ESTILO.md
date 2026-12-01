@@ -79,12 +79,26 @@ Genéricas a propósito, para no inventar otras en el siguiente panel:
 | Clase | Qué es |
 |---|---|
 | `.ko-etiqueta` | Etiqueta pequeña en mayúsculas (regla 4). |
-| `.ko-cifras` > `.ko-cifra` | Franja de cifras del conjunto (regla 3). Dentro: `.ko-etiqueta`, `.ko-cifra-valor` (con `.ko-cifra-de` para «de 3») y `.ko-cifra-pie`. |
+| `.ko-cifras` > `.ko-cifra` | Franja de cifras del conjunto (regla 3), **la de toda la app**. Dentro: `.ko-etiqueta` (arriba), `.ko-cifra-valor` (con `.ko-cifra-de` para «de 3») y `.ko-cifra-pie`. El color del valor, solo si juzga: `.ko-cifra-valor.ok` / `.mal`. En React se pinta con `<Kpi label value tone>` (`src/charts.tsx`) dentro de un `.kpis`, que es la MISMA regla que `.ko-cifras` (comparten selector). |
 | `.ko-franja` (+ `.ojo`) | Franja de una línea; neutra, y ámbar solo con `.ojo`. |
 | `.ko-dato` (+ `.ok` / `.mal`) | El dato que decide, a la derecha (regla 2): `.ko-dato-valor` y `.ko-etiqueta`. |
 | `.ko-insignia` | Insignia que identifica, en neutro (regla 1: no en el acento). |
 | `.ko-ojo` · `.ko-mal` | Texto con juicio dentro de una línea neutra. |
 | `.ko-ico` | Icono de línea de la interfaz (un `<svg>` con `stroke="currentColor"`), sin color propio. |
+| `.section-header` | La cabecera de sección (una sola, en `App.tsx`): `.sh-title` en la tipografía de títulos y `.sh-subtitle` en gris. Debajo, una línea de 1 px en `--accent-border` de lado a lado: su única marca de facción. |
+| `.panel` | El marco: 1 px de `--border` y esquinas rectas. Solo el de fuera (`.stage > .panel`) lleva la línea de arriba en `--accent-border`; los paneles de dentro se quedan en neutro, para no poner un marco de facción dentro de otro. |
+
+**La franja de cifras, por dentro.** Las divisiones son el fondo de la franja asomando por un hueco de
+1 px. La franja mide `fit-content` (con dos cifras, cada una mide lo suyo y no se estira a media
+pantalla) y las celdas tienen `flex-grow`: mientras caben en una fila no hay sitio que repartir y no
+crecen; cuando la franja se parte (ocho cifras con la ventana estrecha), cada fila se llena y la
+última no deja a la vista un rectángulo del color del hueco. ⚠️ Por eso a un `.kpis` no se le pone
+`flex: 1` ni un ancho: con sitio sobrante, las celdas se estiran aunque quepan en una fila.
+
+⚠️ **`kpi-pos` y `kpi-neg` no son el tono de la franja**: quedan sueltas en algunas tablas, hoy sin
+ninguna regla que las pinte, y se decidirán una a una. No les des una regla global: encendería todas
+esas tablas de rebote. Para texto con juicio dentro de una línea están `.ko-ojo` y `.ko-mal` (no hay
+`.ko-ok`).
 
 ⚠️ **El color de un dato se pone con su clase, y tiene que ganar a la regla del contenedor**: si la
 pieza pone su propio color, declara también `.pieza.muted`, `.pieza.ko-ojo` y `.pieza.ko-mal` (así

@@ -1,8 +1,46 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037, en local, sin push)
+# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037, en local, sin push; estilo tanda 1 en local, sin changelog)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
+
+## ▶ 01-12 · Estilo en todo Koru, tanda 1: franja de cifras, cabecera y marco — EN LOCAL, SIN PUSH
+
+Brief: `documentacion/brief-estilo-1-marco-y-cifras.md`. 🚨 **NO está en el changelog, y no entra
+hasta que RoGiz7 lo haya visto en pantalla.** Cambia tres piezas COMPARTIDAS, así que cambia casi
+todas las secciones a la vez.
+
+Hecho (un commit por pieza): `Kpi` pinta `.ko-cifra` y `.kpis` comparte selector con `.ko-cifras`
+(una sola definición; las celdas crecen para llenar la fila cuando la franja se parte) · la cabecera
+de sección con la línea de acento debajo, y `.dt-aviso` con las variables de `.ko-franja.ojo` ·
+`.panel` recto, acento arriba SOLO en el de fuera · fuera el CSS muerto (`.kpi-boton`,
+`.kpis-inline`, `.dock .kpi`) · el error de corrección del mapa en `.ko-mal`.
+
+**Lo que RoGiz7 tiene que mirar en pantalla**, en dos temas (Amarr, de acento claro, y Caldari,
+apagado), en la build de release:
+- Ingresos PvE (una franja de 8 y dos de 2) y Wallet (4 y 5).
+- PvP (franja de 8) o Reconstrucción (franjas de 6 y 7): la última fila, con la ventana ancha y por
+  debajo de 1100 px. Al partirse, la última fila se llena estirando sus celdas; si queda UNA sola
+  celda, se hace ancha. Es lo elegido: decir si se ve mal.
+- Una sección con 3 cifras (Flotas): que no se estiren.
+- Minería (su propia sección): la franja de arriba, sin el `flex: 1` que tenía, y el botón a la derecha.
+- Escalaciones: que sus dos franjas y la del plan (en el mapa) sean la misma.
+- Personaje: sus dos franjas.
+- Guerra de Facciones: la cifra del escudo (hecha a mano, ya sin el color de la facción en el borde)
+  y los dos paneles de dentro (en neutro, sin acento).
+- Resumen: los cuatro paneles anidados, en neutro.
+- La cabecera en cualquier sección, y con EVE en downtime si se puede simular: el aviso, debajo de la
+  línea sin pegarse a ella. El aviso del servidor de imágenes usa la misma clase y cambia igual.
+
+**Para la tanda siguiente** (no se tocaron aquí, a propósito):
+- Las franjas con pieza propia que no pasan por `Kpi`: `.mc-kpis` (panel de contexto del mapa),
+  `.resumen-kpis` / `.act-kpis` (Resumen, Actividad) e `.intel-prof-kpis`. Junto a la franja nueva
+  se ven distintas.
+- `kpi-pos` / `kpi-neg` sueltos, SIN color hoy (nunca tuvieron regla propia): `escalaciones.tsx`
+  (estado caducada/perdida, botín y nave perdida del historial) y `fichaRun.tsx` (`Dato` con `tone`,
+  y el piloto muerto). Se deciden uno a uno en la tanda de tablas.
+- El fondo de `.panel` y su `backdrop-filter`: tapan la nebulosa del `body`; la nave de cada
+  sección va DENTRO del panel (ver el comentario de `.panel` en `App.css`).
 
 ## ▶ RETOMAR AQUÍ (01-12) · el AppImage en Wayland: la guarda ya va en la release
 
