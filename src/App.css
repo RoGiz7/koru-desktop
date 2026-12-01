@@ -1210,44 +1210,12 @@ select,
   text-align: center;
 }
 
-.medal-coin {
-  width: 46px;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  flex-shrink: 0;
-  border: 2px solid var(--border-2);
-  background: radial-gradient(circle at 32% 28%, #3a3a3a, #202020);
-  filter: grayscale(1) opacity(0.55); /* bloqueada = silueta */
-}
-
-.medal.l1 .medal-coin {
-  filter: none;
-  border-color: #cd7f32;
-  background: radial-gradient(circle at 32% 28%, #7a5a34, #3c2c17);
-}
-
 .medal.l1 {
   border-color: #cd7f3255;
 }
 
-.medal.l2 .medal-coin {
-  filter: none;
-  border-color: #c9d1d9;
-  background: radial-gradient(circle at 32% 28%, #8f979f, #4a5057);
-}
-
 .medal.l2 {
   border-color: #c9d1d955;
-}
-
-.medal.l3 .medal-coin {
-  filter: none;
-  border-color: #d4af37;
-  background: radial-gradient(circle at 32% 28%, #b8942e, #5c4a17);
-  box-shadow: 0 0 10px #d4af3740;
 }
 
 .medal.l3 {
