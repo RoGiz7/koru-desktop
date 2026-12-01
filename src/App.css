@@ -2961,13 +2961,23 @@ button.danger:hover {
   font-size: 0.8rem;
 }
 
+/* El marco (docs/ESTILO.md, regla 5): 1 px y esquinas rectas.
+   ⚠️ El FONDO y el `backdrop-filter` no se tocan sin mirar la nebulosa: el panel de fuera tapa el
+   `space-bg.png` fijo del `body`, y ese relleno al 50 % más el desenfoque es lo que deja leer el
+   texto encima. La nave de cada sección NO va detrás del panel sino dentro (`.sec-art`, z -1 en
+   `.panel-art-wrap`): su legibilidad la pone su propia opacidad y su máscara, no este fondo. */
 .panel {
   margin-top: 0.9rem;
-  border: 1px solid rgba(70, 96, 124, 0.35);
-  border-radius: 12px;
+  border: 1px solid var(--border);
   padding: 0.95rem 1.05rem;
   background: rgba(8, 13, 20, 0.5);
   backdrop-filter: blur(2px);
+}
+/* La línea de arriba en el acento, SOLO en el panel de fuera: el único hijo `.panel` de `.stage`.
+   Los de dentro (`.resumen-panel` en Resumen, Wallet, Assets, Rivales y Guerra de Facciones) se
+   quedan en neutro: con su propia línea de acento eran marcos de facción dentro de otro. */
+.stage > .panel {
+  border-top-color: var(--accent-border);
 }
 
 .view-toggle {
