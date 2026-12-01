@@ -5911,7 +5911,7 @@ export function MapView(props: {
                       <span className="muted">{tr("Guardar así apunta que en esta línea no hay nadie.")}</span>
                     )}
                   </div>
-                  {correccionErr && <div className="kpi-neg small">{correccionErr}</div>}
+                  {correccionErr && <div className="ko-mal small">{correccionErr}</div>}
                 </div>
               )}
               {intelEntities?.characters.map((c) => {
