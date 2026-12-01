@@ -2774,19 +2774,34 @@ h1 {
   margin: 1.25rem 0;
 }
 
+/* Los controles base (docs/ESTILO.md, reglas 5 y 6): esquinas rectas y colores del tema. En el tema
+   por defecto las variables valen lo mismo que los colores a mano de antes; en los demás, el hover
+   sigue al tema. Sin `border-radius`: el del navegador ya es 0, y lo redondo era su dibujo nativo,
+   que desaparece en cuanto el control lleva fondo propio.
+   ⚠️ Esta hoja llega TAMBIÉN a las ventanas del aviso y del minimapa (mismo bundle): sus botones
+   (`.ov-x`, `.ov-asa`, `.mm-asa`) ponen su propio padding, borde, fondo y letra. Aquí no se toca
+   nada que cambie un tamaño. */
 select,
 button {
   font-size: 0.95rem;
-  border-radius: 8px;
   padding: 0.5rem 0.9rem;
-  border: 1px solid #3a3a3a;
-  background: #2f2f2f;
-  color: #e8e8e8;
+  border: 1px solid var(--border-2);
+  background: var(--bg-control);
+  color: var(--fg);
   cursor: pointer;
 }
+/* Los campos de texto no tenían regla: iban con el dibujo nativo (redondeado). `:where()` para que
+   pese 0 y cualquier regla con clase le gane. Solo colores: medido en Edge, el tamaño no cambia. */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), textarea) {
+  border-color: var(--border-2);
+  background-color: var(--bg-control);
+  color: var(--fg);
+}
 
+/* ⚠️ SOLO el borde, nunca el fondo: esta regla pesa (0,2,1) y le gana al `.ov-x:hover` del aviso
+   flotante; con un fondo aquí, cambiaría el hover de su aspa. */
 button:hover:not(:disabled) {
-  border-color: #4f9cff;
+  border-color: var(--accent-border);
 }
 
 button:disabled {
@@ -2991,20 +3006,20 @@ button.danger:hover {
 .seg {
   display: flex;
   gap: 0;
-  border: 1px solid #3a3a3a;
-  border-radius: 8px;
+  border: 1px solid var(--border-2);
   overflow: hidden;
 }
 
 .seg button {
   border: none;
-  border-radius: 0;
-  background: #2a2a2a;
+  background: var(--bg-control);
 }
 
+/* El activo, en el acento del tema (antes un azul fijo: en Gallente salía azul). El texto en `--fg`
+   y no en #fff: sobre `--accent` da 6,08:1 en el peor tema (ambient-low), medido en los 15. */
 .seg button.active {
-  background: #34507a;
-  color: #fff;
+  background: var(--accent);
+  color: var(--fg);
 }
 .seg.seg-sm button {
   font-size: 0.74rem;
@@ -3278,7 +3293,6 @@ tr.job-ready td:first-child {
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  border-radius: 6px 6px 0 0;
   margin-bottom: -1px;
   padding: 0.35rem 0.75rem;
   font-size: 0.85rem;
