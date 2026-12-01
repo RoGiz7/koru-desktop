@@ -5076,6 +5076,12 @@ h4 {
   background: var(--warn-bg);
   color: var(--warn);
 }
+/* ⚠️ La explicación en gris, en `--fg-muted-2` y no en el #888 de `.muted`: sobre el fondo ámbar
+   del aviso, #888 se quedaba por debajo de 4,5:1 (AA) en todos los temas. Acotado al aviso: `.muted`
+   en general no se toca aquí. */
+.dt-aviso .muted {
+  color: var(--fg-muted-2);
+}
 
 /* ===== Mapa: barra de filtros inferior + panel de contexto (rediseño tipo mapa oficial) ===== */
 .map-filterbar {
