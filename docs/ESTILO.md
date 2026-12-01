@@ -49,6 +49,21 @@ Salió del panel del plan el 2026-11-29: EVE aplicado a Koru, sobre las plantill
    se lee, en la de cuerpo.
 5. **Líneas finas de 1 px y esquinas rectas.** Sin sombras, sin degradados, sin bordes gruesos de
    color a un lado.
+   **Se queda redondo solo lo que es redondo por naturaleza** (decidido el 01-12):
+   - los retratos de personaje y los logos que van en círculo, y lo que ocupa su sitio cuando no
+     hay retrato (una inicial);
+   - lo que va montado sobre un retrato circular y forma una pieza con él (la nave en la esquina
+     del retrato, un «!» de aviso);
+   - los puntos de estado y de leyenda: un punto, no una etiqueta;
+   - las formas dibujadas: la rueda de fitting, un anillo que gira, un donut;
+   - el tirador de la barra de desplazamiento.
+   Todo lo demás, recto: tarjetas, paneles, botones, `select`, campos de texto, segmentos,
+   pestañas, chips y píldoras con texto, avisos, menús, barras de progreso, miniaturas de objeto.
+   En la duda, recto. **Cómo se escribe:** sin `border-radius` (el del navegador ya es 0); un `0`
+   solo si tiene que ganarle a otra regla. Y nada de variables de radio: ya no existen.
+   **La lista exacta vive en `scripts/verificar_estilo.mjs`**, con el motivo de cada entrada, y esa
+   puerta falla si aparece una esquina redonda fuera de ella. Las hojas de las ventanas que flotan
+   sobre el juego (`overlay.css`, `minimapa.css`) no entran todavía: van aparte.
 6. **Todo color sale de las variables del tema.** Ningún color escrito a mano en lo nuevo: tiene
    que seguir las plantillas de facción. Si falta una variable, se crea en el sistema de temas
    (`:root` de `src/App.css`), no en el panel.

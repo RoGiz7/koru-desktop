@@ -1,10 +1,59 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037 SUBIDOS, `origin/main` = `78d3678`; SOLO en local y sin push: el estilo, tandas 1 y 2, y el arreglo del neto de Wallet; nada en el changelog)
+# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037, estilo tandas 1 y 2 y el neto de Wallet SUBIDOS, `origin/main` = `e4a4fd4`; SOLO en local y sin push: el estilo, tanda 3; nada de esto en el changelog)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (01-12) · el neto de Wallet, los totales de coste en neutro — EN LOCAL, SIN PUSH
+## ▶ RETOMAR AQUÍ (01-12) · Estilo en todo Koru, tanda 3: esquinas rectas y controles del tema — EN LOCAL, SIN PUSH
+
+Brief: `documentacion/brief-estilo-3-esquinas-y-controles.md`. 🚨 **NO está en el changelog, y no
+entra hasta que RoGiz7 lo haya visto en pantalla.** RoGiz7 la quiere DENTRO de la próxima versión.
+Cambia la silueta de toda la app.
+
+Hecho: los controles base (`button`, `select`, campos de texto, `.seg`, `.tab`) rectos y con los
+colores del tema; fuera `--radius-sm/md/lg`; el barrido de `border-radius` en `App.css` en cinco
+tramos, borrando (no poniendo a 0); fuera `.medal-coin` (CSS muerto); y la puerta nueva
+`scripts/verificar_estilo.mjs` (en `CLAUDE.md`). En `App.css` quedan **36 declaraciones redondas**,
+las de la lista blanca (regla 5 de `docs/ESTILO.md`; la lista exacta, en la puerta).
+
+**Las ventanas flotantes** (aviso y minimapa comparten bundle y `App.css`): medidas y capturas en el
+servidor de Vite con Edge sin ventana, antes (`e4a4fd4`) y después. Capturas idénticas byte a byte;
+en las medidas solo cambia el radio de `.ov-asa` y `.mm-asa` (8 px → 0), que no tienen ni borde ni
+fondo. Aun así, a mirar sobre el juego en el `.exe` de release.
+
+**Lo que RoGiz7 tiene que mirar en pantalla** (build de release; un tema de acento claro y uno
+apagado; Gallente es donde el «Día / Semana / Mes» activo salía azul):
+- Primero las ventanas flotantes: el aviso (con y sin avisos; el aspa al pasar el ratón) y el
+  minimapa (el asa de mover). Tienen que verse y medir exactamente igual que antes.
+- Los selectores segmentados (`.seg`: Día / Semana / Mes y los de rango): el activo, en el acento.
+- Botones, desplegables y campos de texto en cualquier sección; el hover de un botón.
+- Las pestañas (`.tab`) y la barra superior.
+- Lo que sigue redondo: los retratos (barra de personajes con su nave y su «!», flotas, social,
+  ficha de piloto, cazador, plan, pedidos), los puntos de estado y la rueda de fitting.
+- El mapa: barra de filtros, sub-filtros, panel de contexto y tarjeta derecha.
+- Intel en vivo: los chips de piloto (`.intel-pilot`, ver abajo).
+- Bitácora (medallas, retos, barras), Planetología, Industria y Escalaciones.
+- El chat de Social: las burbujas ya no tienen «colita».
+
+⏳ **PENDIENTE, A DECIDIR — el hover de los botones especiales.** `button:hover:not(:disabled)` pesa
+(0,2,1) y les gana a 15 botones que ponen su propio borde al pasar el ratón: hoy sale el del tema en
+vez del suyo (rojo en borrar: `.sig-del-btn`, `.esc-det-del`, `.tb-vieja-btn`; verde en confirmar:
+`.sig-done-btn`, `.intercept-btn`; `.sb-kofi`, `.route-evescout`, `.ovs-chip`; y `.fits-del`,
+`.asset-open`, `.ct-card`, `.tb-settings-item`, `.rateo-clear`, `.soc-item`, `.ops-item`). Se aprobó
+bajarlo con `:where()`, pero NO se hizo: así pesaría (0,0,1) y le ganaría también a las ~80 clases
+de botón que ponen su propio borde sin hover propio, que hoy ganan el borde del acento al pasar el
+ratón y lo PERDERÍAN. Alternativa: subir el peso solo de esos 15 hovers.
+
+**Apuntado, sin tocar** (en esta tanda solo cambian esquinas y colores de los controles base):
+- 21 reglas tenían radio y `overflow: hidden` a la vez. Casi todas recortan una barra o un
+  desplazamiento y siguen igual; solo `.intel-pilot` lo tenía, según su comentario, por el radio.
+  Ya no hace falta para eso, pero quitarlo cambiaría lo que se recorta: decidir mirándolo.
+- **Tanda propia, a mirar SOBRE EL JUEGO:** `src/overlay.css` (10 esquinas: la tarjeta del aviso,
+  sus chips, el aspa, la cara y el punto) y `src/minimapa.css`. Fuera de esta tanda y de la puerta.
+- La ventana principal no se pudo pintar fuera de Tauri con un sustituto simple de su API: lo de la
+  app principal solo lo ha visto quien la mire en pantalla.
+
+## 01-12 · el neto de Wallet, los totales de coste en neutro — SUBIDO (`e4a4fd4`)
 
 🐞 **Arreglado (commit «Wallet: el neto sumaba los gastos…»): el Neto de la franja de Wallet sumaba
 los gastos en vez de restarlos**, desde la 0.14.0. `WalletDay.expense` llega en NEGATIVO y se hacía
@@ -23,7 +72,7 @@ de dinero no llevan color, ni los de coste (regla 1 de `docs/ESTILO.md`). Para e
 dice «↓ 88 %». Hay que decidir con qué se compara (¿los mismos días del mes anterior?, ¿no mostrarla
 hasta que el mes avance?) antes de tocar nada.
 
-## 01-12 · Estilo en todo Koru, tanda 2: el color de las cifras y las franjas que faltaban — EN LOCAL, SIN PUSH
+## 01-12 · Estilo en todo Koru, tanda 2: el color de las cifras y las franjas que faltaban — SUBIDO
 
 ✅ **Vista en pantalla por RoGiz7 el 01-12, en la build de release, tema Gallente: buena. Ya puede
 entrar en el changelog de la próxima versión.** (Después, impuestos y tasas pasaron a neutro: ver
@@ -57,7 +106,7 @@ normal frente a lo esperado (dentro, ya va sin color). En los dos el cero es un 
 **Remate pendiente:** los porcentajes con `toFixed` (Reconstrucción y otros) escriben punto decimal
 también en castellano. No se tocó en esta tanda.
 
-## 01-12 · Estilo en todo Koru, tanda 1: franja de cifras, cabecera y marco — EN LOCAL, SIN PUSH
+## 01-12 · Estilo en todo Koru, tanda 1: franja de cifras, cabecera y marco — SUBIDO
 
 ✅ **Vista en pantalla por RoGiz7 el 01-12, en la build de release, tema Gallente: buena. Ya puede
 entrar en el changelog de la próxima versión.** Amarr y Caldari, pendientes de un vistazo.
