@@ -1,21 +1,42 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037 SUBIDOS, `origin/main` = `78d3678`; SOLO en local y sin push: el estilo, tandas 1 y 2, sin changelog)
+# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037 SUBIDOS, `origin/main` = `78d3678`; SOLO en local y sin push: el estilo, tandas 1 y 2, y el arreglo del neto de Wallet; nada en el changelog)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ 01-12 · Estilo en todo Koru, tanda 2: el color de las cifras y las franjas que faltaban — EN LOCAL, SIN PUSH
+## ▶ RETOMAR AQUÍ (01-12) · el neto de Wallet, los totales de coste en neutro — EN LOCAL, SIN PUSH
 
-Brief: `documentacion/brief-estilo-2-color-y-franjas.md`. 🚨 **NO está en el changelog, y no entra
-hasta que RoGiz7 lo haya visto en pantalla.**
+🐞 **Arreglado (commit «Wallet: el neto sumaba los gastos…»): el Neto de la franja de Wallet sumaba
+los gastos en vez de restarlos**, desde la 0.14.0. `WalletDay.expense` llega en NEGATIVO y se hacía
+`ingresos - gastos`: con 20,24 B de ingresos y -21,12 B de gastos pintaba +41,36 B, y era -0,88 B.
+Ahora sale de `totalesWallet()` (`src/walletTotales.ts`), con prueba: `scripts/verificar_wallet.mjs`
+(8 casos; se comprueba a sí misma con la fórmula vieja), ya en las puertas de `CLAUDE.md`.
+🚨 **Va al changelog COMO CORRECCIÓN, pero solo cuando RoGiz7 lo haya visto en pantalla** (Wallet,
+un rango con más gasto que ingreso: el Neto en rojo y negativo, y que cuadre con la línea Neto de
+la gráfica de al lado).
+
+Y «Impuestos y comisiones» (Comercio) y «Tasas de instalación» (Industria) pasan a NEUTRO: los totales
+de dinero no llevan color, ni los de coste (regla 1 de `docs/ESTILO.md`). Para el mismo vistazo.
+
+⏳ **PENDIENTE, SIN HACER (toca Rust): la variación «frente al mes anterior»** del Balance mensual
+(Resumen) y de la barra de arriba compara el mes EN CURSO, a medias, con el anterior ENTERO: el día 1
+dice «↓ 88 %». Hay que decidir con qué se compara (¿los mismos días del mes anterior?, ¿no mostrarla
+hasta que el mes avance?) antes de tocar nada.
+
+## 01-12 · Estilo en todo Koru, tanda 2: el color de las cifras y las franjas que faltaban — EN LOCAL, SIN PUSH
+
+✅ **Vista en pantalla por RoGiz7 el 01-12, en la build de release, tema Gallente: buena. Ya puede
+entrar en el changelog de la próxima versión.** (Después, impuestos y tasas pasaron a neutro: ver
+arriba.)
+
+Brief: `documentacion/brief-estilo-2-color-y-franjas.md`.
 
 Hecho (un commit por pieza): el `tone` de los 59 `Kpi` que lo llevaban, con la regla nueva del color
 (regla 1 de `docs/ESTILO.md`; quedan 29 con tono) · Resumen, Actividad y el panel de contexto del
 mapa pasan a `Kpi` (`Kpi` gana la prop `pie`; el mapa usa `.kpis.compacta`) · fuera el CSS muerto de
 las tarjetas `.rk-*` y de `.intel-prof*` · docs.
 
-**Lo que RoGiz7 tiene que mirar en pantalla** (build de release; un tema de acento claro y uno
-apagado):
+**Lo que se miró en pantalla** (Gallente; un tema de acento claro y otro apagado, pendientes):
 - Ingresos PvE: la franja de arriba, ya sin verde (antes cinco de ocho).
 - PvP y Actividad: kills/losses e ISK siguen en color; la Eficacia, igual en las tres (≥ 50 % verde);
   con un rango sin ninguna kill ni loss, la Eficacia en neutro, no en rojo.
@@ -23,8 +44,8 @@ apagado):
   pie, verde o roja.
 - Actividad: el ISK de kills y losses en el pie.
 - El mapa, panel de contexto: una capa con UNA cifra (que no se estire) y la capa PvP (tres: quedan
-  dos arriba y Losses sola abajo, a lo ancho; decir si se ve mal).
-- Comercio: Pisadas neutra con 0 y roja con alguna; Impuestos neutro con 0.
+  Kills y Losses arriba y Sistemas debajo, tras el remate `19bc28c`).
+- Comercio: Pisadas neutra con 0 y roja con alguna. (Impuestos, ya siempre neutro.)
 - Planetología: Extractores parados, neutro con 0.
 - Industria y Pedidos: «Listos para recoger» y «Se pueden empezar ya», verdes solo con alguno.
 - Reconstrucción: «% desperdicio» ya no sale si no hubo desperdicio; con uno mínimo, «< 0.1%».
