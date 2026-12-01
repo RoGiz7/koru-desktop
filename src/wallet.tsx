@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { tr, getLang } from "./i18n";
 import { fmtIsk, weekKey, daysAgo } from "./format";
 import { Kpi, MultiLineProgress, Donut, Th, DONUT_COLORS, RangePresets, maxOf, tonoSigno } from "./charts";
+import { totalesWallet } from "./walletTotales";
 import type { NetworthView, NetworthPoint, WalletView, WalletSeries, WalletCatDay, WalletCharDay } from "./types";
 import { loadJson } from "./staticJson";
 
@@ -221,12 +222,8 @@ export function WalletViewC(props: {
     dayMap.set(k, e);
   }
   // KPIs del RANGO seleccionado (Ingresos/Gastos/Neto) en vez del histórico completo.
-  const rangeInc = (series?.daily ?? [])
-    .filter((d) => inRange(d.date))
-    .reduce((a, d) => a + d.income, 0);
-  const rangeExp = (series?.daily ?? [])
-    .filter((d) => inRange(d.date))
-    .reduce((a, d) => a + d.expense, 0);
+  // ⚠️ Los gastos llegan en NEGATIVO y el neto es una SUMA: ver `walletTotales.ts`.
+  const { ingresos: rangeInc, gastos: rangeExp, neto: rangeNeto } = totalesWallet(series?.daily ?? [], inRange);
   const walletYears = [...new Set((series?.daily ?? []).map((d) => +d.date.slice(0, 4)))]
     .filter((y) => y > 0)
     .sort((a, b) => b - a);
@@ -298,8 +295,8 @@ export function WalletViewC(props: {
             <Kpi label={tr("Gastos")} value={fmtIsk(rangeExp)} />
             <Kpi
               label={tr("Neto")}
-              value={fmtIsk(rangeInc - rangeExp)}
-              tone={tonoSigno(rangeInc - rangeExp)}
+              value={fmtIsk(rangeNeto)}
+              tone={tonoSigno(rangeNeto)}
             />
             <Kpi label={tr("Movimientos")} value={data.stats.entries} />
           </div>
