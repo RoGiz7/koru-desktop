@@ -1,4 +1,4 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037, en local, sin push; estilo tanda 1 en local, sin changelog)
+# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037 SUBIDOS, `origin/main` = `78d3678`; SOLO en local y sin push: el estilo, tanda 1, sin changelog)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
@@ -55,8 +55,8 @@ apagado), en la build de release:
 ✅ **Segunda prueba de empaquetado** (#2, sobre `ef9fcaf`): **verde en Windows y en Linux**. Con la
 CLI 2.12.6 el AppImage ya no lleva `libwayland-client` y la guarda pasa.
 
-✅ **La guarda, dentro de `release.yml`** (commit «Release: la guarda del AppImage…», en local, SIN
-PUSH): un paso después de `tauri-action`, solo en Linux, copia exacta del de
+✅ **La guarda, dentro de `release.yml`** (commit «Release: la guarda del AppImage…», `1b1463a`,
+subido): un paso después de `tauri-action`, solo en Linux, copia exacta del de
 `prueba-empaquetado.yml`. 🚨 Con `releaseDraft: true` el borrador YA está subido cuando corre la
 guarda: si sale roja, el borrador NO se publica; se arregla, se borran borrador y tag, y se vuelve a
 cortar. `prueba-empaquetado.yml` se queda, para la próxima vez que se toque Tauri.
