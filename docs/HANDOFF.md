@@ -35,14 +35,23 @@ apagado; Gallente es donde el «Día / Semana / Mes» activo salía azul):
 - Bitácora (medallas, retos, barras), Planetología, Industria y Escalaciones.
 - El chat de Social: las burbujas ya no tienen «colita».
 
-⏳ **PENDIENTE, A DECIDIR — el hover de los botones especiales.** `button:hover:not(:disabled)` pesa
-(0,2,1) y les gana a 15 botones que ponen su propio borde al pasar el ratón: hoy sale el del tema en
-vez del suyo (rojo en borrar: `.sig-del-btn`, `.esc-det-del`, `.tb-vieja-btn`; verde en confirmar:
-`.sig-done-btn`, `.intercept-btn`; `.sb-kofi`, `.route-evescout`, `.ovs-chip`; y `.fits-del`,
-`.asset-open`, `.ct-card`, `.tb-settings-item`, `.rateo-clear`, `.soc-item`, `.ops-item`). Se aprobó
-bajarlo con `:where()`, pero NO se hizo: así pesaría (0,0,1) y le ganaría también a las ~80 clases
-de botón que ponen su propio borde sin hover propio, que hoy ganan el borde del acento al pasar el
-ratón y lo PERDERÍAN. Alternativa: subir el peso solo de esos 15 hovers.
+✅ **El hover de los botones especiales** (commit «Estilo: los 15 botones especiales recuperan su
+hover»). El hover base pesa (0,2,1) y les ganaba: al pasar el ratón salía el borde del tema en vez del
+suyo. Ahora su hover lleva la clase repetida (0,3,0) y gana; el hover base no se ha tocado (bajarlo
+con `:where()` habría dejado sin borde de hover a unas 80 clases de botón más). **A mirar en
+pantalla, pasando el ratón por encima** — cada uno tiene que salir con SU color, no con el del tema:
+- En rojo (borrar): **«Eliminar»** de la barra de lote en Exploración → firmas; **«💀 Muerto»** al
+  cerrar una run en Abisales; **«Borrar»** en la ficha de una run; **«Borrar la carpeta antigua»**
+  en Ajustes.
+- En verde (confirmar): los botones de la ficha de una run («Editar», «Botín») y de Exploración
+  («En curso», «Ver en la wiki»); **«Interceptar»** en el mapa, al seguir a un piloto del intel.
+- Con color propio: **«Invítame a un café»** en la barra de estado (su rojo de marca); el botón de
+  **eve-scout** en la ruta de Navegación (cian); los chips de **Ajustes → Avisos** con su ✕ de
+  «Dejar de vigilar» (ámbar).
+- Con un borde neutro: **«Borrar fit»** en el gestor de fiteos; **«Abrir»** un contenedor en Assets;
+  las **tarjetas de contrato** en Comercio → Contratos; las **filas del panel de Ajustes** (🧭 Empezar
+  y el resto); **«Limpiar»** en Ingresos PvE, Minería y Logística; la **lista de conversaciones** de
+  Social y la **lista de ops** de Tus ops (en esas dos, la abierta conserva su borde de acento).
 
 **Apuntado, sin tocar** (en esta tanda solo cambian esquinas y colores de los controles base):
 - 21 reglas tenían radio y `overflow: hidden` a la vez. Casi todas recortan una barra o un
