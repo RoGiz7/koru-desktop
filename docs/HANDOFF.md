@@ -1,4 +1,4 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.59.0 publicada; remates tras ella, sin ver)
+# Dónde estamos — actualizado 2026-12-01 (v0.59.1 cortada en local, sin tag ni push)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
@@ -6,7 +6,11 @@
 
 ## ▶ 01-12 · «Camino: fallo» en ámbar sin ningún plan (reporte en la 0.59.0)
 
-Brief: `documentacion/brief-camino-fallo-falso.md`. En local, sin push, **sin changelog**.
+Brief: `documentacion/brief-camino-fallo-falso.md`. En local, sin push.
+
+🏷️ **0.59.1 cortada en local, SIN TAG y SIN PUSH**: la entrada del changelog (tres viñetas: este
+arreglo, el piloto apagado de `d442518` y la lista de Escalaciones de `847b442`+`d0318af`) y la
+versión en los seis sitios. Notas en `documentacion/`. Lo siguiente es de RoGiz7: tag y push.
 
 **Diagnóstico (paso 0, aceptado):** fue `empezadasErr`, por UNA lectura fallida suelta de
 `plan_paradas_empezadas`. Sin plan, `planIntelErr` no podía quitarse solo: su clave es siempre `[]`.
@@ -38,15 +42,21 @@ decide.
   release es de subsistema «windows»: su stderr solo se ve redirigido (`Start-Process
   -RedirectStandardError`). ⚠️ Con un Koru abierto, la instancia única lo enfoca y el nuevo se cierra:
   salir antes por la bandeja. Comprobado en la release el 01-12: los cuatro casos dicen por stderr lo
-  que deben. **La pastilla, sin ver todavía: lo mira RoGiz7.**
+  que deben. ✅ **La pastilla, vista por RoGiz7 el 01-12 en la release**: con `primera` no pasa por
+  ámbar; con `siempre`, «Camino: fallo» a los ~8 s con el texto de fallo provocado.
 - 📋 **Visto de paso, sin tocar:** `commands.rs:1010` y `:1114` llaman a `escalaciones_caducar()`
   con `let _ =`, tragándose el error (contra la regla de CLAUDE.md). Si falla ahí, nadie lo ve.
 
 ## ▶ RETOMAR AQUÍ (30-11, remates tras la 0.59.0)
 
-**Publicada la 0.59.0** (`v0.59.0` = `c5820c0`). Encima, en local y sin push, los remates del
-brief `documentacion/brief-remates-tras-059.md`, **aceptados** (B, C, D y el HANDOFF), y la tanda 2
-(`documentacion/brief-remates-2-appimage.md`). **Nada de esto en el changelog todavía.**
+**Publicada la 0.59.0** (`v0.59.0` = `c5820c0`). Encima, **subidos** (el push fue
+`602b3aa..4729293`), los remates del brief `documentacion/brief-remates-tras-059.md`, **aceptados**
+(B, C, D y el HANDOFF), y la tanda 2 (`documentacion/brief-remates-2-appimage.md`).
+✅ **Vistos en pantalla** (corregido el 01-12: aquí decía «sin ver»): RoGiz7 compiló la release el
+30-11 por la noche con `d442518`, `847b442` y `d0318af` dentro, y el 01-12 confirmó «todo bien» para
+el piloto apagado y la lista de Escalaciones. C (`cc48fc3`) iba en esa build, pero no se nombró:
+sin confirmar. En el changelog de la 0.59.1 entran B y D (con `d0318af`); C, la prueba de
+empaquetado y A no se ven, y no van.
 - `d0318af` — los dos emojis que quedaban en las filas de Escalaciones: 💰 fuera (queda el texto) y
   ☠ pasa a «Perdida» / «Lost» (clave nueva con mayúscula; `perdida` en minúscula es el estado).
 - **La prueba del empaquetado** (commit de este fichero y la anterior): `scripts/guarda_appimage.sh` y

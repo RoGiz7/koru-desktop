@@ -9,6 +9,20 @@ export const CHANGELOG: ChangelogEntry[] = [
   // se corrigen al cortar la release, junto con los otros ficheros de versión. Ver el checklist
   // de release.
   {
+    version: "0.59.1",
+    date: "2026-12-01",
+    es: [
+      "📟 «Camino: fallo» ya no salta por una lectura suelta. En la 0.59.0 la pastilla del intel podía ponerse en ámbar con «Camino: fallo» aunque no tuvieras ningún plan de escalaciones: bastaba con que fallara una sola de las lecturas que Koru hace cada 30 segundos, y se quitaba sola en la siguiente. Ahora reintenta varias veces en unos segundos y solo avisa si sigue fallando.",
+      "🎯 Apagado es apagado. Un piloto que apagas en «Pilotos que cuentan para la proximidad» deja de contar para el aviso también cuando es el personaje que tienes elegido arriba, y lo mismo uno desconectado. Antes, con un personaje elegido, Koru seguía midiendo los saltos desde su sistema.",
+      "⏳ La lista de Escalaciones, con el aspecto del plan. El tiempo que le queda a cada una va más grande y lleva él el color: ámbar cuando quedan seis horas o menos y rojo cuando quedan tres. Las filas pierden la franja de color de la izquierda, y el botón de la calavera ahora dice «Perdida».",
+    ],
+    en: [
+      "📟 «Route: fault» no longer goes off over a single failed read. In 0.59.0 the intel pill could turn amber with «Route: fault» even if you had no escalation plan at all: it was enough for one of the reads Koru makes every 30 seconds to fail, and it cleared itself on the next one. It now retries several times within a few seconds and only warns if it keeps failing.",
+      "🎯 Off means off. A pilot you switch off in «Pilots that count for proximity» stops counting for the alert even when it's the character you have selected at the top, and the same goes for one that's offline. Before, with a character selected, Koru kept measuring jumps from its system.",
+      "⏳ The Escalations list, with the plan's look. The time each one has left is bigger and carries the colour itself: amber when there are six hours or less left and red at three. Rows lose the coloured strip on the left, and the skull button now says «Lost».",
+    ],
+  },
+  {
     version: "0.59.0",
     date: "2026-11-30",
     es: [
