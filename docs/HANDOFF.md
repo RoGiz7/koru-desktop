@@ -1,10 +1,47 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037, estilo tandas 1 y 2 y el neto de Wallet SUBIDOS, `origin/main` = `e4a4fd4`; SOLO en local y sin push: el estilo, tanda 3; nada de esto en el changelog)
+# Dónde estamos — actualizado 2026-12-01 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en local y sin push: la nota de Wayland de los README y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (01-12) · Estilo en todo Koru, tanda 3: esquinas rectas y controles del tema — EN LOCAL, SIN PUSH
+## ▶ RETOMAR AQUÍ (01-12) · v0.60.0 PUBLICADA
+
+🏷️ **0.60.0 publicada el 01-12** (`v0.60.0` = `87a61d2`). `latest.json` comprobado por RoGiz7:
+versión 0.60.0, **7 plataformas, todas firmadas**. Eso cierra la duda que quedaba abierta (punto 4
+de la sección del AppImage, más abajo): **el `.deb` y el `.rpm` sí salen firmados y están en
+`latest.json`**.
+
+**Qué lleva** (las ocho viñetas de `src/changelog.ts`, cada frase comprobada contra el código antes
+de escribirla; tres se corrigieron porque decían más de lo que era verdad):
+- El estilo en toda la app, tandas 1 a 3: la franja de cifras, la cabecera con la línea del tema, el
+  marco, el color solo cuando juzga, esquinas rectas y los controles con el color del tema.
+- El Neto de Wallet corregido (estaba mal desde la 0.14.0), con `verificar_wallet.mjs`.
+- El hover de los 15 botones especiales (borrar en rojo, confirmar en verde).
+- El SDE 3766037: nueve planos de Sincronizador con un tercio menos en cinco materiales.
+- Linux: la CLI de Tauri 2.12.6 y la guarda del AppImage en `release.yml`.
+Vistas en pantalla por RoGiz7 en la build de release, en Gallente y en Amarr, antes de cortar.
+
+**Después de publicar, en local y sin push:** la nota «AppImage en Wayland» de `README.md` y
+`README.es.md`. Sus dos remedios quedan para la 0.59.1 y anteriores; dice que desde la 0.60.0 el
+AppImage ya no lleva su propia `libwayland-client`, NO que arranque en Wayland, y pide que, si el
+error sigue saliendo, lo cuenten en las Issues.
+
+⏳ **PENDIENTE:**
+1. **El AppImage en Wayland, confirmado por el piloto de Linux.** Lo comprobado es que ya no lleva
+   `libwayland-client` (prueba #2 y la guarda); que arranque, nadie lo ha visto. Hasta que lo
+   confirme, ni el changelog ni los README pueden decirlo.
+2. **Estilo, tanda propia: el aviso flotante y el minimapa** (`src/overlay.css`, 10 esquinas, y
+   `src/minimapa.css`). Fuera de la tanda 3 y de `verificar_estilo.mjs`; a mirar SOBRE EL JUEGO.
+3. **Estilo, tandas siguientes:** sombras, degradados y bordes gruesos de color a un lado; las tablas
+   y los `kpi-pos` / `kpi-neg` sueltos (escalaciones, fichaRun; hoy sin color, uno a uno); y los
+   emoji. Más el punto decimal de los `toFixed` en castellano.
+4. **La variación «frente al mes anterior»** (Balance mensual y la barra de arriba) compara el mes
+   en curso, a medias, con el anterior entero: el día 1 dice «↓ 88 %». Falta decidir con qué se
+   compara antes de tocar nada; toca Rust.
+5. **Las fórmulas de industria, sin prueba.** No hay ningún test de las fórmulas de fabricación: el
+   cálculo con los planos nuevos del SDE 3766037 (y con cualquier otro) no lo comprueba nada.
+
+## 01-12 · Estilo en todo Koru, tanda 3: esquinas rectas y controles del tema — PUBLICADO en la 0.60.0
 
 Brief: `documentacion/brief-estilo-3-esquinas-y-controles.md`. 🚨 **NO está en el changelog, y no
 entra hasta que RoGiz7 lo haya visto en pantalla.** RoGiz7 la quiere DENTRO de la próxima versión.
@@ -153,7 +190,7 @@ apagado), en la build de release:
 - El fondo de `.panel` y su `backdrop-filter`: tapan la nebulosa del `body`; la nave de cada
   sección va DENTRO del panel (ver el comentario de `.panel` en `App.css`).
 
-## ▶ RETOMAR AQUÍ (01-12) · el AppImage en Wayland: la guarda ya va en la release
+## 01-12 · el AppImage en Wayland: la guarda ya va en la release — PUBLICADO en la 0.60.0
 
 ✅ **Primera prueba de empaquetado** (CLI 2.11.3): Windows verde, Linux ROJO en la guarda, con
 `libwayland-client` dentro del AppImage. La guarda salta cuando debe.
