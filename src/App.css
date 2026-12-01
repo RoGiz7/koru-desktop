@@ -2707,7 +2707,12 @@ button {
 }
 
 /* ⚠️ SOLO el borde, nunca el fondo: esta regla pesa (0,2,1) y le gana al `.ov-x:hover` del aviso
-   flotante; con un fondo aquí, cambiaría el hover de su aspa. */
+   flotante; con un fondo aquí, cambiaría el hover de su aspa.
+   Y por ese mismo peso le gana a cualquier `.clase:hover` (0,2,0) que ponga su propio borde. Los 15
+   botones que lo necesitan (rojo en borrar, verde en confirmar…) escriben su hover con la clase
+   REPETIDA (`.x.x:hover`, 0,3,0): sube el peso sin cambiar a qué casa, ni siquiera desactivado.
+   NO bajar esta regla con `:where()`: unas 80 clases de botón con borde propio y sin hover propio
+   perderían el borde de acento al pasar el ratón. */
 button:hover:not(:disabled) {
   border-color: var(--accent-border);
 }
@@ -4068,7 +4073,7 @@ h4 {
   font-weight: 600;
   border-color: rgba(86, 211, 100, 0.4);
 }
-.intercept-btn:hover {
+.intercept-btn.intercept-btn:hover {
   border-color: #56d364;
   background: rgba(86, 211, 100, 0.1);
 }
@@ -4211,7 +4216,7 @@ h4 {
   text-underline-offset: 2px;
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
 }
-.asset-open:hover {
+.asset-open.asset-open:hover {
   border-color: var(--border);
 }
 .asset-open:hover .asset-open-name {
@@ -4549,7 +4554,7 @@ h4 {
   border: 1px solid transparent;
   opacity: 0.6;
 }
-.fits-del:hover {
+.fits-del.fits-del:hover {
   opacity: 1;
   border-color: var(--border);
 }
@@ -4874,7 +4879,7 @@ h4 {
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
-.sb-kofi:hover {
+.sb-kofi.sb-kofi:hover {
   background: #ff6f6c;
   border-color: #ff6f6c;
   /* Un pelín más grande y con halo. Sin animación en reposo: un botón que late solo en una barra
@@ -5480,7 +5485,7 @@ h4 {
   background: var(--panel, #161b22);
   cursor: pointer;
 }
-.ct-card:hover {
+.ct-card.ct-card:hover {
   border-color: var(--border-accent, #3d444d);
 }
 .ct-card-top {
@@ -6213,7 +6218,7 @@ h4 {
   white-space: nowrap;
   margin-left: 0.2rem;
 }
-.sig-done-btn:hover {
+.sig-done-btn.sig-done-btn:hover {
   color: var(--ok, #5ad18b);
   border-color: var(--ok, #5ad18b);
 }
@@ -6496,7 +6501,7 @@ h4 {
   background: var(--panel-2, rgba(79, 156, 255, 0.08));
 }
 /* Botón «Eliminar» de la barra de lote: acción destructiva → rojo al pasar. */
-.sig-del-btn:hover {
+.sig-del-btn.sig-del-btn:hover {
   color: var(--err, #e5534b);
   border-color: var(--err, #e5534b);
 }
@@ -6660,7 +6665,7 @@ h4 {
   width: 100%;
 }
 
-.tb-settings-item:hover {
+.tb-settings-item.tb-settings-item:hover {
   background: var(--bg-surface, rgba(255, 255, 255, 0.04));
   border-color: var(--border);
 }
@@ -6716,7 +6721,7 @@ h4 {
   border: 1px solid var(--border);
   color: var(--text-muted, #8b949e);
 }
-.tb-vieja-btn:hover {
+.tb-vieja-btn.tb-vieja-btn:hover {
   border-color: var(--err, #e5534b);
   color: var(--err, #e5534b);
 }
@@ -6846,7 +6851,7 @@ h4 {
   font-size: 0.8rem;
   cursor: pointer;
 }
-.rateo-clear:hover {
+.rateo-clear.rateo-clear:hover {
   color: var(--text, #e6edf3);
   border-color: var(--accent, #4f9cff);
 }
@@ -9284,7 +9289,7 @@ button.cz-calor-h:hover,
   border: 1px solid rgba(58, 214, 224, 0.4);
   cursor: pointer;
 }
-.route-evescout:hover { border-color: #3ad6e0; }
+.route-evescout.route-evescout:hover { border-color: #3ad6e0; }
 
 /* ===== Sección Navegación (detalle, debajo del mapa) ===== */
 .nav-section {
@@ -9720,7 +9725,7 @@ button.cz-calor-h:hover,
   color: #e8e8e8;
   cursor: pointer;
 }
-.ovs-chip:hover {
+.ovs-chip.ovs-chip:hover {
   border-color: #b4711e;
 }
 .ovs-chip-x {
@@ -10092,7 +10097,7 @@ button.cz-calor-h:hover,
   color: #fff;
   font-size: 13px;
 }
-.soc-item:hover {
+.soc-item:hover:not(.on) {
   border-color: var(--border-2);
 }
 .soc-item.on {
@@ -10340,7 +10345,7 @@ button.cz-calor-h:hover,
   cursor: pointer;
   color: inherit;
 }
-.ops-item:hover {
+.ops-item:hover:not(.on) {
   border-color: var(--border-2);
 }
 .ops-item.on {
@@ -11702,7 +11707,7 @@ button.cz-calor-h:hover,
   font-size: 0.8rem;
   padding: 0.25rem 0.55rem;
 }
-.esc-det-del:hover {
+.esc-det-del.esc-det-del:hover {
   border-color: var(--err, #e5534b);
   color: var(--err, #e5534b);
 }
