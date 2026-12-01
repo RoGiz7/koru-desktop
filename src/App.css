@@ -7487,7 +7487,6 @@ h4 {
   border: 1px solid #ff5b5b;
   color: #ffe2e2;
   padding: 0.5rem 0.9rem;
-  border-radius: 10px;
   font-weight: 600;
   font-size: 0.88rem;
   cursor: pointer;
@@ -7504,7 +7503,6 @@ h4 {
   border: 1px solid #ff5b5b;
   color: #ffe2e2;
   padding: 0.55rem 1rem;
-  border-radius: 10px;
   font-weight: 600;
   font-size: 0.9rem;
   cursor: pointer;
@@ -7521,7 +7519,6 @@ h4 {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: inherit;
   background: rgba(255, 59, 59, 0.5);
   z-index: -1;
   pointer-events: none;
@@ -7579,7 +7576,6 @@ h4 {
   border: 1px solid #4a3030;
   background: rgba(40, 24, 24, 0.5);
   color: #d9c2c2;
-  border-radius: 8px;
   padding: 0.35rem 0.7rem;
   font-weight: 600;
   font-size: 0.82rem;
@@ -7595,7 +7591,6 @@ h4 {
   border: 1px solid #3a4350;
   background: rgba(255, 255, 255, 0.04);
   color: #9fb0c2;
-  border-radius: 7px;
   padding: 0.15rem 0.45rem;
   font-size: 0.72rem;
   font-weight: 600;
@@ -7628,7 +7623,6 @@ h4 {
   flex-direction: column;
   background: rgba(20, 26, 36, 0.96);
   border: 1px solid #5a2a2a;
-  border-radius: 10px;
   backdrop-filter: blur(4px);
   z-index: 5;
 }
@@ -7649,7 +7643,6 @@ h4 {
   line-height: 1;
   background: transparent;
   border: 1px solid #3a4654;
-  border-radius: 6px;
   cursor: pointer;
 }
 .intel-gear.active {
@@ -7700,7 +7693,6 @@ h4 {
   font-size: 0.76rem;
   background: rgba(90, 214, 255, 0.12);
   border: 1px solid #2c5a6b;
-  border-radius: 6px;
   padding: 0.1rem 0.2rem 0.1rem 0.4rem;
   color: #bfe9ff;
 }
@@ -7747,7 +7739,6 @@ h4 {
 .intel-row {
   border-left: 2px solid #3a4654;
   padding: 0.25rem 0.4rem;
-  border-radius: 0 6px 6px 0;
   background: rgba(255, 255, 255, 0.02);
 }
 .intel-row.clickable {
@@ -7790,7 +7781,6 @@ h4 {
   font-size: 0.7rem;
   font-weight: 700;
   padding: 0 0.3rem;
-  border-radius: 5px;
   white-space: nowrap;
 }
 .intel-count.solo {
@@ -7858,7 +7848,6 @@ h4 {
   z-index: 7;
   background: rgba(20, 26, 36, 0.97);
   border: 1px solid #5a2a2a;
-  border-radius: 10px;
   padding: 0.7rem 0.8rem;
   backdrop-filter: blur(4px);
   display: flex;
@@ -7910,11 +7899,9 @@ h4 {
   flex-wrap: wrap;
   gap: 0.4rem;
   border: 1px solid #2a3340;
-  border-radius: 7px;
   padding: 0.3rem 0.4rem;
 }
 .intel-hab-row img {
-  border-radius: 4px;
   flex-shrink: 0;
 }
 .intel-hab-noimg {
@@ -7924,7 +7911,6 @@ h4 {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 4px;
   background: rgba(255, 255, 255, 0.06);
   color: #889;
   font-weight: 700;
@@ -7994,7 +7980,6 @@ h4 {
   content: "";
   position: absolute;
   inset: 0;
-  border-radius: 2px;
   background: transparent;
   transition: background 0.1s ease;
 }
@@ -8010,7 +7995,6 @@ h4 {
   left: 50%;
   transform: translateX(-50%);
   padding: 0.15rem 0.4rem;
-  border-radius: 5px;
   border: 1px solid #b4711e;
   background: rgba(9, 12, 18, 0.96);
   color: #ffd1f0;
@@ -8023,7 +8007,6 @@ h4 {
   width: 100%;
   min-height: 1px;
   background: #ff6ad5;
-  border-radius: 1px 1px 0 0;
   transition: background 0.1s ease, box-shadow 0.1s ease;
 }
 .hourbar:hover .hourbar-fill {
@@ -8137,7 +8120,6 @@ tr.viva td:first-child::before {
   padding: 0.4rem 0.7rem;
   border: 1px solid var(--border, #30363d);
   border-left: 3px solid rgba(255, 106, 213, 0.7);
-  border-radius: 6px;
   background: rgba(255, 106, 213, 0.05);
 }
 .fab-que summary {
@@ -8152,13 +8134,11 @@ tr.viva td:first-child::before {
   position: relative;
   height: 14px;
   margin: 0.4rem 0 1.6rem;
-  border-radius: 7px;
   background: #1d232d;
   border: 1px solid var(--border, #30363d);
 }
 .fab-barra-fill {
   height: 100%;
-  border-radius: 7px;
   transition: width 0.25s ease, background 0.25s ease;
 }
 .fab-marca {
@@ -8244,7 +8224,6 @@ tr.viva td:first-child::before {
 .cz-calor-celda {
   flex: 1;
   height: 18px;
-  border-radius: 2px;
   position: relative;
   background: #1d232d;
   transition: box-shadow 0.1s ease;
@@ -8318,7 +8297,6 @@ button.cz-calor-h:hover,
   right: 0;
   bottom: 0;
   background: #ffd1f0;
-  border-radius: 1px 1px 0 0;
 }
 .cz-pista {
   font-weight: normal;
@@ -8331,7 +8309,6 @@ button.cz-calor-h:hover,
   margin: 0.4rem 0 0.2rem;
   padding: 0.3rem 0.5rem;
   border: 1px solid rgba(255, 106, 213, 0.45);
-  border-radius: 6px;
   background: rgba(255, 106, 213, 0.08);
   font-size: 0.8rem;
 }
@@ -8350,7 +8327,6 @@ button.cz-calor-h:hover,
   left: 50%;
   transform: translateX(-50%);
   padding: 0.15rem 0.4rem;
-  border-radius: 5px;
   border: 1px solid #b4711e;
   background: rgba(9, 12, 18, 0.96);
   color: #ffd1f0;
@@ -8371,7 +8347,6 @@ button.cz-calor-h:hover,
   align-items: center;
   gap: 0.5rem;
   padding: 0.3rem 0.4rem;
-  border-radius: 7px;
   border: 1px solid transparent;
   cursor: pointer;
 }
@@ -8435,7 +8410,6 @@ button.cz-calor-h:hover,
   padding: 0.6rem 0.75rem;
   border: 1px solid #b4711e;
   border-left-width: 4px;
-  border-radius: 6px;
   background: rgba(180, 113, 30, 0.08);
 }
 /* Sin encuentros NO se pinta como alarma: no hay nada que avisar. Pero tampoco se esconde, porque
@@ -8501,7 +8475,6 @@ button.cz-calor-h:hover,
   word-break: break-word;
   border-left: 2px solid #ff3b3b;
   background: rgba(122, 28, 28, 0.25);
-  border-radius: 0 6px 6px 0;
   padding: 0.35rem 0.5rem;
 }
 .intel-detail-sec {
@@ -8537,7 +8510,6 @@ button.cz-calor-h:hover,
 }
 .intel-pilot {
   border: 1px solid #2a3340;
-  border-radius: 7px;
   /* Aire como el de `.intel-cfg` (0.6/0.7), que es la tarjeta que RoGiz7 da por buena. Con
      0.3/0.4 los botones tocaban el borde y en las esquinas REDONDEADAS se veían cortados: el radio
      recorta la esquina y allí el botón ya estaba pegado al filo. Lo cazó él en una captura. */
@@ -8556,7 +8528,6 @@ button.cz-calor-h:hover,
 .intel-detail .intel-pilot {
   border: none;
   border-left: 2px solid #3a4654;
-  border-radius: 0 6px 6px 0;
   background: rgba(255, 255, 255, 0.02);
 }
 .intel-detail .intel-pilot.active {
@@ -8570,7 +8541,6 @@ button.cz-calor-h:hover,
   gap: 0.35rem;
 }
 .intel-pilot-row img {
-  border-radius: 4px;
   flex-shrink: 0;
 }
 .intel-pilot-name {
@@ -8619,16 +8589,12 @@ button.cz-calor-h:hover,
   font-size: 0.76rem;
   padding: 0.2rem 0.4rem 0.2rem 0.25rem;
 }
-.intel-ship img {
-  border-radius: 3px;
-}
 
 /* ---- Planetología R1a: dashboard de colonias (SPEC_PLANETOLOGIA.md §2) ---- */
 .pi-card {
   background: var(--panel, #161b22);
   border: 1px solid #2b3138;
   border-left: 3px solid #2b3138;
-  border-radius: 8px;
   padding: 0.6rem 0.7rem;
   cursor: pointer;
   display: flex;
@@ -8662,7 +8628,6 @@ button.cz-calor-h:hover,
   gap: 0.25rem;
   font-variant-numeric: tabular-nums;
 }
-.pi-prod img { border-radius: 3px; }
 .pi-dead-txt { color: #e5534b; }
 .pi-pins {
   border-top: 1px solid #2b3138;
@@ -8702,14 +8667,12 @@ button.cz-calor-h:hover,
   background: var(--bg-control, #2f2f2f);
   color: var(--fg, #e8e8e8);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 5px;
   padding: 0.2rem 0.4rem;
 }
 .pi-select {
   background: var(--bg-control, #2f2f2f);
   color: var(--fg, #e8e8e8);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 6px;
   padding: 0.4rem 0.6rem;
   min-width: 18rem;
   max-width: 100%;
@@ -8783,13 +8746,9 @@ button.cz-calor-h:hover,
   align-items: center;
   gap: 0.25rem;
   padding: 0.12rem 0.4rem;
-  border-radius: 5px;
   font-size: 0.82em;
   border: 1px solid var(--border-2, #3a3a3a);
   background: var(--bg-surface-2, #262626);
-}
-.pi-chip img {
-  border-radius: 3px;
 }
 .pi-chip-green {
   border-color: #3fb950;
@@ -8841,7 +8800,6 @@ button.cz-calor-h:hover,
 }
 .bom-panel {
   border: 1px solid var(--accent-border, #4f9cff);
-  border-radius: 8px;
   padding: 0.7rem 0.9rem;
   margin: 0.6rem 0 1rem;
   background: var(--bg-surface, #242424);
@@ -8872,14 +8830,12 @@ button.cz-calor-h:hover,
   background: var(--bg-control, #2f2f2f);
   color: var(--fg, #e8e8e8);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 5px;
   padding: 0.15rem 0.35rem;
 }
 .bom-cfg select {
   background: var(--bg-control, #2f2f2f);
   color: var(--fg, #e8e8e8);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 5px;
   padding: 0.15rem 0.3rem;
 }
 .bom-sep {
@@ -8909,7 +8865,6 @@ button.cz-calor-h:hover,
   background: #2f2f2f;
   color: #e8e8e8;
   border: 1px solid #3a3a3a;
-  border-radius: 5px;
   cursor: pointer;
 }
 .err-dump {
@@ -8918,7 +8873,6 @@ button.cz-calor-h:hover,
   padding: 0.8rem;
   background: #151515;
   border: 1px solid #3a3a3a;
-  border-radius: 6px;
   font-size: 0.8rem;
   white-space: pre-wrap;
   word-break: break-word;
@@ -8930,7 +8884,6 @@ button.cz-calor-h:hover,
   padding: 0.7rem 0.8rem;
   background: var(--bg-2, #232323);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 8px;
 }
 .fac-head {
   display: flex;
@@ -8984,7 +8937,6 @@ button.cz-calor-h:hover,
   padding: 0.7rem 0.8rem;
   background: var(--bg, #1c1c1c);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 8px;
 }
 .fac-wiz-head,
 .fac-wiz-foot {
@@ -9030,7 +8982,6 @@ button.cz-calor-h:hover,
   padding: 0.55rem 0.7rem;
   background: var(--bg-2, #232323);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 6px;
   font-size: 0.85em;
 }
 .fac-tax-title {
@@ -9080,7 +9031,6 @@ button.cz-calor-h:hover,
   background: var(--bg-control, #2f2f2f);
   color: var(--fg, #e8e8e8);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 5px;
   padding: 0.15rem 0.35rem;
 }
 .fac-f input[type="checkbox"] {
@@ -9103,14 +9053,12 @@ button.cz-calor-h:hover,
   gap: 0.3rem;
   padding: 0.1rem 0.3rem;
   background: var(--bg-control, #2f2f2f);
-  border-radius: 4px;
 }
 /* Confianza de la ficha: verde = cuadra al ítem · ámbar = falta declarar algo y la cuenta se
    queda corta. Nunca un "esto es aproximado" genérico: la fórmula está verificada. */
 /* Campañas militares: tarjeta por campaña con escudo de facción, progreso y objetivos. */
 .camp-card {
   border: 1px solid var(--border, #333);
-  border-radius: 8px;
   background: var(--bg-surface-2, #262626);
   margin: 0.5rem 0;
   max-width: 62rem;
@@ -9125,7 +9073,6 @@ button.cz-calor-h:hover,
 .camp-flag {
   width: 40px;
   height: 40px;
-  border-radius: 6px;
   flex: 0 0 auto;
 }
 .camp-title {
@@ -9139,7 +9086,6 @@ button.cz-calor-h:hover,
 .camp-chip {
   display: inline-block;
   padding: 0.05rem 0.4rem;
-  border-radius: 4px;
   font-size: 11px;
   border: 1px solid #8b949e66;
   color: #8b949e;
@@ -9162,7 +9108,6 @@ button.cz-calor-h:hover,
   margin-left: 0.4rem;
   padding: 0.1rem 0.4rem 0.1rem 0.2rem;
   border: 1px solid var(--border, #30363d);
-  border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
   font-size: 0.72rem;
   line-height: 1.4;
@@ -9222,7 +9167,6 @@ button.cz-calor-h:hover,
   background: #0d1117;
   color: #c9d1d9;
   border: 1px solid #30363d;
-  border-radius: 6px;
   padding: 0.35rem 0.5rem;
   cursor: pointer;
   display: flex;
@@ -9242,14 +9186,12 @@ button.cz-calor-h:hover,
 .fac-pick-svc img {
   width: 16px;
   height: 16px;
-  border-radius: 2px;
 }
 
 /* Chip informativo del tipo de WH (clase destino/vida/salto), morado como su cubo. */
 .wh-chip {
   margin-left: 0.35rem;
   padding: 0.05rem 0.35rem;
-  border-radius: 4px;
   font-size: 10px;
   white-space: nowrap;
   cursor: help;
@@ -9262,7 +9204,6 @@ button.cz-calor-h:hover,
 .bom-verdict {
   margin-left: 0.4rem;
   padding: 0.05rem 0.35rem;
-  border-radius: 4px;
   font-size: 10px;
   white-space: nowrap;
   cursor: help;
@@ -9280,7 +9221,6 @@ button.cz-calor-h:hover,
 
 .bom-conf {
   padding: 0.05rem 0.35rem;
-  border-radius: 4px;
   cursor: help;
   font-size: 0.9em;
 }
@@ -9302,7 +9242,6 @@ button.cz-calor-h:hover,
   padding: 0.5rem 0.6rem;
   background: var(--bg-2, #232323);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 6px;
 }
 .bom-rigs select {
   align-self: flex-start;
@@ -9310,7 +9249,6 @@ button.cz-calor-h:hover,
   background: var(--bg-control, #2f2f2f);
   color: var(--fg, #e8e8e8);
   border: 1px solid var(--border-2, #3a3a3a);
-  border-radius: 5px;
   padding: 0.15rem 0.3rem;
 }
 .bom-rig-all {
@@ -9351,7 +9289,6 @@ button.cz-calor-h:hover,
   margin: 0.5rem 0;
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--border, #333);
-  border-radius: 6px;
   background: var(--bg-surface-2, #262626);
   /* 28rem apelotonaba el panel de invención (feedback de RoGiz7 2026-07-30): que respire. */
   max-width: 62rem;
@@ -9448,7 +9385,6 @@ button.cz-calor-h:hover,
   background: #0d1117;
   color: #c9d1d9;
   border: 1px solid #30363d;
-  border-radius: 6px;
   padding: 0.4rem 0.5rem;
   margin-top: 0.35rem;
   resize: vertical;
@@ -9611,7 +9547,7 @@ button.cz-calor-h:hover,
   gap: 0.4rem;
   align-content: start;
 }
-.nav-section .intel-row { border-radius: 4px; background: rgba(255, 255, 255, 0.02); }
+.nav-section .intel-row { background: rgba(255, 255, 255, 0.02); }
 
 /* Las tarjetas de intel (rastro / detalle / habituales) dentro de la sección de abajo: dejan de
    flotar sobre el mapa y se reparten el ancho. Sin posición absoluta ni límite de alto. */
@@ -9667,7 +9603,6 @@ button.cz-calor-h:hover,
   gap: 0.25rem;
   background: none;
   border: 1px solid transparent;
-  border-radius: 5px 5px 0 0;
   color: var(--text-muted, #8b949e);
   cursor: pointer;
   font-size: 0.75rem;
@@ -9746,7 +9681,6 @@ button.cz-calor-h:hover,
   gap: 0.2rem;
   padding: 0.35rem 0.4rem;
   border-left: 2px solid #ff6ad5;
-  border-radius: 0 4px 4px 0;
   background: rgba(255, 106, 213, 0.06);
 }
 /* El que estás interceptando manda visualmente sobre los demás seguidos. */
@@ -9766,7 +9700,6 @@ button.cz-calor-h:hover,
   padding: 0.4rem 0.55rem;
   background: rgba(10, 13, 18, 0.82);
   border: 1px solid var(--border);
-  border-radius: 8px;
   backdrop-filter: blur(3px);
   pointer-events: none;
   max-width: 200px;
@@ -9791,7 +9724,6 @@ button.cz-calor-h:hover,
 .map-scale-sw {
   width: 16px;
   height: 9px;
-  border-radius: 2px;
   flex: 0 0 auto;
 }
 .map-scale-dot {
@@ -9804,7 +9736,6 @@ button.cz-calor-h:hover,
 .map-scale-line {
   width: 18px;
   height: 3px;
-  border-radius: 2px;
   flex: 0 0 auto;
 }
 /* La leyenda de TRAZOS va abajo a la DERECHA, no a la izquierda con la de capa: la izquierda la ocupa
@@ -9906,7 +9837,6 @@ button.cz-calor-h:hover,
   color: var(--text-muted, #8b949e);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 5px;
   cursor: pointer;
 }
 .map-layout-sw button:hover { color: #c9d1d9; }
@@ -9970,7 +9900,6 @@ button.cz-calor-h:hover,
   gap: 0.35rem;
   font-size: 0.82rem;
   padding: 0.18rem 0.5rem;
-  border-radius: 999px;
   border: 1px solid #3a4654;
   background: #232a34;
   color: #e8e8e8;
@@ -10398,8 +10327,6 @@ button.cz-calor-h:hover,
   border: 1px solid var(--border);
   padding: 3px 9px;
   margin: 1px 0;
-}
-.soc-msg.mio {
 }
 .soc-linea {
   line-height: 1.35;
