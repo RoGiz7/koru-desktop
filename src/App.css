@@ -7869,16 +7869,6 @@ h4 {
   z-index: auto;
   flex: 0 0 auto;
 }
-/* El contenido de texto puede encoger para no forzar ancho (KPIs, filas de sistemas). */
-.intel-prof-kpis > div,
-.intel-prof-row {
-  min-width: 0;
-}
-.intel-prof-row span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .intel-detail {
   position: absolute;
   top: 8px;
@@ -7995,34 +7985,6 @@ h4 {
 .hunt-chip strong {
   color: #ffd1f0;
 }
-/* Ficha del hostil (modo cazador) */
-.intel-profile {
-  max-width: 340px;
-}
-.intel-prof-head-btns {
-  display: flex;
-  gap: 0.3rem;
-  align-items: center;
-}
-.intel-prof-expand {
-  padding: 0.1rem 0.35rem;
-  font-size: 0.95rem;
-  line-height: 1;
-}
-.intel-prof-kpis {
-  display: flex;
-  gap: 0.9rem;
-  flex-wrap: wrap;
-  margin: 0.4rem 0 0.2rem;
-}
-.intel-prof-kpis > div {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
-.intel-prof-kpis b {
-  font-size: 0.95rem;
-}
 /* ★ LAS HORAS ACTIVAS, VIVAS AL PASAR POR ENCIMA (2026-09-07, idea suya: «solo muestra algo
    cuando dejas el ratón encima un segundo»). El `title` nativo del navegador tarda casi un
    segundo, y una franja horaria se lee de un vistazo o no se lee. Aquí el valor sale YA, con
@@ -8108,27 +8070,6 @@ h4 {
 .hourbar-lbl.now {
   color: #ffd1f0;
   font-weight: 700;
-}
-.intel-prof-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-.intel-prof-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.82rem;
-}
-.intel-prof-ships {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-.intel-prof-ship {
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
 }
 /* ---------- Sección PvP → Cazador (ficha del hostil a pantalla completa) ---------- */
 .cazador {
