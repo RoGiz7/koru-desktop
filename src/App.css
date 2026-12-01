@@ -63,10 +63,8 @@
   --warn: #e0a24a;
   --warn-bg: rgba(224, 162, 74, 0.1);
   --warn-border: rgba(224, 162, 74, 0.45);
-  /* Radios */
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
+  /* Sin variables de radio: las esquinas son rectas (docs/ESTILO.md, regla 5). Lo poco que se queda
+     redondo lleva su valor escrito y está en la lista de scripts/verificar_estilo.mjs. */
   /* Espaciado */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -87,7 +85,7 @@
 
 /* ----- Transporte → Qué tienes y dónde ----- */
 .inv-lista { display: flex; flex-direction: column; gap: 0.3rem; margin-top: var(--space-2); }
-.inv-ubi { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); }
+.inv-ubi { border: 1px solid var(--border); background: var(--bg-surface); }
 .inv-ubi-cab {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto auto auto auto;
@@ -118,7 +116,6 @@
   background: var(--bg-control);
   color: var(--fg);
   border: 1px solid var(--border-2);
-  border-radius: var(--radius-sm);
   padding: 0.2rem 0.45rem;
 }
 .naves-grid {
@@ -135,7 +132,6 @@
   gap: var(--space-2);
   padding: var(--space-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   background: var(--bg-surface);
   cursor: pointer;
   align-items: flex-start;
@@ -144,7 +140,7 @@
 /* Empaquetada = apagada. No puede llevar nada, así que no debe competir por tu atención con las
    que sí puedes usar hoy. */
 .nave-packed { opacity: 0.55; }
-.nave-render { width: 64px; height: 64px; flex: 0 0 auto; border-radius: var(--radius-sm); }
+.nave-render { width: 64px; height: 64px; flex: 0 0 auto; }
 .nave-body { min-width: 0; flex: 1 1 auto; }
 .nave-top { display: flex; align-items: baseline; gap: var(--space-2); }
 .nave-nombre { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
@@ -168,18 +164,16 @@
   gap: 0.6rem;
   padding: 0.9rem 1rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
   background: var(--bg-surface);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
 }
 .nave-modal-tit { display: flex; gap: var(--space-3); align-items: center; }
-.nave-modal-render { width: 128px; height: 128px; border-radius: var(--radius-md); flex: 0 0 auto; }
+.nave-modal-render { width: 128px; height: 128px; flex: 0 0 auto; }
 .nave-uso { margin-bottom: var(--space-2); font-size: 0.95rem; }
 .nave-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: var(--space-2); }
 .nave-tab {
   font-size: 0.75rem;
   padding: 0.1rem 0.4rem;
-  border-radius: var(--radius-sm);
   border: 1px solid var(--border-2);
   background: var(--bg-control);
   color: var(--fg-muted-2);
@@ -436,7 +430,6 @@ select,
   overflow: hidden;
   position: relative;
   border: 1px solid var(--border-accent);
-  border-radius: var(--radius-md);
   background: rgba(13, 18, 26, 0.55);
   backdrop-filter: blur(4px);
   padding: 0.5rem 0;
@@ -530,7 +523,6 @@ select,
 .bit-fresh {
   border: 1px solid var(--accent-border);
   background: var(--bg-panel-accent-2);
-  border-radius: var(--radius-md);
   padding: 0.55rem 0.8rem;
   margin-bottom: 0.8rem;
   font-family: var(--font-display);
@@ -557,7 +549,6 @@ select,
 .bit-card {
   border: 1px solid var(--border-accent);
   background: var(--bg-panel-accent);
-  border-radius: var(--radius-md);
   padding: 0.7rem 0.85rem;
   transition: border-color 0.15s ease;
 }
@@ -842,7 +833,6 @@ select,
   gap: 0.5rem;
   border: 1px solid var(--border);
   background: var(--bg-surface);
-  border-radius: var(--radius-md);
   padding: 0.65rem 0.8rem;
   transition: border-color 0.15s ease, transform 0.15s ease;
 }
@@ -2004,7 +1994,6 @@ select,
   border: 1px solid var(--border);
   border-left: 3px solid var(--border-2);
   background: var(--bg-surface);
-  border-radius: var(--radius-md);
   padding: 0.7rem 0.85rem;
 }
 .fl-card.fl-active {
@@ -4182,7 +4171,6 @@ h4 {
   padding: 0.35rem 0.6rem;
   background: var(--bg-surface, rgba(255, 255, 255, 0.05));
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 6px);
   cursor: pointer;
 }
 .sys-assets-btn:hover {
@@ -4980,7 +4968,6 @@ h4 {
   font-size: 0.75rem;
   background: var(--bg-control);
   border: 1px solid var(--border-accent-2);
-  border-radius: var(--radius-sm);
   flex-shrink: 0;
 }
 
@@ -5111,7 +5098,6 @@ h4 {
   padding: 4px;
   background: rgba(16, 20, 28, 0.82);
   border: 1px solid var(--border-accent);
-  border-radius: var(--radius-md);
   backdrop-filter: blur(6px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   z-index: 6;
@@ -5126,7 +5112,6 @@ h4 {
   padding: 5px 8px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
   color: var(--fg-muted-2);
   font-size: 0.72rem;
   line-height: 1.1;
@@ -5171,7 +5156,6 @@ h4 {
   padding: 4px;
   background: rgba(16, 20, 28, 0.97);
   border: 1px solid var(--border-accent);
-  border-radius: var(--radius-md);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
   z-index: 8;
   animation: mfb-pop 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -5222,7 +5206,6 @@ h4 {
   padding: 0.4rem 0.5rem;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
   color: var(--fg-muted-2);
   font-size: 0.82rem;
   text-align: left;
@@ -5271,7 +5254,6 @@ h4 {
   padding: 3px;
   background: rgba(16, 20, 28, 0.82);
   border: 1px solid var(--border-accent);
-  border-radius: var(--radius-md);
   backdrop-filter: blur(6px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   z-index: 6;
@@ -5284,7 +5266,6 @@ h4 {
   padding: 3px 10px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
   color: var(--fg-muted-2);
   font-size: 0.74rem;
   cursor: pointer;
@@ -5313,7 +5294,6 @@ h4 {
   max-width: 45%;
   background: rgba(20, 26, 36, 0.92);
   border: 1px solid var(--border-accent-2);
-  border-radius: var(--radius-md);
   padding: 0.7rem 0.8rem;
   backdrop-filter: blur(4px);
   z-index: 5;
@@ -5392,7 +5372,6 @@ h4 {
   padding: 0.45rem 0.7rem;
   background: rgba(12, 20, 30, 0.72);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   backdrop-filter: blur(4px);
 }
 
@@ -5449,7 +5428,6 @@ h4 {
   width: 230px;
   background: rgba(20, 26, 36, 0.97);
   border: 1px solid var(--border-accent-2);
-  border-radius: var(--radius-md);
   padding: 0.6rem;
   display: none;
   gap: 0.55rem;
@@ -5530,7 +5508,6 @@ h4 {
   z-index: 30;
   background: rgba(20, 26, 36, 0.97);
   border: 1px solid var(--border-accent-2);
-  border-radius: var(--radius-md);
   padding: 0.45rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
@@ -6036,14 +6013,12 @@ h4 {
 .bar-track {
   height: 14px;
   background: rgba(255, 255, 255, 0.05);
-  border-radius: var(--radius-sm);
   overflow: hidden;
 }
 
 .bar-fill {
   display: block;
   height: 100%;
-  border-radius: var(--radius-sm);
   transition: width 0.3s ease;
 }
 
@@ -6064,7 +6039,6 @@ h4 {
   display: block;
   background: var(--bg-panel-accent);
   border: 1px solid var(--border-accent);
-  border-radius: var(--radius-md);
 }
 
 .trend-x {
@@ -6117,7 +6091,6 @@ h4 {
   padding: 0.4rem 0.6rem;
   background: var(--bg-control);
   border: 1px solid var(--border-2);
-  border-radius: var(--radius-sm);
   color: var(--fg);
   font-size: 0.9rem;
 }
@@ -6140,7 +6113,6 @@ h4 {
   width: 260px;
   background: var(--bg-surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   padding: 0.7rem;
   display: flex;
   flex-direction: column;
@@ -6181,7 +6153,6 @@ h4 {
   max-width: calc(100vw - 1.5rem);
   background: var(--bg-surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   padding: 0.5rem;
   display: flex;
   flex-direction: column;
@@ -6213,7 +6184,6 @@ h4 {
   flex-direction: column;
   background: var(--bg-surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   overflow: hidden;
 }
@@ -6228,7 +6198,6 @@ h4 {
   background: transparent;
   border: 1px solid transparent;
   border-bottom: none;
-  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   padding: 0.4rem 0.9rem;
   color: var(--text-muted, #8b949e);
   cursor: pointer;
@@ -6853,7 +6822,6 @@ h4 {
   padding: 0.5rem;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm, 6px);
   cursor: pointer;
   width: 100%;
 }
@@ -7296,7 +7264,6 @@ h4 {
 .tb-theme {
   background: rgba(20, 26, 38, 0.7);
   border: 1px solid var(--border-accent-2, #3a4654);
-  border-radius: var(--radius-sm, 8px);
   color: var(--fg, #e6edf3);
   padding: 0.3rem 0.5rem;
   font-size: 0.82rem;
@@ -7318,7 +7285,6 @@ h4 {
   gap: 0.35rem;
   background: rgba(20, 26, 38, 0.7);
   border: 1px solid var(--border-accent-2, #3a4654);
-  border-radius: var(--radius-sm, 8px);
   color: var(--fg, #e6edf3);
   padding: 0.3rem 0.5rem;
   font: inherit;
@@ -7405,7 +7371,6 @@ h4 {
 .char-header {
   background: rgba(18, 24, 35, 0.55);
   border: 1px solid var(--border-accent, #2a3340);
-  border-radius: var(--radius-md, 10px);
   padding: 1rem;
   margin-bottom: 1rem;
 }
@@ -9542,7 +9507,6 @@ button.cz-calor-h:hover,
   color: #0a0d12;
   background: #3fb950;
   border: none;
-  border-radius: var(--radius-sm, 6px);
   cursor: pointer;
 }
 .route-send-eve:hover:not(:disabled) {
@@ -9567,7 +9531,6 @@ button.cz-calor-h:hover,
   color: #3ad6e0;
   background: rgba(58, 214, 224, 0.1);
   border: 1px solid rgba(58, 214, 224, 0.4);
-  border-radius: var(--radius-sm, 6px);
   cursor: pointer;
 }
 .route-evescout:hover { border-color: #3ad6e0; }
@@ -9578,7 +9541,6 @@ button.cz-calor-h:hover,
   padding: 0.9rem 1rem;
   background: var(--bg-surface, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 8px);
 }
 .nav-title {
   margin: 0 0 0.7rem;
@@ -9635,7 +9597,6 @@ button.cz-calor-h:hover,
   font-size: 0.8rem;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm, 6px);
   cursor: pointer;
 }
 .route-detail-btn:hover { border-color: var(--accent-border, #4f9cff); }
@@ -9923,7 +9884,6 @@ button.cz-calor-h:hover,
   color: #7fb3ff;
   background: rgba(79, 156, 255, 0.08);
   border: 1px solid rgba(79, 156, 255, 0.3);
-  border-radius: var(--radius-sm, 6px);
   cursor: pointer;
 }
 .mc-link:hover {
@@ -9938,7 +9898,6 @@ button.cz-calor-h:hover,
   padding: 3px;
   background: rgba(16, 20, 28, 0.82);
   border: 1px solid var(--border-accent);
-  border-radius: var(--radius-md);
   backdrop-filter: blur(6px);
 }
 .map-layout-sw button {
@@ -10202,7 +10161,6 @@ button.cz-calor-h:hover,
   margin: 0.8rem 0;
   padding: 0.7rem 0.9rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   background: var(--bg-surface-2);
 }
 .prod-inv h5 {
@@ -10269,7 +10227,6 @@ button.cz-calor-h:hover,
   margin: 1rem 0;
   padding: 0.9rem 1rem;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
   background: var(--bg-surface-2);
 }
 .flt-cabecera {
@@ -12340,7 +12297,6 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   box-sizing: border-box;
   height: 2.1rem;
   font-size: 0.9rem;
-  border-radius: var(--radius-sm);
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--border-2);
   background: var(--bg-control);
