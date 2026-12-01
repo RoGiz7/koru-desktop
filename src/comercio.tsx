@@ -804,7 +804,7 @@ export function ComercioView({
             />
             <Kpi label={tr("Facturación (ventas)")} value={fmtIsk(pnl.total_revenue)} />
             <Kpi label={tr("Coste de lo vendido")} value={fmtIsk(pnl.total_cost)} />
-            <Kpi label={tr("Impuestos y comisiones")} value={fmtIsk(pnl.total_tax)} tone={pnl.total_tax > 0 ? "neg" : undefined} />
+            <Kpi label={tr("Impuestos y comisiones")} value={fmtIsk(pnl.total_tax)} />
             <Kpi
               label={tr("Neto tras impuestos")}
               value={fmtIsk(pnl.total_profit - pnl.total_tax)}

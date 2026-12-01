@@ -1191,7 +1191,7 @@ function ProduccionBlock({
               label={tr("Valor a precio medio")}
               value={fmtIsk(eco.valor)}
             />
-            <Kpi label={tr("Tasas de instalación")} value={fmtIsk(eco.tasas)} tone={eco.tasas > 0 ? "neg" : undefined} />
+            <Kpi label={tr("Tasas de instalación")} value={fmtIsk(eco.tasas)} />
           </div>
 
           {/* ⚠️ EL AVISO QUE HACE HONESTA A ESTA PANTALLA. Va junto a los números, no escondido:

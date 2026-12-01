@@ -25,7 +25,10 @@ Salió del panel del plan el 2026-11-29: EVE aplicado a Koru, sobre las plantill
    - **Se queda** cuando dice si algo va bien o mal frente a algo: lo perdido y lo que se pierde
      (ISK perdido, naves perdidas, lo que caduca o llega tarde); un margen, beneficio o balance
      **con signo** (verde si es positivo, rojo si es negativo); una eficacia o un acierto frente a
-     lo esperado; un desperdicio o un coste que se quiere bajar (impuestos, tasas).
+     lo esperado; un desperdicio.
+   - **Los totales de dinero no llevan color**, tampoco los de coste (gastos, impuestos, tasas): el
+     juicio lo lleva el NETO o el margen, con signo. *Por qué (01-12):* impuestos y tasas fueron en
+     rojo un día; en pantalla, un total de coste en rojo se leía como una alarma.
    - **Los pares enfrentados se quedan** (kills / losses, ISK destruido / ISK perdido, daño hecho /
      recibido): es la convención de cualquier killboard y ayuda a leer.
    - **Verde confirma que algo está listo**: «Listos para recoger: 3» va en verde, porque es el dato
@@ -33,7 +36,7 @@ Salió del panel del plan el 2026-11-29: EVE aplicado a Koru, sobre las plantill
    - **Pasa a neutro** lo que solo cuenta o suma: un total de ingresos (ISK total, bounties), un
      recuento (órdenes de compra, contactos), un valor estimado, un porcentaje que describe y no
      juzga («te llegó el 90 %», «% crítico»).
-   - **Un cero no lleva color**, salvo en los pares enfrentados. «Pisadas: 0» o «Impuestos: 0» en
+   - **Un cero no lleva color**, salvo en los pares enfrentados. «Pisadas: 0» o «Parados: 0» en
      verde o en rojo se leen como un juicio que no existe, y un «0.0%» en rojo, como un error. Un
      neto de exactamente 0, neutro (`tonoSigno()` en `src/charts.tsx`). Una eficacia sin nada en
      juego, neutra (`tonoEficacia()`); con ISK en juego, un 0 % sí es un dato y va en rojo.
