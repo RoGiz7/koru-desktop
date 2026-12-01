@@ -1,8 +1,32 @@
-# Dónde estamos — actualizado 2026-11-30 (v0.59.0 publicada; remates tras ella, sin ver)
+# Dónde estamos — actualizado 2026-12-01 (v0.59.0 publicada; remates tras ella, sin ver)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
+
+## ▶ 01-12 · «Camino: fallo» en ámbar sin ningún plan (reporte en la 0.59.0)
+
+Brief: `documentacion/brief-camino-fallo-falso.md`. En local, sin push, **sin changelog**.
+
+**Diagnóstico (paso 0, aceptado):** fue `empezadasErr`, por UNA lectura fallida suelta de
+`plan_paradas_empezadas`. Sin plan, `planIntelErr` no podía quitarse solo: su clave es siempre `[]`.
+**La causa de fondo NO está demostrada.** Descartado con el código delante: la carrera de arranque
+(Tauri 2.11 crea la ventana antes de `setup()`, pero `setup()` ocupa el hilo principal, que es el que
+sirve la página y el IPC, hasta después del `manage()`), y la BD ocupada (una sola conexión detrás de
+un `Mutex`, `busy_timeout` 5000 de rusqlite, instancia única). Lo único que encaja con «una vez y
+se quitó» es un error de E/S del sistema sobre el fichero (antivirus, indexador, copia, OneDrive),
+y es una hipótesis. Si vuelve a salir, **el texto del tooltip dice el error de Rust**: con eso se
+decide.
+
+- **El arreglo** (commit «Camino: un fallo suelto no es un fallo…»): la regla, pura, en
+  `pasoReintentoCamino` (`src/plan.ts`): reintentos a 250, 500, 1000, 2000 y 4000 ms; el aviso
+  solo al agotarlos, y luego se sigue probando cada 30 s. `reintentadorCamino`, también en
+  `plan.ts`, la aplica a los dos comandos del mapa. `plan_intel_set` ya se repite aunque la clave
+  no cambie. `verificar_plan.mjs`: sección «reintentos», 22 casos, con la vara de medir del brief
+  sobre un `invoke` de mentira y un reloj manual.
+- **En pantalla no se puede ver sin provocar el fallo**: lo normal es que no salga nada, igual que
+  antes. Lo que sí cambia: si vuelve a salir «Camino: fallo», ya no es un fallo suelto, es que lleva
+  ~8 s fallando seguido, y el tooltip dice el error.
 
 ## ▶ RETOMAR AQUÍ (30-11, remates tras la 0.59.0)
 

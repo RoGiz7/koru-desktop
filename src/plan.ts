@@ -1205,6 +1205,95 @@ export type VigilaPanel = { tramos: PlanTramoIntel[]; refs: string[] };
 /** La clave de un objeto del plan, la misma en los dos lados: `kind:ref_id`. */
 export const refDe = (kind: string, refId: number): string => `${kind}:${refId}`;
 
+/** Las esperas entre reintentos de lo que alimenta el camino del vigilante (`plan_paradas_empezadas`
+ *  y `plan_intel_set`): 250 ms … 4 s, ~7,75 s en total, como `refresh()` en App.tsx. */
+export const ESPERAS_REINTENTO_CAMINO = [250, 500, 1000, 2000, 4000] as const;
+/** Agotados los reintentos, se sigue probando a este ritmo: el que vuelva a ir quita el aviso solo. */
+export const ESPERA_FALLO_SOSTENIDO_MS = 30_000;
+
+/** ★ LA REGLA DEL «Camino: fallo»: una lectura fallida no es un fallo; un fallo es que siga fallando.
+ *  Se llama tras cada intento con los fallos seguidos que llevaba; devuelve los nuevos, si hay que
+ *  AVISAR ya, y cuándo volver a probar (`null` = no hace falta).
+ *  · Bien → 0 fallos, sin aviso, sin reintento.
+ *  · Mal, sin agotar las esperas → reintento con la siguiente espera, y TODAVÍA sin aviso.
+ *  · Mal, agotadas → aviso, y se sigue probando cada `ESPERA_FALLO_SOSTENIDO_MS`.
+ *  🚨 Antes avisaba al PRIMER fallo, y la 0.59.0 enseñó «Camino: fallo» en ámbar a pilotos sin
+ *     ningún plan por una sola lectura fallida. Y `plan_intel_set` solo se repetía cuando cambiaban
+ *     los tramos: sin plan no cambian nunca, así que un envío fallido dejaba el ámbar hasta
+ *     reiniciar. Por eso aquí SIEMPRE hay un siguiente intento mientras falle. */
+export function pasoReintentoCamino(
+  fallosSeguidos: number,
+  bien: boolean,
+): { fallos: number; avisar: boolean; reintentarEnMs: number | null } {
+  if (bien) return { fallos: 0, avisar: false, reintentarEnMs: null };
+  const fallos = fallosSeguidos + 1;
+  const n = ESPERAS_REINTENTO_CAMINO.length;
+  if (fallos <= n) return { fallos, avisar: false, reintentarEnMs: ESPERAS_REINTENTO_CAMINO[fallos - 1] };
+  return { fallos, avisar: true, reintentarEnMs: ESPERA_FALLO_SOSTENIDO_MS };
+}
+
+/** Cómo espera el reintentador. Inyectable solo para `verificar_plan.mjs`, que lo acelera: con las
+ *  esperas de verdad, comprobar un fallo sostenido costaría ~8 s por caso. */
+export type RelojReintento = { programar: (f: () => void, ms: number) => unknown; cancelar: (h: unknown) => void };
+const RELOJ_REAL: RelojReintento = {
+  programar: (f, ms) => globalThis.setTimeout(f, ms),
+  cancelar: (h) => globalThis.clearTimeout(h as ReturnType<typeof setTimeout>),
+};
+
+export type Reintentador = { lanzar: () => void; parar: () => void };
+
+/** ★ Un `invoke` que alimenta el camino del vigilante, con la regla de `pasoReintentoCamino`:
+ *  reintenta solo, y solo pide el aviso cuando sigue fallando tras agotar las esperas.
+ *  · `lanzar()` prueba YA: cancela el reintento pendiente y deja sin efecto el intento anterior si
+ *    aún no ha vuelto (el último manda; uno viejo que vuelva tarde no pisa a uno nuevo).
+ *  · `alAcertar(v)` recibe el valor; `avisar(motivo | null)` pone o quita el aviso (el motivo es el
+ *    error de Rust), SIEMPRE con lo que dice la regla: el mapa no decide nada encima.
+ *  · Cada fallo va a la consola aunque no avise: un fallo suelto no es un aviso, pero tampoco se
+ *    calla (ver «lo que falla en silencio» en CLAUDE.md).
+ *  🚨 Antes, un solo fallo ponía «Camino: fallo» en ámbar (0.59.0, pilotos sin plan). */
+export function reintentadorCamino<T>(
+  nombre: string,
+  intento: () => Promise<T>,
+  alAcertar: (v: T) => void,
+  avisar: (motivo: string | null) => void,
+  reloj: RelojReintento = RELOJ_REAL,
+): Reintentador {
+  let fallos = 0;
+  let turno = 0;
+  let espera: unknown = undefined;
+  let vivo = true;
+  const lanzar = () => {
+    if (!vivo) return;
+    if (espera !== undefined) reloj.cancelar(espera);
+    espera = undefined;
+    const mio = ++turno;
+    intento().then(
+      (v) => {
+        if (!vivo || mio !== turno) return;
+        fallos = pasoReintentoCamino(fallos, true).fallos;
+        alAcertar(v);
+        avisar(null);
+      },
+      (e) => {
+        if (!vivo || mio !== turno) return;
+        const p = pasoReintentoCamino(fallos, false);
+        fallos = p.fallos;
+        console.error(`[plan] ${nombre} falló (${p.fallos} seguidos${p.avisar ? ", se avisa" : ", se reintenta"}):`, e);
+        // Mientras reintenta, `avisar(null)`: sin aviso, y lo último bueno se queda como estaba.
+        avisar(p.avisar ? String(e) : null);
+        if (p.reintentarEnMs != null) espera = reloj.programar(lanzar, p.reintentarEnMs);
+      },
+    );
+  };
+  return {
+    lanzar,
+    parar: () => {
+      vivo = false;
+      if (espera !== undefined) reloj.cancelar(espera);
+    },
+  };
+}
+
 /** ★ LO QUE SE MANDA A RUST. La regla: abrir el panel NUNCA quita vigilancia de algo empezado.
  *  · Siempre, los tramos empezados de TODOS los planes (`empezados`, de `tramosEmpezados`: la regla
  *    única de `tramoEmpezado`).

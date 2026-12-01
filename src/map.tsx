@@ -32,7 +32,7 @@ import { NotasAncla } from "./notas";
 import { PlanNav } from "./planNav";
 import { sinConfirmar, type TarjetaPos } from "./posiciones";
 import type { Origenes } from "./saludIntel";
-import { PLAN_CAMBIADO, dondeEsta, sistemaDe, tramosAVigilar, tramosEmpezados, type ParadaEmpezada, type PilotoPlan, type Tramo, type VigilaPanel } from "./plan";
+import { PLAN_CAMBIADO, dondeEsta, reintentadorCamino, sistemaDe, tramosAVigilar, tramosEmpezados, type ParadaEmpezada, type Reintentador, type PilotoPlan, type Tramo, type VigilaPanel } from "./plan";
 import type {
   IntelConfig,
   SysActivity,
@@ -2539,26 +2539,22 @@ export function MapView(props: {
   const [empezadasErr, setEmpezadasErr] = useState("");
   const [planIntelErr, setPlanIntelErr] = useState("");
   useEffect(() => {
-    let vivo = true;
-    const leer = () =>
-      invoke<ParadaEmpezada[]>("plan_paradas_empezadas")
-        .then((v) => {
-          if (!vivo) return;
-          setEmpezadas(v);
-          setEmpezadasErr("");
-        })
-        .catch((e) => {
-          console.error("[plan] no se pudieron leer las paradas empezadas:", e);
-          if (vivo) setEmpezadasErr(`${tr("No se pudieron leer las paradas empezadas")}: ${String(e)}`);
-        });
-    void leer();
+    // Con reintentos (ver `reintentadorCamino`): un fallo suelto se reintenta en 250 ms y no avisa.
+    // Mientras tanto se quedan las últimas empezadas buenas.
+    const r = reintentadorCamino(
+      "plan_paradas_empezadas",
+      () => invoke<ParadaEmpezada[]>("plan_paradas_empezadas"),
+      setEmpezadas,
+      (m) => setEmpezadasErr(m == null ? "" : `${tr("No se pudieron leer las paradas empezadas")}: ${m}`),
+    );
+    r.lanzar();
     // «Voy», «Hecha», «Paso» en Escalaciones lo avisan; el latido cubre la run cerrada por otra
     // puerta (y la caducidad, que `plan_paradas_empezadas` marca antes de leer).
-    window.addEventListener(PLAN_CAMBIADO, leer);
-    const t = window.setInterval(leer, 30_000);
+    window.addEventListener(PLAN_CAMBIADO, r.lanzar);
+    const t = window.setInterval(r.lanzar, 30_000);
     return () => {
-      vivo = false;
-      window.removeEventListener(PLAN_CAMBIADO, leer);
+      r.parar();
+      window.removeEventListener(PLAN_CAMBIADO, r.lanzar);
       window.clearInterval(t);
     };
   }, []);
@@ -2584,15 +2580,31 @@ export function MapView(props: {
   );
   const tramosVigilados = vigilados.tramos;
   const tramosVigiladosKey = JSON.stringify(tramosVigilados);
+  // ★ El envío, con reintentos que NO dependen de que cambie la clave: cada intento manda los tramos
+  //   de AHORA (`tramosVigiladosRef`), así que un reintento nunca manda unos viejos.
+  //   🚨 Antes solo se enviaba al cambiar `tramosVigiladosKey`. Sin plan la clave es siempre `[]`:
+  //   un envío fallido dejaba «Camino: fallo» hasta reiniciar Koru.
+  //   El reintentador se crea en un efecto ANTERIOR al del envío: en el montaje los efectos corren en
+  //   orden, así que ya existe cuando el de abajo lo usa.
+  const tramosVigiladosRef = useRef(tramosVigilados);
+  tramosVigiladosRef.current = tramosVigilados;
+  const envioCamino = useRef<Reintentador | null>(null);
   useEffect(() => {
-    invoke("plan_intel_set", { tramos: tramosVigilados })
-      .then(() => setPlanIntelErr(""))
-      .catch((e) => {
-        // Con el panel cerrado no hay dónde pintarlo: consola, y el panel lo dice al abrirse.
-        console.error("[plan] el intel no recibió los tramos del plan:", e);
-        setPlanIntelErr(`${tr("El intel no recibió los tramos del plan")}: ${String(e)}`);
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const r = reintentadorCamino(
+      "plan_intel_set",
+      () => invoke<void>("plan_intel_set", { tramos: tramosVigiladosRef.current }),
+      () => {},
+      // Con el panel cerrado, la pastilla; abierto, el panel también lo dice (`intelError`).
+      (m) => setPlanIntelErr(m == null ? "" : `${tr("El intel no recibió los tramos del plan")}: ${m}`),
+    );
+    envioCamino.current = r;
+    return () => {
+      r.parar();
+      envioCamino.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    envioCamino.current?.lanzar();
   }, [tramosVigiladosKey]);
   // ¿Tiene el vigilante el camino al día? Si no, lo dice la pastilla de Intel en vivo, que es donde
   // se mira con el panel cerrado. Las empezadas solo cuentan con el panel cerrado: abierto, el

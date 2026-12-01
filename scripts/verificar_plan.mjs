@@ -23,6 +23,7 @@ import { cacheSalto, resumenMarcas, ordenarMarcas, avisoComun } from "../src/pla
 import { dondeEsta, sistemaDe, skillsDeSalto, SCOPE_UBICACION, resumenTiempo, puertasCyno } from "../src/plan.ts";
 import { PREFIJO_FALTA_PERMISO } from "../src/errores.ts";
 import { duracionCyno, tipoCynoPorDefecto, proponerNave, avisoNave, candidatosPapeles } from "../src/plan.ts";
+import { pasoReintentoCamino, reintentadorCamino, ESPERAS_REINTENTO_CAMINO, ESPERA_FALLO_SOSTENIDO_MS } from "../src/plan.ts";
 import { readFileSync } from "node:fs";
 
 let fallos = 0;
@@ -751,5 +752,150 @@ console.log("Otros planes — abrir el panel nunca quita vigilancia de algo empe
 }
 const otrosPlanes = cuenta - fase1 - fase2 - salto - fase3 - fase3b - fase3bTras - panel - fallos3a - retoques - parteB - panelAbierto;
 
-console.log(`\n${cuenta - fallos}/${cuenta} bien (fase 1: ${fase1}, fase 2: ${fase2}, salto: ${salto}, fase 3a: ${fase3}, fase 3b: ${fase3b}, 3b después: ${fase3bTras}, panel: ${panel}, fallos 3a: ${fallos3a}, retoques: ${retoques}, parte B: ${parteB}, panel abierto: ${panelAbierto}, otros planes: ${otrosPlanes})`);
+console.log("Reintentos del camino — una lectura fallida no es un fallo; un fallo es que siga fallando (pasoReintentoCamino)");
+{
+  // Lo que hace el mapa con cada resultado: el aviso ES `avisar`, sin más lógica encima. Se recorre
+  // una secuencia de intentos (true = bien) y se apunta lo que dice la regla tras cada uno.
+  const J = (x) => JSON.stringify(x);
+  const recorrer = (sec) => {
+    let f = 0;
+    return sec.map((bien) => {
+      const p = pasoReintentoCamino(f, bien);
+      f = p.fallos;
+      return p;
+    });
+  };
+  const n = ESPERAS_REINTENTO_CAMINO.length;
+  const mal = (k) => Array(k).fill(false);
+  // 1. Un fallo y luego bien: nunca hay aviso, y el fallo pide reintento enseguida.
+  const r1 = recorrer([false, true]);
+  ok(r1.every((p) => !p.avisar), "un fallo y luego bien: no hay aviso en ningún momento");
+  ok(r1[0].reintentarEnMs === 250 && r1[1].reintentarEnMs === null, "el fallo reintenta a los 250 ms; el acierto no pide más");
+  // 2. Fallos hasta agotar: aviso justo al agotar, no antes.
+  const r2 = recorrer(mal(n + 1));
+  ok(r2.slice(0, n).every((p) => !p.avisar) && r2[n].avisar, `${n + 1} fallos seguidos (el intento y sus ${n} reintentos): aviso al último, no antes`);
+  ok(J(r2.slice(0, n).map((p) => p.reintentarEnMs)) === J([250, 500, 1000, 2000, 4000]), "las esperas crecen: 250, 500, 1000, 2000, 4000 ms");
+  ok(r2[n].reintentarEnMs === ESPERA_FALLO_SOSTENIDO_MS && ESPERA_FALLO_SOSTENIDO_MS > 0,
+    "agotado, se SIGUE probando: un envío fallido no se queda sin repetir aunque no cambie nada");
+  // 3. Fallo sostenido, aviso, y luego bien: el aviso se quita.
+  const r3 = recorrer([...mal(n + 3), true]);
+  ok(r3.slice(n, n + 3).every((p) => p.avisar), "mientras siga fallando, el aviso sigue");
+  ok(!r3[n + 3].avisar && r3[n + 3].fallos === 0, "fallo, aviso y luego bien: el aviso se quita y la cuenta vuelve a 0");
+  // 4. Recuperado, otro fallo suelto vuelve a tener todos sus reintentos sin aviso.
+  const r4 = recorrer([...mal(n + 1), true, false]);
+  ok(!r4[n + 2].avisar && r4[n + 2].reintentarEnMs === 250, "recuperado, un fallo suelto nuevo empieza de cero: sin aviso, 250 ms");
+  // 5. Fallos sueltos alternos con aciertos no se acumulan hasta un aviso.
+  ok(recorrer([false, true, false, true, false, true, false, true, false, true, false, true, false]).every((p) => !p.avisar),
+    "fallos sueltos alternos con aciertos: nunca suman un aviso");
+}
+{
+  // ★ LA VARA DE MEDIR DEL BRIEF, sobre el reintentador de verdad (el que usa el mapa) con un `invoke`
+  //   de mentira. Se mira lo que llega a `avisar`, que es lo que pinta la pastilla: un fallo en la
+  //   primera llamada no puede pasar por ámbar; uno sostenido sí, con el error de Rust en el texto.
+  // ⚠️ Reloj MANUAL, no `setTimeout` acelerado: la primera versión dividía las esperas entre 1000 y
+  //    esperaba 60 ms reales, y en Windows cada `setTimeout` tarda ~15 ms como mínimo, así que cinco
+  //    esperas no cabían y fallaba según la máquina. Aquí cada espera se dispara a mano y se apunta
+  //    cuánto pidió.
+  const vaciar = () => new Promise((r) => setImmediate(r));
+  const relojManual = () => {
+    const cola = new Map();
+    let id = 0;
+    const pedidas = [];
+    return {
+      pedidas,
+      programar: (f, ms) => { cola.set(++id, f); pedidas.push(ms); return id; },
+      cancelar: (h) => { cola.delete(h); },
+      pendientes: () => cola.size,
+      /** Dispara la espera pendiente (como si pasara su tiempo) y deja que el intento vuelva. */
+      async pasar() {
+        const [k, f] = [...cola.entries()][0];
+        cola.delete(k);
+        f();
+        await vaciar();
+      },
+    };
+  };
+  const errorOriginal = console.error;
+  let errores = 0;
+  console.error = () => { errores++; };
+  /** `guion(i)`: true = el intento i (desde 0) va bien. */
+  const montar = (guion, valor = "v") => {
+    const s = { intentos: 0, avisos: [], aciertos: [] };
+    const reloj = relojManual();
+    const r = reintentadorCamino(
+      "prueba",
+      () => { const i = s.intentos++; return guion(i) ? Promise.resolve(valor) : Promise.reject(`fallo de prueba ${i}`); },
+      (v) => s.aciertos.push(v),
+      (m) => s.avisos.push(m),
+      reloj,
+    );
+    return { s, r, reloj };
+  };
+  const N = ESPERAS_REINTENTO_CAMINO.length;
+  try {
+    // 1. Falla la primera llamada y luego va: nunca un aviso, el valor llega, y el fallo deja rastro.
+    errores = 0;
+    const a = montar((i) => i > 0, "empezadas");
+    a.r.lanzar();
+    await vaciar();
+    ok(a.s.avisos.length === 1 && a.s.avisos[0] === null && a.reloj.pedidas[0] === 250, "fallo en la primera llamada: SIN aviso, y reintento pedido a los 250 ms");
+    await a.reloj.pasar();
+    ok(a.s.avisos.every((m) => m === null) && a.s.intentos === 2, "y al reintentar va bien: dos intentos y NINGÚN aviso (la pastilla no pasa por ámbar)");
+    ok(a.s.aciertos.length === 1 && a.s.aciertos[0] === "empezadas" && a.reloj.pendientes() === 0, "el valor del reintento llega al mapa, y no queda nada pendiente");
+    ok(errores === 1, "el fallo suelto va a la consola aunque no avise");
+    // 2. Falla siempre: aviso al agotar, con el error de Rust en el texto, y sigue probando.
+    const b = montar(() => false);
+    b.r.lanzar();
+    await vaciar();
+    for (let i = 0; i < N + 2; i++) await b.reloj.pasar();
+    const primerAviso = b.s.avisos.findIndex((m) => m !== null);
+    ok(primerAviso === N, `fallo sostenido: el primer aviso llega en el intento ${N + 1}, no antes`);
+    ok(primerAviso >= 0 && String(b.s.avisos[primerAviso]).includes(`fallo de prueba ${primerAviso}`), "y el texto lleva el error que dio Rust");
+    ok(JSON.stringify(b.reloj.pedidas) === JSON.stringify([...ESPERAS_REINTENTO_CAMINO, ESPERA_FALLO_SOSTENIDO_MS, ESPERA_FALLO_SOSTENIDO_MS, ESPERA_FALLO_SOSTENIDO_MS]),
+      "las esperas que pide de verdad: 250 … 4000, y luego cada 30 s sin que nadie lo vuelva a lanzar");
+    ok(b.s.avisos.slice(N).every((m) => m !== null), "mientras siga fallando, el aviso no se va");
+    b.r.parar();
+    ok(b.reloj.pendientes() === 0, "parado (el mapa se desmonta), no queda ningún reintento pendiente");
+    // 3. Sostenido, aviso, y vuelve: el aviso se quita solo.
+    const c = montar((i) => i >= N + 2);
+    c.r.lanzar();
+    await vaciar();
+    for (let i = 0; i < N + 2; i++) await c.reloj.pasar();
+    ok(c.s.avisos.some((m) => m !== null) && c.s.avisos.at(-1) === null && c.s.aciertos.length === 1 && c.reloj.pendientes() === 0,
+      "fallo sostenido, aviso, y al volver a ir el aviso se quita solo");
+    // 4. Lanzar de nuevo (cambian los tramos, latido) cancela el reintento pendiente: no se apilan.
+    const e = montar((i) => i >= 2);
+    e.r.lanzar();
+    await vaciar();
+    e.r.lanzar();
+    await vaciar();
+    ok(e.reloj.pendientes() === 1 && e.s.intentos === 2, "lanzar con un reintento pendiente lo sustituye: uno pendiente, no dos");
+    await e.reloj.pasar();
+    ok(e.s.avisos.every((m) => m === null) && e.reloj.pendientes() === 0, "y el siguiente va bien sin aviso");
+    // 5. Un intento viejo que vuelve TARDE con error no pisa a uno nuevo que fue bien.
+    let soltarViejo;
+    const avisosD = [];
+    let n = 0;
+    const relojD = relojManual();
+    const d = reintentadorCamino(
+      "prueba",
+      () => (n++ === 0 ? new Promise((_, rej) => { soltarViejo = () => rej("viejo"); }) : Promise.resolve("nuevo")),
+      () => {},
+      (m) => avisosD.push(m),
+      relojD,
+    );
+    d.lanzar();
+    d.lanzar();
+    await vaciar();
+    soltarViejo();
+    await vaciar();
+    d.parar();
+    ok(n === 2 && avisosD.length === 1 && avisosD[0] === null && relojD.pedidas.length === 0, "un intento viejo que falla tarde se ignora: ni cuenta ni reintenta");
+  } finally {
+    console.error = errorOriginal;
+  }
+}
+const reintentos = cuenta - fase1 - fase2 - salto - fase3 - fase3b - fase3bTras - panel - fallos3a - retoques - parteB - panelAbierto - otrosPlanes;
+
+console.log(`\n${cuenta - fallos}/${cuenta} bien (fase 1: ${fase1}, fase 2: ${fase2}, salto: ${salto}, fase 3a: ${fase3}, fase 3b: ${fase3b}, 3b después: ${fase3bTras}, panel: ${panel}, fallos 3a: ${fallos3a}, retoques: ${retoques}, parte B: ${parteB}, panel abierto: ${panelAbierto}, otros planes: ${otrosPlanes}, reintentos: ${reintentos})`);
 process.exit(fallos ? 1 : 0);
