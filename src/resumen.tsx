@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { tr } from "./i18n";
 import { fmtIsk, MONTH_NAMES } from "./format";
-import { Donut, DONUT_COLORS } from "./charts";
+import { Donut, DONUT_COLORS, Kpi, tonoSigno } from "./charts";
 import type { FinancialSummary, CategorySum } from "./types";
 
 // Fecha (YYYY-MM-DD) de hace N días, para acotar las gráficas a una ventana reciente por defecto.
@@ -179,22 +179,26 @@ export function ResumenView({ subject }: { subject: number | "global" }) {
 
       {data && (
         <>
-          <div className="resumen-kpis">
-            <div className="rk-card rk-net">
-              <span className="rk-label">{tr("Balance del mes")}</span>
-              <span className={`rk-value ${data.net >= 0 ? "pos" : "neg"}`}>{fmtIsk(data.net)} ISK</span>
-              <DeltaBadge cur={data.net} prev={data.prev_net} />
-            </div>
-            <div className="rk-card rk-in">
-              <span className="rk-label">↑ {tr("Ingresos")}</span>
-              <span className="rk-value pos">{fmtIsk(data.income_total)}</span>
-              <DeltaBadge cur={data.income_total} prev={data.prev_income_total} />
-            </div>
-            <div className="rk-card rk-out">
-              <span className="rk-label">↓ {tr("Gastos")}</span>
-              <span className="rk-value neg">{fmtIsk(data.expense_total)}</span>
-              <DeltaBadge cur={data.expense_total} prev={data.prev_expense_total} invert />
-            </div>
+          {/* La franja de siempre (`Kpi`). Ingresos y Gastos en NEUTRO: son totales, no juzgan
+              (docs/ESTILO.md, regla 1). El juicio está en el Balance, con signo, y en el pie:
+              mejor o peor que el mes anterior (en Gastos, subir es peor: `invert`). */}
+          <div className="kpis">
+            <Kpi
+              label={tr("Balance del mes")}
+              value={fmtIsk(data.net)}
+              tone={tonoSigno(data.net)}
+              pie={<DeltaBadge cur={data.net} prev={data.prev_net} />}
+            />
+            <Kpi
+              label={tr("Ingresos")}
+              value={fmtIsk(data.income_total)}
+              pie={<DeltaBadge cur={data.income_total} prev={data.prev_income_total} />}
+            />
+            <Kpi
+              label={tr("Gastos")}
+              value={fmtIsk(data.expense_total)}
+              pie={<DeltaBadge cur={data.expense_total} prev={data.prev_expense_total} invert />}
+            />
           </div>
 
           <div className="resumen-grid">

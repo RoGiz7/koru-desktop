@@ -7132,18 +7132,20 @@ h4 {
   color: #e5534b;
 }
 
+/* La variación frente al mes anterior (Resumen), en el pie de la cifra. JUZGA (mejor o peor), así
+   que lleva color; de las variables del tema, como el resto de la franja. */
 .delta {
   font-size: 0.78rem;
   font-weight: 600;
 }
 .delta-pos {
-  color: #3fb950;
+  color: var(--ok);
 }
 .delta-neg {
-  color: #e5534b;
+  color: var(--danger-text);
 }
 .delta-flat {
-  color: var(--text-dim, #9aa4b2);
+  color: var(--fg-muted-2);
 }
 
 .resumen-grid {

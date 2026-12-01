@@ -138,10 +138,14 @@ export function Kpi({
   label,
   value,
   tone,
+  pie,
 }: {
   label: string;
   value: number | string;
   tone?: "pos" | "neg";
+  /** Una línea pequeña debajo de la cifra (`.ko-cifra-pie`): el ISK de unas kills, la variación
+   *  frente al mes anterior. Lo que no es la cifra pero la explica. */
+  pie?: React.ReactNode;
 }) {
   // ★ Pinta la MISMA pieza que la franja del plan (`.ko-cifra`, docs/ESTILO.md): una sola
   // definición en App.css, no dos copias que se separen con el tiempo. La etiqueta ARRIBA.
@@ -152,6 +156,7 @@ export function Kpi({
     <div className="ko-cifra">
       <span className="ko-etiqueta">{label}</span>
       <span className={`ko-cifra-valor${tone === "pos" ? " ok" : tone === "neg" ? " mal" : ""}`}>{value}</span>
+      {pie != null && <span className="ko-cifra-pie">{pie}</span>}
     </div>
   );
 }
