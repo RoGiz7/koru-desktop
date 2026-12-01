@@ -3672,12 +3672,6 @@ h4 {
   backdrop-filter: blur(2px);
 }
 
-.dock .kpi {
-  background: #222a36;
-  flex: 1;
-  min-width: 90px;
-}
-
 .eve-map:active {
   cursor: grabbing;
 }
@@ -4233,10 +4227,6 @@ h4 {
   gap: 1rem;
   flex-wrap: wrap;
   margin-bottom: 0.4rem;
-}
-
-.kpis-inline {
-  margin-bottom: 0;
 }
 
 .route-controls {
@@ -11804,19 +11794,6 @@ button.cz-calor-h:hover,
   gap: 0.4rem;
 }
 
-/* El KPI de avistamientos es un botón: tiene que seguir pareciendo un KPI, no un botón. Solo se
-   delata al pasar por encima — la afford justa para que se descubra sin ensuciar la fila. */
-.kpi-boton {
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  border-radius: 8px;
-  transition: box-shadow 0.12s ease;
-}
-.kpi-boton:hover {
-  box-shadow: 0 0 0 1px #ff6ad5;
-}
 /* El modal del historial. Hereda de `.md-modal` (fondo, borde, sombra); aquí solo el ancho, más
    contenido que el de medallas porque dentro hay una serie temporal y apretada no se lee. */
 .cz-modal {
