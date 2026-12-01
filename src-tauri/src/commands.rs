@@ -1194,6 +1194,8 @@ pub fn plan_cargar(state: State<'_, AppState>, plan_id: i64) -> AppResult<crate:
 /// cerrado. Marca antes las caducadas, como `plan_cargar`: una escalación caducada sale del camino.
 #[tauri::command]
 pub fn plan_paradas_empezadas(state: State<'_, AppState>) -> AppResult<Vec<crate::db::plan::ParadaEmpezada>> {
+    // Apagado salvo con `KORU_FALLAR_CAMINO` (ver `fallar_camino.rs`): para VER el arreglo.
+    crate::fallar_camino::comprobar(crate::fallar_camino::Comando::ParadasEmpezadas)?;
     state.db.escalaciones_caducar()?;
     state.db.plan_paradas_empezadas()
 }
@@ -9343,6 +9345,9 @@ pub fn plan_intel_set(
     state: State<'_, AppState>,
     tramos: Vec<crate::plan_intel::PlanTramoIntel>,
 ) -> AppResult<()> {
+    // Apagado salvo con `KORU_FALLAR_CAMINO`. Antes de guardar: provocado, el vigilante tampoco los
+    // recibe, como en un fallo de verdad.
+    crate::fallar_camino::comprobar(crate::fallar_camino::Comando::IntelSet)?;
     let mut p = state
         .intel
         .plan

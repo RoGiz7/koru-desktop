@@ -31,6 +31,14 @@ decide.
   primero lee si hay algo vencido y solo entonces hace el `UPDATE`. Antes pedía el bloqueo de
   escritura cada 30 s para nada. Si la hipótesis de E/S fuera cierta, esto quita la escritura del
   latido, pero **no demuestra ni arregla esa causa**. Tests en `tests_caducar_escalaciones`.
+- **Para VERLO en pantalla** (commit «Camino: KORU_FALLAR_CAMINO…»): `src-tauri/src/fallar_camino.rs`.
+  Apagada salvo con `KORU_FALLAR_CAMINO=primera` (los dos comandos fallan en SU primera llamada:
+  la pastilla NO debe pasar por ámbar) o `=siempre` (ámbar a los ~8 s, con «fallo provocado con
+  KORU_FALLAR_CAMINO» en el tooltip). Otro valor: apagada, y lo dice por stderr. ⚠️ El `.exe` de
+  release es de subsistema «windows»: su stderr solo se ve redirigido (`Start-Process
+  -RedirectStandardError`). ⚠️ Con un Koru abierto, la instancia única lo enfoca y el nuevo se cierra:
+  salir antes por la bandeja. Comprobado en la release el 01-12: los cuatro casos dicen por stderr lo
+  que deben. **La pastilla, sin ver todavía: lo mira RoGiz7.**
 - 📋 **Visto de paso, sin tocar:** `commands.rs:1010` y `:1114` llaman a `escalaciones_caducar()`
   con `let _ =`, tragándose el error (contra la regla de CLAUDE.md). Si falla ahí, nadie lo ve.
 

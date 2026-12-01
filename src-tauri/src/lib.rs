@@ -11,6 +11,7 @@ mod datadir;
 mod db;
 mod error;
 mod esi;
+mod fallar_camino;
 mod gamelog;
 mod graphics;
 mod medals;
@@ -87,6 +88,8 @@ pub fn run() {
     graphics::preparar();
     // Medición del arranque: APAGADA salvo con `KORU_MEDIR_ARRANQUE=1` (ver `medir_arranque.rs`).
     medir_arranque::inicio();
+    // Fallar el camino a propósito: APAGADO salvo con `KORU_FALLAR_CAMINO=primera|siempre`.
+    fallar_camino::inicio();
     // Todos los comandos pasan por aquí: medido solo con la bandera puesta (y si no, es el manejador
     // de siempre). Se envuelve el manejador entero para no tocar ni uno de los 300 comandos.
     let manejador: Box<dyn Fn(tauri::ipc::Invoke) -> bool + Send + Sync> = Box::new(tauri::generate_handler![
