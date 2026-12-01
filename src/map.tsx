@@ -5,7 +5,7 @@ import { EVENTO_MINIMAPA, aplicarMinimapa, minimapaEncendido } from "./minimapaC
 import { tr, getLang } from "./i18n";
 import { origenesIntel, origenesPastilla, pilotosQueCuentan, saludVigilante } from "./saludIntel";
 import { fmtAgo, fmtIsk, fmtSp, fmtMin, fmtCompact, secColor, ownerColor, heatColor, typeIcon } from "./format";
-import { OverlayIcon, maxOf } from "./charts";
+import { OverlayIcon, maxOf, Kpi } from "./charts";
 import { findRoute, proximityBFS, type RouteMode } from "./mapRoute";
 import { renderBackdrop, renderSov, renderFw, renderStandings, renderAgents, renderCorps, renderIncursions, renderThera, renderSignatures, renderSovUpgrades, MapScaleLegend, MapTrailLegend, scaleFor } from "./mapOverlays";
 import type { SignatureSummary, SignatureRow } from "./signatures";
@@ -6210,12 +6210,12 @@ export function MapView(props: {
               <>
                 <p className="mc-desc">{tr(legend)}</p>
                 {ctxKpis.length > 0 && (
-                  <div className="mc-kpis">
+                  // La franja de siempre, en su variante compacta: el panel mide 232 px y con la
+                  // celda normal (8rem de mínimo y la cifra a 1.5rem) cabía UNA por fila. Antes
+                  // pieza propia con la cifra en el acento, que es del marco, no de los datos.
+                  <div className="kpis compacta">
                     {ctxKpis.map((k, i) => (
-                      <div className="mc-kpi" key={i}>
-                        <span>{k.value}</span>
-                        <label>{tr(k.label)}</label>
-                      </div>
+                      <Kpi key={i} label={tr(k.label)} value={k.value} />
                     ))}
                   </div>
                 )}

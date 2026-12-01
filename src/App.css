@@ -5357,32 +5357,6 @@ h4 {
   color: var(--fg-muted-2);
 }
 
-.mc-kpis {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.45rem;
-}
-
-.mc-kpi {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-accent);
-  border-radius: var(--radius-sm);
-  padding: 0.35rem 0.45rem;
-}
-
-.mc-kpi span {
-  display: block;
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--accent-text);
-}
-
-.mc-kpi label {
-  display: block;
-  font-size: 0.68rem;
-  color: var(--fg-muted);
-}
-
 @media (max-width: 760px) {
   .map-context {
     display: none;
@@ -12352,6 +12326,12 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .ko-cifra-valor.mal { color: var(--danger-text); }
 /* `.kpis` conserva su margen de siempre: las pantallas se maquetaron con él. */
 .kpis { margin: 0 0 1rem; }
+/* La variante COMPACTA, para un panel estrecho (el de contexto del mapa, 232 px). Misma pieza y
+   mismos colores; solo cambia el tamaño: sin ancho mínimo de celda (con 8rem cabía una por fila) y
+   la cifra más pequeña. Con una sola cifra no se estira: la franja sigue en `fit-content`. */
+.kpis.compacta { margin: 0.4rem 0 0; }
+.kpis.compacta .ko-cifra { min-width: 0; padding: 0.3rem 0.5rem; }
+.kpis.compacta .ko-cifra-valor { font-size: 1.05rem; }
 .ko-cifra-de { font-size: 0.95rem; color: var(--fg-muted-2); font-weight: 600; }
 .ko-cifra-pie { font-size: 0.75rem; color: var(--fg-muted-2); }
 /* Franja de una línea (el intel). Neutra; ámbar SOLO con `.ojo`. */
