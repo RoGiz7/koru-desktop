@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { tr } from "./i18n";
 import { fmtIsk, fmtSp, MONTH_NAMES } from "./format";
 import type { PvpActivity } from "./types";
-import { maxOf } from "./charts";
+import { maxOf, Kpi, tonoEficacia } from "./charts";
 
 function KLColumns({
   items,
@@ -147,21 +147,17 @@ export function ActividadView({ subject }: { subject: number | "global" }) {
 
       {data && (
         <>
-          <div className="resumen-kpis act-kpis">
-            <div className="rk-card rk-in">
-              <span className="rk-label">{tr("Kills")}</span>
-              <span className="rk-value pos">{fmtSp(data.kills)}</span>
-              <span className="muted small">{fmtIsk(data.isk_destroyed)} ISK</span>
-            </div>
-            <div className="rk-card rk-out">
-              <span className="rk-label">{tr("Losses")}</span>
-              <span className="rk-value neg">{fmtSp(data.losses)}</span>
-              <span className="muted small">{fmtIsk(data.isk_lost)} ISK</span>
-            </div>
-            <div className="rk-card rk-net">
-              <span className="rk-label">{tr("Eficacia ISK")}</span>
-              <span className="rk-value">{data.efficiency.toFixed(1)}%</span>
-            </div>
+          {/* Kills y Losses, en color como par enfrentado (la convención de cualquier killboard),
+              con su ISK en el pie. La eficacia, con el MISMO tono que en PvP (`tonoEficacia`):
+              aquí iba sin color mientras en PvP la misma cifra lo llevaba. */}
+          <div className="kpis">
+            <Kpi label={tr("Kills")} value={fmtSp(data.kills)} tone="pos" pie={`${fmtIsk(data.isk_destroyed)} ISK`} />
+            <Kpi label={tr("Losses")} value={fmtSp(data.losses)} tone="neg" pie={`${fmtIsk(data.isk_lost)} ISK`} />
+            <Kpi
+              label={tr("Eficacia ISK")}
+              value={`${data.efficiency.toFixed(1)}%`}
+              tone={tonoEficacia(data.efficiency, data.isk_destroyed, data.isk_lost)}
+            />
           </div>
 
           <div className="top-list">

@@ -7090,48 +7090,6 @@ h4 {
   font-size: 0.82rem;
 }
 
-.resumen-kpis {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0.8rem;
-  margin-bottom: 1rem;
-}
-.rk-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.9rem 1rem;
-  background: rgba(18, 24, 35, 0.6);
-  border: 1px solid var(--border, #2a3242);
-  border-radius: var(--radius-md, 10px);
-  border-top: 3px solid var(--border, #2a3242);
-}
-.rk-net {
-  border-top-color: #4f9cff;
-}
-.rk-in {
-  border-top-color: #3fb950;
-}
-.rk-out {
-  border-top-color: #e5534b;
-}
-.rk-label {
-  font-size: 0.78rem;
-  color: var(--text-dim, #9aa4b2);
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-.rk-value {
-  font-size: 1.55rem;
-  font-weight: 700;
-}
-.rk-value.pos {
-  color: #3fb950;
-}
-.rk-value.neg {
-  color: #e5534b;
-}
-
 /* La variación frente al mes anterior (Resumen), en el pie de la cifra. JUZGA (mejor o peor), así
    que lleva color; de las variables del tema, como el resto de la franja. */
 .delta {
@@ -7200,16 +7158,12 @@ h4 {
 }
 
 @media (max-width: 900px) {
-  .resumen-kpis,
   .resumen-grid {
     grid-template-columns: 1fr;
   }
 }
 
 /* ---- Actividad PvP (columnas kills/losses + horas calientes) ---- */
-.act-kpis {
-  grid-template-columns: repeat(3, 1fr);
-}
 .klcols {
   display: flex;
   align-items: flex-end;
@@ -7281,11 +7235,6 @@ h4 {
   background: #e5534b;
 }
 
-@media (max-width: 900px) {
-  .act-kpis {
-    grid-template-columns: 1fr;
-  }
-}
 
 /* ---- Interactividad de donuts y barras ---- */
 .donut-chart {
