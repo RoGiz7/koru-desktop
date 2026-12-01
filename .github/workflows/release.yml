@@ -112,3 +112,26 @@ jobs:
           # pero NO se actualizan solos, porque el updater de Tauri sustituye el binario y un
           # paquete lo gestiona el gestor de paquetes de la distro, no nosotros. Se generan los
           # tres igualmente: quien prefiera .deb sabe que actualiza a mano.
+
+      # ★ LA GUARDA DEL APPIMAGE (scripts/guarda_appimage.sh): falla si el AppImage lleva
+      # libwayland-client, que lo rompía en Wayland con la CLI 2.11.3. Es el mismo paso que en
+      # `prueba-empaquetado.yml`, tal cual. Tiene que haber EXACTAMENTE un AppImage: con cero, la
+      # guarda no miraría nada; con dos, no sabríamos cuál se publica.
+      #
+      # 🚨 EL DÍA QUE SALTE: con `releaseDraft: true`, cuando corre la guarda el BORRADOR YA ESTÁ
+      # SUBIDO, con el AppImage malo dentro. El rojo de este paso NO lo quita: lo único que impide
+      # que llegue a la gente es no publicarlo. Así que, si sale en rojo:
+      #   1. El borrador NO se publica (tampoco «solo para Windows»).
+      #   2. Se arregla la causa.
+      #   3. Se borran el borrador y el tag.
+      #   4. Se vuelve a cortar la versión.
+      - name: Guarda del AppImage (solo Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        shell: bash
+        run: |
+          mapfile -t encontrados < <(find src-tauri/target/release/bundle/appimage -maxdepth 1 -name '*.AppImage' 2>/dev/null)
+          if [ "${#encontrados[@]}" -ne 1 ]; then
+            echo "❌ se esperaba exactamente un .AppImage y hay ${#encontrados[@]}: ${encontrados[*]:-ninguno}"
+            exit 1
+          fi
+          bash scripts/guarda_appimage.sh "${encontrados[0]}"

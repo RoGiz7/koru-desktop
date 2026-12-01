@@ -1,28 +1,42 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6 en local, sin push)
+# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6 y guarda en `release.yml`, en local, sin push)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (01-12) · el AppImage en Wayland: la CLI subida, falta la segunda prueba
+## ▶ RETOMAR AQUÍ (01-12) · el AppImage en Wayland: la guarda ya va en la release
 
-✅ **Hecha la primera prueba de empaquetado** (RoGiz7, con la CLI 2.11.3): Windows en verde y Linux
-en ROJO en la guarda, con `libwayland-client` dentro del AppImage. Lo esperado: la guarda salta.
+✅ **Primera prueba de empaquetado** (CLI 2.11.3): Windows verde, Linux ROJO en la guarda, con
+`libwayland-client` dentro del AppImage. La guarda salta cuando debe.
 
-✅ **Subida la CLI** (commit «CLI de Tauri a 2.12.6…», en local, SIN PUSH): SOLO `@tauri-apps/cli`
-2.11.3 → **2.12.6, fijada EXACTA** en `package.json` (sin `^`, para que una regeneración del lock no
-meta la 2.13). `package-lock.json` lo movió npm: la CLI y sus 12 binarios de plataforma, nada más.
-Sin tocar el crate `tauri`, `@tauri-apps/api`, los plugins, `Cargo.toml`, `Cargo.lock`,
-`tauri.conf.json` ni `release.yml`. `npx tauri build --no-bundle` compila en Windows y la CLI no
-avisa de «mismatched Tauri packages» ni de nada de la configuración.
+✅ **CLI subida** (`ef9fcaf`): SOLO `@tauri-apps/cli` 2.11.3 → **2.12.6, fijada EXACTA** en
+`package.json` (sin `^`, para que una regeneración del lock no meta la 2.13). El lock: la CLI y sus
+12 binarios de plataforma, nada más. Sin tocar el crate `tauri`, `@tauri-apps/api`, los plugins,
+`Cargo.toml`, `Cargo.lock` ni `tauri.conf.json`.
 
-⏳ **Pendiente, en este orden:**
-1. **La segunda prueba de empaquetado, con la CLI 2.12.6**, tras el push. Se espera Linux en VERDE
-   en la guarda. Si sale rojo, la subida no ha bastado: parar y mirar qué `libwayland-*` quedan.
-2. ⚠️ En esa misma prueba, **mirar si salen `.deb.sig`/`.rpm.sig`** (ver el punto del AppImage
-   más abajo): qué escribe `tauri-action` en `latest.json` para Linux.
-3. **La guarda sigue FUERA de `release.yml`**: hoy solo corre en `prueba-empaquetado.yml`, a mano.
-   Meterla en la release es otro paso, con su decisión.
+✅ **Segunda prueba de empaquetado** (#2, sobre `ef9fcaf`): **verde en Windows y en Linux**. Con la
+CLI 2.12.6 el AppImage ya no lleva `libwayland-client` y la guarda pasa.
+
+✅ **La guarda, dentro de `release.yml`** (commit «Release: la guarda del AppImage…», en local, SIN
+PUSH): un paso después de `tauri-action`, solo en Linux, copia exacta del de
+`prueba-empaquetado.yml`. 🚨 Con `releaseDraft: true` el borrador YA está subido cuando corre la
+guarda: si sale roja, el borrador NO se publica; se arregla, se borran borrador y tag, y se vuelve a
+cortar. `prueba-empaquetado.yml` se queda, para la próxima vez que se toque Tauri.
+
+⏳ **PARA LA PRÓXIMA RELEASE (la primera con la CLI 2.12.6):**
+1. **El arreglo del AppImage va dentro** (CLI 2.12.6 + guarda). RoGiz7 NO puede verlo en pantalla
+   (no tiene Linux con Wayland): lo confirma el usuario de Linux DESPUÉS de publicar. El changelog
+   tiene que decirlo **sin afirmar lo que nadie ha visto**: lo comprobado es que el AppImage ya no
+   lleva `libwayland-client`, no que arranque en Wayland.
+2. **La nota de Wayland de los README** (`README.md` y `README.es.md`, «AppImage en Wayland») sigue
+   siendo CIERTA para la 0.59.1 y anteriores. Se corrige AL PUBLICAR la versión que lleva el arreglo,
+   no antes: quien baje hoy la 0.59.1 la necesita.
+3. **La CLI nueva también empaqueta el `.msi` y el `.exe` de Windows.** Antes de publicar el próximo
+   borrador, RoGiz7 se baja el **`.msi` DEL BORRADOR** y lo instala encima del suyo. Es la única
+   prueba real del instalador nuevo antes de que llegue a todos.
+4. ⚠️ Sigue abierto: **¿salen `.deb.sig`/`.rpm.sig`?** y, si salen, qué escribe `tauri-action` en
+   `latest.json` para Linux (ver el punto del AppImage más abajo). Mirarlo en los artefactos de la
+   prueba #2 o, a más tardar, en el borrador, antes de publicar.
 
 ## 01-12 · «Camino: fallo» en ámbar sin ningún plan (reporte en la 0.59.0)
 
@@ -95,8 +109,8 @@ empaquetado y A no se ven, y no van.
 - **A, solo investigado** (`release.yml` sin tocar): propuesta en
   `documentacion/propuesta-appimage-wayland.md`.
 
-🔺 **EL APPIMAGE EN WAYLAND: Vía 1 decidida y HECHA el 01-12** (ver «RETOMAR AQUÍ» arriba; falta la
-segunda prueba). `@tauri-apps/cli` sola a 2.12.6 (bundler 2.10.6): Tauri
+🔺 **EL APPIMAGE EN WAYLAND: Vía 1 decidida y HECHA el 01-12** (ver «RETOMAR AQUÍ» arriba: segunda
+prueba verde y guarda en `release.yml`). `@tauri-apps/cli` sola a 2.12.6 (bundler 2.10.6): Tauri
 compara `tauri`↔`@tauri-apps/api` y cada plugin con el suyo, no la CLI con el crate, y hoy todos
 los pares van en la misma minor. ⚠️ **Antes de la release, mirar en la prueba con la CLI nueva
 si salen `.deb.sig`/`.rpm.sig`**: desde bundler 2.10.0 el `.deb` y el `.rpm` cuentan como
