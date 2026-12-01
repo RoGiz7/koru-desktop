@@ -453,7 +453,10 @@ export function MineriaView({
   return (
     <>
       <div className="km-header">
-        <div className="kpis" style={{ flex: 1 }}>
+        {/* ⚠️ Sin `flex: 1`: con él la franja tenía sitio que repartir y las celdas (que crecen para
+            llenar la última fila al partirse) se estiraban aunque cupieran en una. El botón de al
+            lado ya se va a la derecha con el `space-between` de `.km-header`. */}
+        <div className="kpis">
           <Kpi label={modeLabel} value={valFmt(rangeValue)} tone={mode === "units" || mode === "m3" ? undefined : "pos"} />
           <Kpi label={tr("Unidades minadas")} value={fmtSp(rangeUnits)} />
           <Kpi label={tr("Tipos de mineral")} value={fmtSp(oreRows.length)} />
@@ -682,11 +685,15 @@ export function FactionalSection({ data, busy }: { data: FactionalData | null; b
   return (
     <>
       <div className="kpis">
-        <div className="kpi" style={fac ? { borderTopColor: fac.color } : undefined}>
-          <div className="kpi-value" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        {/* La misma pieza que pinta `Kpi`, a mano solo porque lleva el escudo. ⚠️ Sin el color de
+            la facción en el borde: identificar es cosa del escudo y del nombre, en neutro; el
+            color dentro de los datos solo es juicio (docs/ESTILO.md, regla 1). */}
+        <div className="ko-cifra">
+          <span className="ko-etiqueta">{tr("Facción")}</span>
+          <div className="ko-cifra-valor">
             {data.faction_id && (
               // Escudo real del imperio (image server, ruta de corp con el faction ID). Si no
-              // respondiera, onError lo oculta y queda el nombre + color de ahora.
+              // respondiera, onError lo oculta y queda el nombre.
               <img
                 src={`https://images.evetech.net/corporations/${data.faction_id}/logo?size=32`}
                 alt=""
@@ -697,7 +704,6 @@ export function FactionalSection({ data, busy }: { data: FactionalData | null; b
             )}
             <span>{fac?.name ?? (data.faction_id ? `#${data.faction_id}` : "—")}</span>
           </div>
-          <div className="kpi-label">{tr("Facción")}</div>
         </div>
         {data.current_rank != null && <Kpi label={tr("Rango actual")} value={data.current_rank} />}
         {data.highest_rank != null && <Kpi label={tr("Rango máximo")} value={data.highest_rank} />}

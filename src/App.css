@@ -385,14 +385,12 @@ html[data-theme="ambient-wh"] {
 h1,
 h2,
 h3,
-.tb-brand h1,
-.kpi-value {
+.tb-brand h1 {
   font-family: var(--font-display);
   letter-spacing: 0.01em;
 }
 
-/* Cifras tabulares: los números no "bailan" al refrescar KPIs ni al ordenar tablas. */
-.kpi-value,
+/* Cifras tabulares: los números no "bailan" al ordenar tablas (las de la franja, en `.ko-cifra-valor`). */
 table {
   font-variant-numeric: tabular-nums;
 }
@@ -411,15 +409,6 @@ table {
 
 .stage .panel {
   animation: view-in 0.14s ease-out both;
-}
-
-.kpi {
-  transition: border-color 0.15s ease, transform 0.15s ease;
-}
-
-.kpi:hover {
-  transform: translateY(-1px);
-  border-color: var(--accent-border);
 }
 
 button,
@@ -1363,10 +1352,7 @@ select,
   margin: 0 0 0.6rem;
   font-size: 1rem;
 }
-.recon-block .kpi-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.8rem;
+.recon-block .kpis {
   margin-bottom: 0.7rem;
 }
 .recon-bars {
@@ -3468,41 +3454,6 @@ tr.job-ready td:first-child {
   }
 }
 
-.kpis {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
-}
-
-.kpi {
-  background: rgba(18, 24, 35, 0.6);
-  border: 1px solid var(--border, #2a3242);
-  border-top: 3px solid var(--border, #2a3242);
-  border-radius: var(--radius-md, 10px);
-  padding: 0.7rem 1rem;
-  min-width: 110px;
-}
-.kpi:has(.kpi-pos) {
-  border-top-color: #3fb950;
-}
-.kpi:has(.kpi-neg) {
-  border-top-color: #e5534b;
-}
-
-.kpi-value {
-  font-size: 1.45rem;
-  font-weight: 700;
-}
-
-.kpi-value.kpi-pos {
-  color: #3fb950;
-}
-
-.kpi-value.kpi-neg {
-  color: #e5534b;
-}
-
 .dotlan-link {
   background: transparent;
   border: none;
@@ -3530,13 +3481,6 @@ tr.job-ready td:first-child {
 .th-arrow {
   opacity: 0.5;
   font-size: 0.72em;
-}
-
-.kpi-label {
-  font-size: 0.72rem;
-  color: #9a9a9a;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .tops {
@@ -12404,8 +12348,11 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 }
 /* Franja de cifras del conjunto: celdas separadas por 1 px (el hueco deja ver el borde).
    ⚠️ Flex y `fit-content`, no una rejilla `1fr`: con dos cifras (por puertas), cada celda se
-   estiraba a media pantalla y la cifra quedaba perdida en una caja enorme. Cada celda mide lo suyo. */
-.ko-cifras {
+   estiraba a media pantalla y la cifra quedaba perdida en una caja enorme. Cada celda mide lo suyo.
+   ★ `.kpis` es la MISMA franja: el contenedor de `<Kpi>` (charts.tsx) en toda la app. Comparte
+   selector a propósito; dos copias (la tarjeta redonda de antes y esta) acabarían separándose. */
+.ko-cifras,
+.kpis {
   display: flex;
   flex-wrap: wrap;
   width: fit-content;
@@ -12427,6 +12374,13 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   padding: 0.45rem 0.9rem 0.45rem 0.7rem;
   background: linear-gradient(var(--bg-tint), var(--bg-tint)), var(--bg-panel-accent);
   min-width: 8rem;
+  /* ⚠️ Crecen para LLENAR LA FILA. El hueco de 1 px deja ver el fondo de la franja, y cuando la
+     franja se parte (8 cifras con la ventana estrecha) la última fila a medias dejaba un
+     rectángulo de ese color a la vista. Con 2 o 3 cifras no estira nada: la franja mide
+     `fit-content`, justo la suma de sus celdas, y no hay sitio que repartir. Solo al partirse
+     pasa a medir el 100 %, y entonces cada fila se rellena. Por eso un contenedor con `flex: 1`
+     (que sí le da sitio sobrante) estira las celdas: no se le pone. */
+  flex-grow: 1;
 }
 .ko-cifra-valor {
   display: flex;
@@ -12439,6 +12393,12 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
   color: var(--fg);
   font-variant-numeric: tabular-nums;
 }
+/* El color de la cifra, SOLO cuando el dato juzga (`tone` de `Kpi`). Acotado a la cifra: las clases
+   `kpi-pos` / `kpi-neg` que quedan sueltas en tablas no tienen regla, y no deben ganar una de rebote. */
+.ko-cifra-valor.ok { color: var(--ok); }
+.ko-cifra-valor.mal { color: var(--danger-text); }
+/* `.kpis` conserva su margen de siempre: las pantallas se maquetaron con él. */
+.kpis { margin: 0 0 1rem; }
 .ko-cifra-de { font-size: 0.95rem; color: var(--fg-muted-2); font-weight: 600; }
 .ko-cifra-pie { font-size: 0.75rem; color: var(--fg-muted-2); }
 /* Franja de una línea (el intel). Neutra; ámbar SOLO con `.ojo`. */

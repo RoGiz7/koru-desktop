@@ -115,7 +115,7 @@ export function ReconView({ subject }: { subject?: number | "global" }) {
       {/* Minería */}
       <div className="recon-block">
         <h5>⛏️ {tr("Minería")}</h5>
-        <div className="kpi-row">
+        <div className="kpis">
           <Kpi label={tr("Extraído (base+crít)")} value={fmtSp(r.mining_units)} />
           <Kpi label={tr("Ciclos")} value={fmtInt(r.mining_cycles)} />
           {r.mining_crit > 0 && <Kpi label={tr("Crítico")} value={fmtSp(r.mining_crit)} tone="pos" />}
@@ -162,7 +162,7 @@ export function ReconView({ subject }: { subject?: number | "global" }) {
       {/* Rateo (bounty) */}
       <div className="recon-block">
         <h5>💰 {tr("Rateo (bounties)")}</h5>
-        <div className="kpi-row">
+        <div className="kpis">
           <Kpi label={tr("ISK en recompensas")} value={fmtSp(r.bounty_isk)} />
           <Kpi label={tr("Pagos")} value={fmtInt(r.bounty_pays)} />
         </div>
@@ -178,7 +178,7 @@ export function ReconView({ subject }: { subject?: number | "global" }) {
       {/* Viaje */}
       <div className="recon-block">
         <h5>🚀 {tr("Viaje")}</h5>
-        <div className="kpi-row">
+        <div className="kpis">
           <Kpi label={tr("Saltos")} value={fmtInt(r.total_jumps)} />
           <Kpi label={tr("Sistemas distintos")} value={fmtInt(r.distinct_systems)} />
         </div>
@@ -246,7 +246,7 @@ export function ReconView({ subject }: { subject?: number | "global" }) {
       {hasCombat && (
         <div className="recon-block">
           <h5>💥 {tr("Combate")}</h5>
-          <div className="kpi-row">
+          <div className="kpis">
             <Kpi label={tr("Daño hecho")} value={fmtSp(r.combat_dmg_done)} tone="pos" />
             <Kpi label={tr("Daño recibido")} value={fmtSp(r.combat_dmg_taken)} tone="neg" />
             {r.combat_shots_done > 0 && (

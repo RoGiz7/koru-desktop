@@ -127,12 +127,15 @@ export function Kpi({
   value: number | string;
   tone?: "pos" | "neg";
 }) {
+  // ★ Pinta la MISMA pieza que la franja del plan (`.ko-cifra`, docs/ESTILO.md): una sola
+  // definición en App.css, no dos copias que se separen con el tiempo. La etiqueta ARRIBA.
+  // ⚠️ El tono va en `.ko-cifra-valor.ok` / `.mal`, NO en `kpi-pos` / `kpi-neg`: esas dos clases
+  // siguen sueltas en tablas (escalaciones, fichaRun) SIN color a día de hoy, y una regla suya
+  // global las encendería todas de rebote. Se deciden una a una en la tanda de tablas.
   return (
-    <div className="kpi">
-      <div className={`kpi-value ${tone === "pos" ? "kpi-pos" : tone === "neg" ? "kpi-neg" : ""}`}>
-        {value}
-      </div>
-      <div className="kpi-label">{label}</div>
+    <div className="ko-cifra">
+      <span className="ko-etiqueta">{label}</span>
+      <span className={`ko-cifra-valor${tone === "pos" ? " ok" : tone === "neg" ? " mal" : ""}`}>{value}</span>
     </div>
   );
 }
