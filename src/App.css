@@ -947,7 +947,7 @@ select,
   background: none;
   cursor: pointer;
 }
-/* Lo que se VE: la pastilla de 7px centrada en la fila. */
+/* Lo que se VE: la barra de 7px centrada en la fila. */
 .bhb::after {
   content: "";
   position: absolute;
@@ -1665,7 +1665,7 @@ select,
   object-fit: contain;
   flex-shrink: 0;
 }
-/* La cuenta, en pastilla: se lee de un vistazo sin confundirse con el texto. */
+/* La cuenta, con fondo propio: se lee de un vistazo sin confundirse con el texto. */
 .nota-cuenta {
   background: var(--acc, #4aa3df);
   color: #fff;
@@ -4002,7 +4002,7 @@ h4 {
 .route-intel-row:hover {
   color: var(--accent-text);
 }
-/* El número de salto, en pastilla y con ancho fijo: así los sistemas quedan en columna aunque los
+/* El número de salto, en su caja y con ancho fijo: así los sistemas quedan en columna aunque los
    saltos vayan de «+2» a «+14». */
 .ri-salto {
   flex-shrink: 0;
@@ -8282,8 +8282,7 @@ button.cz-calor-h:hover,
 }
 /* EL MISMO LENGUAJE QUE EL FEED EN VIVO (idea de RoGiz7, 2026-08-12). Este texto ES la línea del
    feed —la misma frase, del mismo reporte—, así que se pinta igual: franja roja a la izquierda y
-   fondo rojo apagado, con la esquina izquierda a escuadra para que la franja se lea como un borde
-   y no como un adorno. Los valores son literalmente los de `.intel-row.near`; si allí se retocan,
+   fondo rojo apagado, para que la franja se lea como un borde y no como un adorno. Los valores son literalmente los de `.intel-row.near`; si allí se retocan,
    aquí también. Antes era una caja gris neutra y el vínculo con el feed se perdía al abrir. */
 .intel-detail-msg {
   font-size: 0.85rem;
@@ -8329,7 +8328,8 @@ button.cz-calor-h:hover,
      0.3/0.4 los botones tocaban el borde y en las esquinas REDONDEADAS se veían cortados: el radio
      recorta la esquina y allí el botón ya estaba pegado al filo. Lo cazó él en una captura. */
   padding: 0.5rem 0.6rem;
-  /* El contenido no puede pisar el radio del borde. */
+  /* ⚠️ Estaba para que el contenido no pisara el radio del borde, y el radio ya no está (tanda 3,
+     esquinas rectas). Se deja: quitarlo cambiaría lo que se recorta, y eso no es de esa tanda. */
   overflow: hidden;
 }
 .intel-pilot.active {
