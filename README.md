@@ -92,8 +92,12 @@ most distros ship.
 
 #### AppImage on Wayland: «Could not create default EGL display: EGL_BAD_PARAMETER»
 
-If the AppImage doesn't start on Wayland and prints that error, the AppImage is carrying a
-`libwayland-client` older than your system's. Two ways out:
+**Since 0.60.0, the AppImage no longer carries its own `libwayland-client`**, the known cause of
+this error. It hasn't been tested on Wayland yet: if you still get it with 0.60.0 or later, tell us in
+the [Issues](https://github.com/RoGiz7/koru-desktop/issues).
+
+**In 0.59.1 and earlier**, if the AppImage doesn't start on Wayland and prints that error, it is
+carrying a `libwayland-client` older than your system's. Two ways out:
 
 - **Use your distro's `.deb` or `.rpm`** instead of the AppImage (keeping in mind they don't update
   themselves, see above).
