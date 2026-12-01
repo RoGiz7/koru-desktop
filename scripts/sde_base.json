@@ -1,18 +1,18 @@
 {
-  "release": "20261127T110709Z",
-  "buildNumber": 3754864,
-  "releaseDate": "2026-11-27T11:07:09Z",
-  "fijada": "2026-11-30",
+  "release": "20261201T110701Z",
+  "buildNumber": 3766037,
+  "releaseDate": "2026-12-01T11:07:01Z",
+  "fijada": "2026-12-01",
   "nota": "Versiones por tabla del SDE del que salieron los ficheros de public/. Se actualiza SOLO tras integrar y pasar las pruebas de cada extractor.",
   "tablas": {
     "accountingEntryTypes": "8f9c11785ab31cc28f3e0ff4a0aa682d42b127bff02587004180565dd19b9af1",
     "agentsInSpace": "b3312c8a4cf942ebe6e0fd48cca441a60ca996c11e883482dbc77489a0d96adf",
-    "blueprints": "cb15f95c63521cd3226716044514417a72dadf9fbca266f6eee328840a4ca3af",
+    "blueprints": "97019c96a496c33841f9fc125bf63a0fa73c9a46eafdcc9e4c9412d44d061917",
     "categories": "d18645f30d42450d55a25d8e8cd1c9f57e16fd491c97b00f2233d5daec10fa43",
     "characterTitles": "6f738c642a4264f674dec56b9cd1b8f7300a41a9319408f41120a342f8a11867",
     "dogmaAttributes": "e69a316b2d6b5a80bea8512f373d2494bc1ce41c940d4dea9138b39499d3006d",
     "dogmaEffects": "0c2a209d624fe5ec5a0932fa65994c7e453823b074ea3f00133881091e723fd0",
-    "dungeons": "700dcfcafe3eb156d2e534491f2bc415f4adeb2c142170a9acd41a1ea1de9482",
+    "dungeons": "3e10f79c98090ecc512a53ae034019499cd8015cca9db30e0baf00494d385b77",
     "factions": "14281ceb9c63639067c0eb1248b04b053066c7d1acddf370518ac2bcee38ae09",
     "groups": "82e6a9786ac87d5390cb585850ae343530d53455ae82f602a35f6f633a6dbe35",
     "industryActivities": "9729d32dd53026141878ca6447cc66836988fece45de05a7b370a5eb2e218ca2",
@@ -21,10 +21,10 @@
     "industryModifierSources": "057cc5c70f32934ecf800f07928e91af57e0b30b8343f72788f6b0d66f7e1b61",
     "industryTargetFilters": "812a9f624d9f5f6ee4f56f65c33f298755e4bf0ea6d9456df3c8550d6bbf542f",
     "mapConstellations": "1effe63585d64afe2455d62a57acebd3896ce9af1b17e29c39e6f70d83a30874",
-    "mapRegions": "892896cfe6ee9180da3d04f613154b1c15b6fbed275528aa2ec8f19d40e9a5d9",
+    "mapRegions": "c077bcc566ecf38529a4ea2c3b4d6945f7ffc31ca4a0323a4b7c25e8f9d1205a",
     "mapSolarSystems": "c9606848f70d51100dbeedd5a9006c7bee71962f389754ad9d3d929015fc4e78",
     "mapStargates": "e9d569037b072265e55e9beb48257d62032ba70f3c7ec22a12340f2164550336",
-    "marketGroups": "69a38fee7f8abbc314607eaab6ece957ea6fbda8a1e6fbe5515e5a7218c195bc",
+    "marketGroups": "ac65d7972172a5a7baf9abbc60602e3419c40138ef24061e172a4bd8cb043756",
     "militaryCampaignObjectives": "c2fd1fb8cf3bdc26629c07efa3ad876fae5e6763703e0709bec9856326faac44",
     "militaryCampaigns": "fe66cdfbee15968096d4a3292ba6f3c9cf3ffb05d23c68977ce49479bdd4f0dd",
     "npcCharacters": "d2d0b4f59cfe9ecae6b98aa5db64882a99a01282353b1e41e54939e1de024f26",
@@ -33,6 +33,6 @@
     "planetSchematics": "2e8d59756c096721e49a2f8e19bdf5a387551824f0ce900b4e554e0935e96d43",
     "typeBonus": "d88063c66e37d6ef8beb507881e148065397049e22edccfb855f14b3cb40d41f",
     "typeDogma": "23d7c048ba35fdcad13669b8578ab54fab512432dbe86fccc2b1ec0b025384d8",
-    "types": "3dc7b00c365b3ad41774beffb27a741036745e8eae3f8b4ae0aff70f57fbc8d4"
+    "types": "41006927bf4e9c50be63925c3376f60259c3a44fc3ec3eb66622712f07c0d436"
   }
 }

@@ -1,4 +1,4 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6 y guarda en `release.yml`, en local, sin push)
+# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037, en local, sin push)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
@@ -37,6 +37,11 @@ cortar. `prueba-empaquetado.yml` se queda, para la próxima vez que se toque Tau
 4. ⚠️ Sigue abierto: **¿salen `.deb.sig`/`.rpm.sig`?** y, si salen, qué escribe `tauri-action` en
    `latest.json` para Linux (ver el punto del AppImage más abajo). Mirarlo en los artefactos de la
    prueba #2 o, a más tardar, en el borrador, antes de publicar.
+5. **SDE 3766037 integrado** (01-12, commit «Al dia con el SDE 3766037…»). Para el changelog:
+   9 planos de Sincronizador (Armada Imperial, Armada Caldari y Flota de la República, en tamaño
+   pequeño, mediano y grande) piden UN TERCIO MENOS de 5 de sus materiales; los de la Armada de la
+   Federación no cambian. Entran en el mercado 2 SKIN y una tercera cambia de grupo. No hay tests de
+   las fórmulas de fabricación en el repo: el cálculo con los planos nuevos no está probado por nada.
 
 ## 01-12 · «Camino: fallo» en ámbar sin ningún plan (reporte en la 0.59.0)
 
