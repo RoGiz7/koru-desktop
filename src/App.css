@@ -99,7 +99,7 @@
 .inv-ubi-m3 { font-family: var(--font-display); font-size: 1.05rem; }
 .inv-filas { border-top: 1px solid var(--border); padding: 0.4rem 0.6rem; max-height: 50vh; overflow-y: auto; }
 .inv-fila { display: flex; align-items: center; gap: var(--space-2); padding: 0.12rem 0; }
-.inv-fila img { width: 24px; height: 24px; border-radius: 4px; background: var(--bg-control); }
+.inv-fila img { width: 24px; height: 24px; background: var(--bg-control); }
 .inv-nom { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inv-m3 { flex: 0 0 auto; color: var(--fg-muted-2); font-size: 0.85rem; }
 
@@ -147,7 +147,6 @@
 .nave-badge {
   font-size: 0.7rem;
   padding: 0.05rem 0.35rem;
-  border-radius: 999px;
   border: 1px solid var(--border-2);
   color: var(--fg-muted);
 }
@@ -185,7 +184,7 @@
 /* En la ficha hay sitio: el tope sube mucho y el propio modal ya limita a 88vh. */
 .nave-mods { display: flex; flex-wrap: wrap; gap: 0.2rem; max-height: 46vh; overflow-y: auto; }
 .nave-mod { position: relative; line-height: 0; }
-.nave-mod img { width: 32px; height: 32px; border-radius: 4px; background: var(--bg-control); }
+.nave-mod img { width: 32px; height: 32px; background: var(--bg-control); }
 .nave-mod i {
   position: absolute;
   right: 0;
@@ -194,7 +193,6 @@
   font-size: 0.65rem;
   background: rgba(0, 0, 0, 0.7);
   padding: 0 0.15rem;
-  border-radius: 3px;
 }
 
 /* ----- Barras de desplazamiento -----
@@ -578,7 +576,6 @@ select,
 .bit-bar {
   position: relative;
   height: 10px;
-  border-radius: 5px;
   background: var(--bg-control);
   overflow: hidden;
   transition: height 0.14s ease;
@@ -591,7 +588,6 @@ select,
 .bit-bar-fill {
   position: relative;
   height: 100%;
-  border-radius: 5px;
   background: linear-gradient(90deg, var(--accent), var(--accent-border));
   transition: width 0.4s ease;
   overflow: hidden;
@@ -864,7 +860,6 @@ select,
   margin: 0.2rem 0 0.8rem;
   padding: 0.75rem 0.9rem 0.65rem;
   border: 1px solid var(--border, #30363d);
-  border-radius: 10px;
   /* Lavado del acento por la izquierda, como las tarjetas de la Agencia: da presencia sin gritar. */
   background:
     linear-gradient(100deg, color-mix(in srgb, var(--accent) 9%, transparent) 0%, transparent 55%),
@@ -961,7 +956,6 @@ select,
   top: 50%;
   height: 7px;
   transform: translateY(-50%);
-  border-radius: 1px;
   background: var(--border, #30363d);
   opacity: 0.5;
   transition:
@@ -1030,7 +1024,6 @@ select,
   gap: 0.6rem;
   padding: 1rem 1.1rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
   background: var(--panel, #12171f);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55);
 }
@@ -1078,7 +1071,6 @@ select,
   min-width: 6.5rem;
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
   /* Sin conseguir: se ve, pero apagado. Con el color puesto en línea desde el componente,
      bastan la opacidad y el borde para distinguir "hecho" de "pendiente". */
   opacity: 0.42;
@@ -1114,7 +1106,6 @@ select,
 .md-chartwrap {
   position: relative;
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 0.4rem 0.5rem 0.2rem;
   background: rgba(255, 255, 255, 0.015);
 }
@@ -1186,7 +1177,6 @@ select,
   width: 8px;
   height: 12px;
   opacity: 0.42;
-  border-radius: 1px;
 }
 .md-key-line {
   width: 16px;
@@ -1205,7 +1195,6 @@ select,
   gap: 0.15rem;
   padding: 0.55rem 0.7rem;
   border-left: 3px solid var(--accent);
-  border-radius: 0 6px 6px 0;
   background: color-mix(in srgb, var(--accent) 7%, transparent);
   font-size: 0.9rem;
 }
@@ -1224,7 +1213,6 @@ select,
 .medal-coin {
   width: 46px;
   height: 46px;
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1299,7 +1287,6 @@ select,
 
 .medal-bar {
   height: 5px;
-  border-radius: 3px;
   background: var(--bg-control);
   overflow: hidden;
   margin-top: 0.2rem;
@@ -1308,7 +1295,6 @@ select,
 .medal-bar-fill {
   height: 100%;
   background: var(--accent-border);
-  border-radius: 3px;
 }
 
 .medal.l3 .medal-bar-fill {
@@ -1336,7 +1322,6 @@ select,
   padding: 0.7rem 0.9rem;
   background: var(--bg-panel, #1a1d24);
   border: 1px solid var(--border, #2c313c);
-  border-radius: 10px;
 }
 .recon-block h5 {
   margin: 0 0 0.6rem;
@@ -1409,13 +1394,11 @@ select,
   width: 60%;
   height: 60%;
   object-fit: contain;
-  border-radius: 3px;
 }
 .bit-icon-img {
   width: 22px;
   height: 22px;
   object-fit: contain;
-  border-radius: 3px;
   flex-shrink: 0;
 }
 /* En el banner de nuevos, el icono va en flujo de texto: alinearlo con la línea. */
@@ -1514,7 +1497,6 @@ select,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
   border: 1px solid var(--border-2);
 }
 
@@ -1576,7 +1558,6 @@ select,
   width: 26px;
   height: 26px;
   object-fit: contain;
-  border-radius: 3px;
 }
 .dia-text {
   min-width: 0;
@@ -1633,7 +1614,6 @@ select,
   width: 32px;
   height: 32px;
   object-fit: contain;
-  border-radius: 4px;
   flex-shrink: 0;
 }
 .lp-info {
@@ -1648,13 +1628,11 @@ select,
 }
 .lp-bar {
   height: 6px;
-  border-radius: 3px;
   background: var(--bg-control);
   overflow: hidden;
 }
 .lp-bar-fill {
   height: 100%;
-  border-radius: 3px;
   background: linear-gradient(90deg, var(--accent), var(--accent-border));
 }
 .lp-val {
@@ -1694,7 +1672,6 @@ select,
   width: 20px;
   height: 20px;
   object-fit: cover;
-  border-radius: 3px;
   flex-shrink: 0;
 }
 
@@ -1710,7 +1687,6 @@ select,
   gap: 0.3rem;
   background: none;
   border: 0.5px solid var(--border);
-  border-radius: 4px;
   color: var(--muted);
   cursor: pointer;
   font: inherit;
@@ -1725,7 +1701,6 @@ select,
 .nota-cuenta {
   background: var(--acc, #4aa3df);
   color: #fff;
-  border-radius: 8px;
   padding: 0 0.35rem;
   font-size: 0.72rem;
   line-height: 1.4;
@@ -1752,7 +1727,6 @@ select,
   gap: 0.5rem;
   padding: 0.9rem 1rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
   background: var(--panel, #12171f);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
 }
@@ -1792,7 +1766,6 @@ select,
   background: var(--bg);
   color: var(--fg);
   border: 0.5px solid var(--border);
-  border-radius: 3px;
   padding: 0.2rem 0.35rem;
   box-sizing: border-box;
 }
@@ -1806,7 +1779,6 @@ select,
   overflow-y: auto;
   background: var(--panel, #12171f);
   border: 1px solid var(--border);
-  border-radius: 4px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 .nota-res-item {
@@ -1860,7 +1832,6 @@ select,
   background: var(--bg);
   color: var(--fg);
   border: 0.5px solid var(--border);
-  border-radius: 3px;
   padding: 0.3rem;
   box-sizing: border-box;
 }
@@ -1903,7 +1874,6 @@ select,
    `.ver-mapa` (2026-08-31). */
 .nota-body.editable {
   cursor: text;
-  border-radius: 3px;
   padding: 0 0.15rem;
   margin-left: -0.15rem;
   text-decoration: underline dotted;
@@ -1927,7 +1897,6 @@ select,
   gap: 0.25rem;
   font-size: 0.78rem;
   border: 0.5px solid var(--border);
-  border-radius: 10px;
   padding: 0.05rem 0.3rem 0.05rem 0.1rem;
 }
 .nota-piloto img {
@@ -2031,14 +2000,12 @@ select,
 }
 .fl-bar {
   height: 6px;
-  border-radius: 3px;
   background: var(--bg-control);
   overflow: hidden;
   margin: 0.4rem 0;
 }
 .fl-bar-fill {
   height: 100%;
-  border-radius: 3px;
   background: linear-gradient(90deg, var(--accent), var(--accent-border));
 }
 .fl-card.fl-done .fl-bar-fill {
@@ -2113,7 +2080,6 @@ select,
   overflow-y: auto;
   background: var(--bg-panel, #1a1d24);
   border: 1px solid var(--border, #2c313c);
-  border-radius: 6px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 .pp-result {
@@ -2136,7 +2102,6 @@ select,
   gap: 0.35rem;
   padding: 0.25rem 0.55rem;
   background: var(--bg-hover, #2a2f3a);
-  border-radius: 999px;
   font-size: 0.8rem;
 }
 .pp-chip-x {
@@ -2154,7 +2119,6 @@ select,
   margin-left: 0.5rem;
   padding: 0.05rem 0.4rem;
   background: var(--bg-hover, #2a2f3a);
-  border-radius: 999px;
   font-size: 0.72rem;
   color: var(--fg-muted, #9aa4b2);
 }
@@ -2213,7 +2177,6 @@ button.pp-tag.launcher {
   display: inline-block;
   padding: 0.02rem 0.4rem;
   border: 1px solid;
-  border-radius: 999px;
   font-size: 0.72rem;
   white-space: nowrap;
 }
@@ -2222,7 +2185,6 @@ button.pp-tag.launcher {
 .run-ship {
   width: 18px;
   height: 18px;
-  border-radius: 3px;
   margin-left: 0.35rem;
   vertical-align: -4px;
   opacity: 0.85;
@@ -2254,7 +2216,6 @@ button.pp-tag.launcher {
 .tk-icon-img {
   width: 16px;
   height: 16px;
-  border-radius: 3px;
   vertical-align: -3px;
   background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
@@ -2281,7 +2242,6 @@ button.pp-tag.launcher {
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  border-radius: 6px 6px 0 0;
   margin-bottom: -1px;
   padding: 0.3rem 0.6rem;
   font-size: 0.8rem;
@@ -2303,7 +2263,6 @@ button.pp-tag.launcher {
 .bit-cat-tabs .bit-cat-img {
   width: 17px;
   height: 17px;
-  border-radius: 4px;
   background: rgba(255, 255, 255, 0.05);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
   object-fit: cover;
@@ -2377,7 +2336,6 @@ button.pp-tag.launcher {
   padding: 0.7rem 0.9rem;
   background: var(--bg-panel, #1a1d24);
   border: 1px solid var(--border, #2c313c);
-  border-radius: 10px;
 }
 .logi-head {
   margin-bottom: 0.5rem;
@@ -2493,7 +2451,6 @@ button.pp-tag.launcher {
   width: 18px;
   height: 18px;
   vertical-align: middle;
-  border-radius: 3px;
 }
 .logi-hpline {
   display: flex;
@@ -2506,7 +2463,6 @@ button.pp-tag.launcher {
 .tb-logs-reparse {
   margin-top: 0.35rem;
   padding: 0.35rem 0.5rem;
-  border-radius: 6px;
   background: rgba(224, 164, 88, 0.12);
   border: 1px solid rgba(224, 164, 88, 0.4);
   color: #e0a458;
@@ -2558,7 +2514,6 @@ button.pp-tag.launcher {
   overflow-y: auto;
   background: var(--bg-panel, #1a1d24);
   border: 1px solid var(--border, #2c313c);
-  border-radius: 12px;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
   padding: 1.2rem 1.4rem;
 }
@@ -2621,7 +2576,6 @@ button.pp-tag.launcher {
 .pj-pop-ship img {
   width: 24px;
   height: 24px;
-  border-radius: 4px;
 }
 
 /* ----- Armazón mapa-céntrico ----- */
