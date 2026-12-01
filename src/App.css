@@ -2676,7 +2676,6 @@ body {
 .sync-status {
   background: #1a1f29;
   border: 1px solid #2a3340;
-  border-radius: 8px;
   padding: 0.45rem 0.6rem;
 }
 
@@ -2725,7 +2724,6 @@ body {
   justify-content: center;
   min-height: 60vh;
   border: 1px dashed #333;
-  border-radius: 12px;
 }
 
 .stage .panel {
@@ -2758,7 +2756,6 @@ h1 {
   gap: 0.75rem;
   background: #262626;
   border: 1px solid #333;
-  border-radius: 10px;
   padding: 1rem;
   margin: 1.25rem 0;
 }
@@ -2806,7 +2803,6 @@ button.danger:hover {
   color: #ff7676;
   background: #2a1c1c;
   border: 1px solid #5a2a2a;
-  border-radius: 8px;
   padding: 0.6rem 0.8rem;
   white-space: pre-wrap;
 }
@@ -2830,7 +2826,6 @@ button.danger:hover {
   gap: 1rem;
   background: #262626;
   border: 1px solid #333;
-  border-radius: 10px;
   padding: 0.8rem 1rem;
 }
 
@@ -2862,7 +2857,6 @@ button.danger:hover {
   align-items: center;
   background: #262626;
   border: 1px solid #333;
-  border-radius: 10px;
   padding: 0.6rem;
   cursor: pointer;
   transition: border-color 0.12s;
@@ -2880,7 +2874,6 @@ button.danger:hover {
 .portrait {
   width: 48px;
   height: 48px;
-  border-radius: 8px;
   flex-shrink: 0;
 }
 
@@ -2914,7 +2907,6 @@ button.danger:hover {
 .corp-logo {
   width: 16px;
   height: 16px;
-  border-radius: 3px;
   flex-shrink: 0;
 }
 
@@ -2949,7 +2941,6 @@ button.danger:hover {
 .char-card {
   background: #262626;
   border: 1px solid #333;
-  border-radius: 10px;
   padding: 0.8rem 1rem;
   margin-bottom: 0.6rem;
 }
@@ -3067,7 +3058,6 @@ button.danger:hover {
   background: #0d1117;
   color: #c9d1d9;
   border: 1px solid #30363d;
-  border-radius: 6px;
   padding: 0.4rem 0.5rem;
   font-size: 0.9rem;
 }
@@ -3082,7 +3072,6 @@ button.danger:hover {
   background: #0d1117;
   color: #c9d1d9;
   border: 1px solid #30363d;
-  border-radius: 6px;
   padding: 0.45rem 0.6rem;
   font-size: 0.9rem;
 }
@@ -3096,7 +3085,6 @@ button.danger:hover {
   overflow-y: auto;
   background: #161b22;
   border: 1px solid #30363d;
-  border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 .watch-ac-msg {
@@ -3201,7 +3189,6 @@ button.danger:hover {
   top: 0;
   bottom: 0;
   z-index: 0;
-  border-radius: 3px;
 }
 .book-buy .book-bar {
   right: 0;
@@ -3252,7 +3239,6 @@ button.danger:hover {
   margin: 0.5rem 0;
   padding: 0.5rem 0.7rem;
   border: 1px solid var(--border-accent);
-  border-radius: 8px;
   background: rgba(63, 185, 80, 0.08);
   display: flex;
   flex-direction: column;
@@ -3332,7 +3318,6 @@ tr.job-ready td:first-child {
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
-  border-radius: 8px 8px 0 0;
   font-weight: 600;
   /* Antes iba en `--muted`, el mismo gris que las notas al pie: la navegación principal no puede
      pesar lo mismo que un pie de tabla. Sube a un gris legible y el acento marca el activo. */
@@ -3364,7 +3349,6 @@ tr.job-ready td:first-child {
 .navg-img {
   width: 22px;
   height: 22px;
-  border-radius: 5px;
   vertical-align: middle;
   /* CLAVE DE COHERENCIA: los iconos del menú son cosas muy distintas —un libro, un render de nave,
      un retrato— y sueltos no se leen como una familia. Una baldosa oscura común les da un mismo
@@ -3447,7 +3431,6 @@ tr.job-ready td:first-child {
   padding: 0.5rem 0.7rem;
   background: #1a2230;
   border: 1px solid #34507a;
-  border-radius: 8px;
   font-size: 0.88rem;
 }
 
@@ -3532,7 +3515,6 @@ tr.job-ready td:first-child {
   display: inline-block;
   margin-left: 0.35rem;
   padding: 0.05rem 0.35rem;
-  border-radius: 4px;
   font-size: 0.68rem;
   font-weight: 700;
   vertical-align: middle;
@@ -3571,7 +3553,6 @@ tr.job-ready td:first-child {
   align-items: center;
   gap: 0.5rem;
   padding: 0.3rem 0.4rem;
-  border-radius: 6px;
   cursor: pointer;
 }
 
@@ -3582,7 +3563,6 @@ tr.job-ready td:first-child {
 .rival-img {
   width: 26px;
   height: 26px;
-  border-radius: 4px;
   flex-shrink: 0;
 }
 
@@ -3643,7 +3623,6 @@ h4 {
 .map-wrap {
   margin-top: 0.6rem;
   border: 1px solid #333;
-  border-radius: 10px;
   overflow: hidden;
 }
 
@@ -3671,7 +3650,6 @@ h4 {
   padding: 0.6rem;
   background: rgba(20, 28, 42, 0.62);
   border: 1px solid #2a3340;
-  border-radius: 10px;
   backdrop-filter: blur(2px);
 }
 
@@ -3701,7 +3679,6 @@ h4 {
   padding: 0.25rem 0.6rem;
   background: rgba(10, 14, 20, 0.7);
   border: 1px solid var(--border-accent-2, #3a4654);
-  border-radius: 999px;
   color: var(--fg-muted-2, #9a9a9a);
   font-size: 0.74rem;
   pointer-events: none;
@@ -3756,7 +3733,6 @@ h4 {
   pointer-events: none;
   background: rgba(12, 16, 22, 0.95);
   border: 1px solid #3a4654;
-  border-radius: 8px;
   padding: 0.4rem 0.6rem;
   font-size: 0.85rem;
   max-width: 220px;
@@ -3771,7 +3747,6 @@ h4 {
   width: 250px;
   background: rgba(20, 26, 36, 0.95);
   border: 1px solid #3a4654;
-  border-radius: 10px;
   padding: 0.7rem 0.8rem;
   backdrop-filter: blur(4px);
   z-index: 6;
@@ -3785,7 +3760,6 @@ h4 {
   width: 100%;
   padding: 0;
   border: none;
-  border-radius: 0;
   background: none;
   backdrop-filter: none;
   z-index: auto;
@@ -3854,7 +3828,6 @@ h4 {
 /* Icono de EVE dentro de una pestaña o cabecera de la tarjeta derecha. `vertical-align` no vale:
    el botón es flex, así que se alinea con `align-items` del propio contenedor. */
 .rt-ico {
-  border-radius: 3px;
   flex-shrink: 0;
 }
 
@@ -3892,7 +3865,6 @@ h4 {
   font-size: 0.7em;
   padding: 0 0.25rem;
   border: 1px solid var(--border, #2a3340);
-  border-radius: 3px;
   vertical-align: 1px;
 }
 /* Aviso de precios que no llegaron, con «Reintentar». */
@@ -3926,7 +3898,6 @@ h4 {
   text-align: left;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border, #2a3340);
-  border-radius: 6px;
   padding: 0.3rem 0.45rem;
   cursor: pointer;
   font-size: 0.78rem;
@@ -3950,7 +3921,6 @@ h4 {
   flex-direction: column;
   padding: 0.9rem 1rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
   background: var(--panel, #161b22);
 }
 .diag-texto {
@@ -3962,7 +3932,6 @@ h4 {
   color: var(--fg);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border);
-  border-radius: 6px;
   padding: 0.5rem 0.6rem;
 }
 .ida-btn-row {
@@ -3977,7 +3946,6 @@ h4 {
    terminado no amenaza nada. Reutilizar el rojo aquí sería robarle significado allí. */
 .trip {
   border-left: 2px solid #4aa3df;
-  border-radius: 0 6px 6px 0;
   background: rgba(74, 163, 223, 0.09);
   padding: 0.4rem 0.5rem;
 }
@@ -4032,11 +4000,9 @@ h4 {
   font-weight: 600;
   color: var(--muted);
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
   padding: 0.05rem 0.3rem;
 }
 .tb img {
-  border-radius: 2px;
   opacity: 0.9;
 }
 /* Cada incidente con el color que ya significa eso en el resto de la app. El manto de invisibilidad
@@ -4091,7 +4057,6 @@ h4 {
   gap: 0.2rem;
   border-left: 2px solid #ff3b3b;
   background: rgba(122, 28, 28, 0.25);
-  border-radius: 0 6px 6px 0;
   padding: 0.35rem 0.45rem;
 }
 .route-intel-head {
@@ -4125,7 +4090,6 @@ h4 {
   font-weight: 700;
   color: #ff8b6b;
   background: rgba(255, 139, 107, 0.12);
-  border-radius: 4px;
   padding: 0 0.25rem;
 }
 .ri-sys {
@@ -4248,7 +4212,6 @@ h4 {
   padding: 0.7rem;
   background: #1a1f29;
   border: 1px solid #2a3340;
-  border-radius: 10px;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -4283,7 +4246,6 @@ h4 {
   padding: 0.4rem 0.6rem;
   background: #12202a;
   border: 1px solid #25527a;
-  border-radius: 8px;
   font-size: 0.88rem;
 }
 
@@ -4317,7 +4279,6 @@ h4 {
   padding: 0 0.25rem;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
   cursor: pointer;
   color: inherit;
   font-size: 0.85rem;
@@ -4339,7 +4300,6 @@ h4 {
   width: 20px;
   height: 20px;
   display: block;
-  border-radius: 3px;
 }
 
 .asset-open-bar {
@@ -4350,7 +4310,6 @@ h4 {
   padding: 0.4rem 0.7rem;
   background: var(--bg-surface, rgba(255, 255, 255, 0.04));
   border: 1px solid var(--border);
-  border-radius: 8px;
   font-size: 0.9rem;
 }
 .asset-open-close {
@@ -4396,7 +4355,6 @@ h4 {
 .fit-group {
   background: var(--bg-surface, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 0.5rem 0.6rem;
   min-width: 200px;
 }
@@ -4496,7 +4454,6 @@ h4 {
   transform: translate(-50%, -50%);
   background: linear-gradient(160deg, rgba(34, 44, 56, 0.95), rgba(10, 15, 22, 0.95));
   border: 2px solid var(--border);
-  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4507,7 +4464,6 @@ h4 {
 .fitw-slot img {
   width: 32px;
   height: 32px;
-  border-radius: 4px;
 }
 .fitw-slot.hl {
   transform: translate(-50%, -50%) scale(1.18);
@@ -4535,7 +4491,6 @@ h4 {
   bottom: -4px;
   background: var(--bg-surface-2, #1a1f29);
   border: 1px solid var(--border);
-  border-radius: 6px;
   font-size: 0.65rem;
   padding: 0 0.2rem;
 }
@@ -4554,23 +4509,19 @@ h4 {
   padding: 0.6rem 0.8rem;
   background: var(--bg-surface, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--border);
-  border-radius: 8px;
 }
 .fitw-info img {
   width: 48px;
   height: 48px;
-  border-radius: 6px;
 }
 .fitw-extra {
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 0.5rem 0.7rem;
 }
 
 /* skill-check del fit */
 .fitw-skills {
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 0.5rem 0.7rem;
   font-size: 0.88rem;
 }
@@ -4637,7 +4588,6 @@ h4 {
   font-size: 0.85rem;
   background: var(--bg-surface, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 0.6rem;
   resize: vertical;
 }
@@ -4660,7 +4610,6 @@ h4 {
   padding: 0.5rem 0.7rem;
   background: var(--bg-surface, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--border);
-  border-radius: 8px;
   cursor: pointer;
   min-width: 220px;
 }
@@ -4772,7 +4721,6 @@ h4 {
   box-sizing: border-box;
   min-width: 0;
   font-size: 0.9rem;
-  border-radius: 8px;
   padding: 0.4rem 0.6rem;
   border: 1px solid #3a3a3a;
   background: #2f2f2f;
@@ -4790,7 +4738,6 @@ h4 {
   list-style: none;
   background: #20262f;
   border: 1px solid #3a4654;
-  border-radius: 8px;
   max-height: 220px;
   overflow-y: auto;
 }
@@ -4818,7 +4765,6 @@ h4 {
   padding: 0.7rem 0.8rem 0.5rem;
   background: #1a1f29;
   border: 1px solid #2a3340;
-  border-radius: 10px;
 }
 
 .nw-chart-head {
@@ -4911,7 +4857,6 @@ h4 {
 .ship-img {
   width: 28px;
   height: 28px;
-  border-radius: 4px;
   flex-shrink: 0;
 }
 
@@ -5002,7 +4947,6 @@ h4 {
   font-weight: 600;
   background: #ff5e5b;
   border: 1px solid #ff5e5b;
-  border-radius: 999px;
   color: #fff;
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
