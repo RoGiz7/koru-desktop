@@ -3069,9 +3069,9 @@ export function MapView(props: {
   const ctxKpis: { value: string; label: string }[] =
     overlay === "pvp"
       ? [
-          { value: fmtSp(pvp.length), label: "Sistemas (tu PvP)" },
           { value: fmtSp(totalKills), label: "Kills" },
           { value: fmtSp(totalLosses), label: "Losses" },
+          { value: fmtSp(pvp.length), label: "Sistemas (tu PvP)" },
         ]
       : ctxKpi
       ? [ctxKpi]
