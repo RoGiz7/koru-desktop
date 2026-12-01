@@ -21,6 +21,23 @@ Salió del panel del plan el 2026-11-29: EVE aplicado a Koru, sobre las plantill
    cifras con borde `--accent-border` y fondo teñido con `--bg-tint`, y la etiqueta del título en
    `--accent-text`. El acento va en líneas y fondos, no en un texto pegado a un dato con juicio: así
    el dorado de Amarr no choca con el ámbar, ni el rojo de Blood con «se pierde».
+   **Cuándo una cifra lleva color** (decidido el 01-12, repasando todas las franjas):
+   - **Se queda** cuando dice si algo va bien o mal frente a algo: lo perdido y lo que se pierde
+     (ISK perdido, naves perdidas, lo que caduca o llega tarde); un margen, beneficio o balance
+     **con signo** (verde si es positivo, rojo si es negativo); una eficacia o un acierto frente a
+     lo esperado; un desperdicio o un coste que se quiere bajar (impuestos, tasas).
+   - **Los pares enfrentados se quedan** (kills / losses, ISK destruido / ISK perdido, daño hecho /
+     recibido): es la convención de cualquier killboard y ayuda a leer.
+   - **Verde confirma que algo está listo**: «Listos para recoger: 3» va en verde, porque es el dato
+     que se mira de un vistazo. Con 0, neutro.
+   - **Pasa a neutro** lo que solo cuenta o suma: un total de ingresos (ISK total, bounties), un
+     recuento (órdenes de compra, contactos), un valor estimado, un porcentaje que describe y no
+     juzga («te llegó el 90 %», «% crítico»).
+   - **Un cero no lleva color**, salvo en los pares enfrentados. «Pisadas: 0» o «Impuestos: 0» en
+     verde o en rojo se leen como un juicio que no existe, y un «0.0%» en rojo, como un error. Un
+     neto de exactamente 0, neutro (`tonoSigno()` en `src/charts.tsx`). Una eficacia sin nada en
+     juego, neutra (`tonoEficacia()`); con ISK en juego, un 0 % sí es un dato y va en rojo.
+   - **En la duda, neutro.**
 2. **El dato que decide va grande y a la derecha**, en la tipografía de títulos, con su etiqueta
    pequeña debajo. En una parada del plan es el margen: «2 h 10 m · DE SOBRA», «25 m · TARDE».
 3. **Lo del conjunto arriba, lo de cada uno abajo.** Una franja de cifras del conjunto, y debajo
@@ -79,7 +96,7 @@ Genéricas a propósito, para no inventar otras en el siguiente panel:
 | Clase | Qué es |
 |---|---|
 | `.ko-etiqueta` | Etiqueta pequeña en mayúsculas (regla 4). |
-| `.ko-cifras` > `.ko-cifra` | Franja de cifras del conjunto (regla 3), **la de toda la app**. Dentro: `.ko-etiqueta` (arriba), `.ko-cifra-valor` (con `.ko-cifra-de` para «de 3») y `.ko-cifra-pie`. El color del valor, solo si juzga: `.ko-cifra-valor.ok` / `.mal`. En React se pinta con `<Kpi label value tone>` (`src/charts.tsx`) dentro de un `.kpis`, que es la MISMA regla que `.ko-cifras` (comparten selector). |
+| `.ko-cifras` > `.ko-cifra` | Franja de cifras del conjunto (regla 3), **la de toda la app**. Dentro: `.ko-etiqueta` (arriba), `.ko-cifra-valor` (con `.ko-cifra-de` para «de 3») y `.ko-cifra-pie`. El color del valor, solo si juzga: `.ko-cifra-valor.ok` / `.mal`. En React se pinta con `<Kpi label value tone pie>` (`src/charts.tsx`; `pie`, opcional, es la línea de debajo) dentro de un `.kpis`, que es la MISMA regla que `.ko-cifras` (comparten selector). En un panel estrecho, `.kpis.compacta`: misma pieza, sin ancho mínimo de celda y con la cifra más pequeña. |
 | `.ko-franja` (+ `.ojo`) | Franja de una línea; neutra, y ámbar solo con `.ojo`. |
 | `.ko-dato` (+ `.ok` / `.mal`) | El dato que decide, a la derecha (regla 2): `.ko-dato-valor` y `.ko-etiqueta`. |
 | `.ko-insignia` | Insignia que identifica, en neutro (regla 1: no en el acento). |

@@ -1,14 +1,48 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037 SUBIDOS, `origin/main` = `78d3678`; SOLO en local y sin push: el estilo, tanda 1, sin changelog)
+# Dónde estamos — actualizado 2026-12-01 (v0.59.1 publicada; CLI 2.12.6, guarda en `release.yml` y SDE 3766037 SUBIDOS, `origin/main` = `78d3678`; SOLO en local y sin push: el estilo, tandas 1 y 2, sin changelog)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ 01-12 · Estilo en todo Koru, tanda 1: franja de cifras, cabecera y marco — EN LOCAL, SIN PUSH
+## ▶ 01-12 · Estilo en todo Koru, tanda 2: el color de las cifras y las franjas que faltaban — EN LOCAL, SIN PUSH
 
-Brief: `documentacion/brief-estilo-1-marco-y-cifras.md`. 🚨 **NO está en el changelog, y no entra
-hasta que RoGiz7 lo haya visto en pantalla.** Cambia tres piezas COMPARTIDAS, así que cambia casi
-todas las secciones a la vez.
+Brief: `documentacion/brief-estilo-2-color-y-franjas.md`. 🚨 **NO está en el changelog, y no entra
+hasta que RoGiz7 lo haya visto en pantalla.**
+
+Hecho (un commit por pieza): el `tone` de los 59 `Kpi` que lo llevaban, con la regla nueva del color
+(regla 1 de `docs/ESTILO.md`; quedan 29 con tono) · Resumen, Actividad y el panel de contexto del
+mapa pasan a `Kpi` (`Kpi` gana la prop `pie`; el mapa usa `.kpis.compacta`) · fuera el CSS muerto de
+las tarjetas `.rk-*` y de `.intel-prof*` · docs.
+
+**Lo que RoGiz7 tiene que mirar en pantalla** (build de release; un tema de acento claro y uno
+apagado):
+- Ingresos PvE: la franja de arriba, ya sin verde (antes cinco de ocho).
+- PvP y Actividad: kills/losses e ISK siguen en color; la Eficacia, igual en las tres (≥ 50 % verde);
+  con un rango sin ninguna kill ni loss, la Eficacia en neutro, no en rojo.
+- Resumen: Balance con signo; Ingresos y Gastos en neutro, sin flechas; la variación del mes en el
+  pie, verde o roja.
+- Actividad: el ISK de kills y losses en el pie.
+- El mapa, panel de contexto: una capa con UNA cifra (que no se estire) y la capa PvP (tres: quedan
+  dos arriba y Losses sola abajo, a lo ancho; decir si se ve mal).
+- Comercio: Pisadas neutra con 0 y roja con alguna; Impuestos neutro con 0.
+- Planetología: Extractores parados, neutro con 0.
+- Industria y Pedidos: «Listos para recoger» y «Se pueden empezar ya», verdes solo con alguno.
+- Reconstrucción: «% desperdicio» ya no sale si no hubo desperdicio; con uno mínimo, «< 0.1%».
+
+**Dos ceros que SIGUEN en rojo, a propósito** (decir si no): la Eficacia con ISK en juego y un 0 %
+(todo se perdió), y en Industria la invención «Conseguidos: 0» cuando está FUERA de la variación
+normal frente a lo esperado (dentro, ya va sin color). En los dos el cero es un dato que juzga.
+
+**Remate pendiente:** los porcentajes con `toFixed` (Reconstrucción y otros) escriben punto decimal
+también en castellano. No se tocó en esta tanda.
+
+## 01-12 · Estilo en todo Koru, tanda 1: franja de cifras, cabecera y marco — EN LOCAL, SIN PUSH
+
+✅ **Vista en pantalla por RoGiz7 el 01-12, en la build de release, tema Gallente: buena. Ya puede
+entrar en el changelog de la próxima versión.** Amarr y Caldari, pendientes de un vistazo.
+
+Brief: `documentacion/brief-estilo-1-marco-y-cifras.md`. Cambia tres piezas COMPARTIDAS, así que
+cambia casi todas las secciones a la vez.
 
 Hecho (un commit por pieza): `Kpi` pinta `.ko-cifra` y `.kpis` comparte selector con `.ko-cifras`
 (una sola definición; las celdas crecen para llenar la fila cuando la franja se parte) · la cabecera
@@ -33,9 +67,7 @@ apagado), en la build de release:
   línea sin pegarse a ella. El aviso del servidor de imágenes usa la misma clase y cambia igual.
 
 **Para la tanda siguiente** (no se tocaron aquí, a propósito):
-- Las franjas con pieza propia que no pasan por `Kpi`: `.mc-kpis` (panel de contexto del mapa),
-  `.resumen-kpis` / `.act-kpis` (Resumen, Actividad) e `.intel-prof-kpis`. Junto a la franja nueva
-  se ven distintas.
+- ~~Las franjas con pieza propia que no pasan por `Kpi`~~: hechas en la tanda 2.
 - `kpi-pos` / `kpi-neg` sueltos, SIN color hoy (nunca tuvieron regla propia): `escalaciones.tsx`
   (estado caducada/perdida, botín y nave perdida del historial) y `fichaRun.tsx` (`Dato` con `tone`,
   y el piloto muerto). Se deciden uno a uno en la tanda de tablas.
