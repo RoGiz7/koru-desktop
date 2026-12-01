@@ -9,6 +9,30 @@ export const CHANGELOG: ChangelogEntry[] = [
   // se corrigen al cortar la release, junto con los otros ficheros de versión. Ver el checklist
   // de release.
   {
+    version: "0.60.0",
+    date: "2026-12-01",
+    es: [
+      "🎨 Koru estrena aspecto en todas las secciones. Es el de Escalaciones y el plan, llevado al resto: las cifras de resumen de cada pantalla van juntas en una franja, la cabecera de sección lleva debajo una línea del color de tu tema, y tarjetas, botones, selectores y pestañas pasan a esquinas rectas. Siguen redondos los retratos y los puntos de estado.",
+      "🧮 Wallet: el Neto estaba mal. Sumaba los gastos en vez de restarlos: con 10 de ingresos y 12 de gastos decía +22 en lugar de −2. La línea «Neto» de la gráfica siempre estuvo bien; la cifra de arriba, no. Pasaba desde la 0.14.0.",
+      "🎛️ Los controles siguen a tu tema. El selector activo («Día / Semana / Mes» y parecidos) y el borde de los botones al pasar el ratón usaban un azul fijo; ahora toman el color del tema que tengas puesto.",
+      "🟢 El color, solo cuando dice algo. El verde y el rojo de las cifras quedan para lo que va bien o mal: un neto con su signo, una eficacia, lo perdido, lo que caduca o se ha parado, y pares enfrentados como kills y losses. El verde sirve también para avisar de que algo está listo. Los totales de ingresos, de gastos y de valor van en blanco, y un aviso a cero (cero pisadas, cero extractores parados) ya no lleva color. En Ingresos PvE, cinco de las ocho cifras de arriba iban en verde sin juzgar nada.",
+      "📊 Balance mensual y Actividad usan la misma franja de cifras. Debajo de Ingresos, Gastos y Balance va la variación frente al mes anterior; debajo de Kills y Losses, el ISK de cada una. La Eficacia ISK de Actividad lleva ahora el mismo color que en PvP.",
+      "🖱️ Al pasar el ratón, borrar se enmarca en rojo y confirmar en verde. Varios botones tenían su propio borde al pasar el ratón y nunca llegaba a verse, porque se lo tapaba el de los botones normales.",
+      "🏭 Datos de FC al día (1 de diciembre): nueve planos de Sincronizador (Armada Imperial, Armada Caldari y Flota de la República; pequeño, mediano y grande) piden un tercio menos de cinco de sus materiales. Koru ya calcula con las cantidades nuevas.",
+      "🐧 Linux: el AppImage ya no lleva dentro su propia libwayland-client, la causa conocida del error «Could not create default EGL display: EGL_BAD_PARAMETER» en Wayland. No hemos podido probarlo en Wayland: si te pasaba, dinos si ahora arranca.",
+    ],
+    en: [
+      "🎨 Koru has a new look in every section. It's the look of Escalations and the plan, taken to the rest: each screen's summary figures sit together in one strip, the section header has a line in your theme's colour underneath, and cards, buttons, selectors and tabs get square corners. Portraits and status dots stay round.",
+      "🧮 Wallet: Net was wrong. It added expenses instead of subtracting them: with 10 of income and 12 of expenses it said +22 instead of −2. The «Net» line in the chart was always right; the figure above it wasn't. It had been like this since 0.14.0.",
+      "🎛️ Controls follow your theme. The active selector («Day / Week / Month» and the like) and the border of buttons on hover used a fixed blue; they now take the colour of whichever theme you have on.",
+      "🟢 Colour only when it says something. Green and red on figures are kept for what is going well or badly: a net with its sign, an efficiency, what was lost, what is about to expire or has stopped, and opposing pairs such as kills and losses. Green also tells you that something is ready. Totals of income, expenses and value are white, and a warning at zero (zero undercut orders, zero stopped extractors) no longer carries colour. In PvE Income, five of the eight figures at the top were green without judging anything.",
+      "📊 Monthly balance and Activity use the same strip of figures. Under Income, Expenses and Balance goes the change against the previous month; under Kills and Losses, the ISK of each. ISK efficiency in Activity now has the same colour as in PvP.",
+      "🖱️ On hover, delete is outlined in red and confirm in green. Several buttons had their own hover border and it never showed, because the regular buttons' border covered it.",
+      "🏭 FC data up to date (1 December): nine Synchronizer blueprints (Imperial Navy, Caldari Navy and Republic Fleet; small, medium and large) need a third less of five of their materials. Koru already calculates with the new amounts.",
+      "🐧 Linux: the AppImage no longer carries its own libwayland-client, the known cause of the «Could not create default EGL display: EGL_BAD_PARAMETER» error on Wayland. We couldn't test it on Wayland: if it happened to you, tell us whether it starts now.",
+    ],
+  },
+  {
     version: "0.59.1",
     date: "2026-12-01",
     es: [
