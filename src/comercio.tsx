@@ -5,7 +5,7 @@ import { useState, useEffect, useMemo } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { tr, getLang } from "./i18n";
 import { fmtIsk, fmtSp, daysAgo, weekKey } from "./format";
-import { TypeIcon, Kpi, MultiLineProgress, RangePresets, Th } from "./charts";
+import { TypeIcon, Kpi, MultiLineProgress, RangePresets, Th, tonoSigno } from "./charts";
 import type { MarketOrder, WatchItem, ArbItem, OppItem, MGroup, TradePnl } from "./types";
 import { loadJson } from "./staticJson";
 import { ContratosPanel } from "./contratos";
@@ -712,15 +712,15 @@ export function ComercioView({
           <>
             <div className="kpis">
               <Kpi label={tr("Órdenes")} value={fmtSp(list.length)} />
-              <Kpi label={tr("De compra")} value={fmtSp(buys)} tone="pos" />
-              <Kpi label={tr("De venta")} value={fmtSp(list.length - buys)} tone="neg" />
+              <Kpi label={tr("De compra")} value={fmtSp(buys)} />
+              <Kpi label={tr("De venta")} value={fmtSp(list.length - buys)} />
               <Kpi
                 label={tr("Pisadas (a repricear)")}
                 value={fmtSp(undercut)}
-                tone={undercut > 0 ? "neg" : "pos"}
+                tone={undercut > 0 ? "neg" : undefined}
               />
-              <Kpi label={tr("Valor compra")} value={fmtIsk(buyValue)} tone="pos" />
-              <Kpi label={tr("Valor venta")} value={fmtIsk(sellValue)} tone="neg" />
+              <Kpi label={tr("Valor compra")} value={fmtIsk(buyValue)} />
+              <Kpi label={tr("Valor venta")} value={fmtIsk(sellValue)} />
             </div>
             <table className="km-table">
               <thead>
@@ -800,15 +800,15 @@ export function ComercioView({
             <Kpi
               label={tr("Beneficio realizado")}
               value={fmtIsk(pnl.total_profit)}
-              tone={pnl.total_profit >= 0 ? "pos" : "neg"}
+              tone={tonoSigno(pnl.total_profit)}
             />
             <Kpi label={tr("Facturación (ventas)")} value={fmtIsk(pnl.total_revenue)} />
-            <Kpi label={tr("Coste de lo vendido")} value={fmtIsk(pnl.total_cost)} tone="neg" />
-            <Kpi label={tr("Impuestos y comisiones")} value={fmtIsk(pnl.total_tax)} tone="neg" />
+            <Kpi label={tr("Coste de lo vendido")} value={fmtIsk(pnl.total_cost)} />
+            <Kpi label={tr("Impuestos y comisiones")} value={fmtIsk(pnl.total_tax)} tone={pnl.total_tax > 0 ? "neg" : undefined} />
             <Kpi
               label={tr("Neto tras impuestos")}
               value={fmtIsk(pnl.total_profit - pnl.total_tax)}
-              tone={pnl.total_profit - pnl.total_tax >= 0 ? "pos" : "neg"}
+              tone={tonoSigno(pnl.total_profit - pnl.total_tax)}
             />
           </div>
           <div className="rateo-controls">

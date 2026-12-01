@@ -298,7 +298,7 @@ export function PlanetologiaView({
         <Kpi
           label={tr("Extractores parados")}
           value={fmtSp(dead)}
-          tone={dead > 0 ? "neg" : "pos"}
+          tone={dead > 0 ? "neg" : undefined}
         />
         <Kpi label={tr("Caducan en <24h")} value={fmtSp(soon)} tone={soon > 0 ? "neg" : undefined} />
         <Kpi

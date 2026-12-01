@@ -165,7 +165,6 @@ export function AssetsView(props: {
               <Kpi
                 label={tr("Blueprints (excluidos)")}
                 value={fmtIsk(data.est_value - data.est_value_clean)}
-                tone="neg"
               />
             )}
           </div>

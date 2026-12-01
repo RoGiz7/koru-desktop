@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { tr, getLang } from "./i18n";
 import { fmtIsk, weekKey, daysAgo } from "./format";
-import { Kpi, MultiLineProgress, Donut, Th, DONUT_COLORS, RangePresets, maxOf } from "./charts";
+import { Kpi, MultiLineProgress, Donut, Th, DONUT_COLORS, RangePresets, maxOf, tonoSigno } from "./charts";
 import type { NetworthView, NetworthPoint, WalletView, WalletSeries, WalletCatDay, WalletCharDay } from "./types";
 import { loadJson } from "./staticJson";
 
@@ -294,12 +294,12 @@ export function WalletViewC(props: {
         <>
           <div className="kpis">
             <Kpi label={tr("Balance")} value={fmtIsk(data.balance)} />
-            <Kpi label={tr("Ingresos")} value={fmtIsk(rangeInc)} tone="pos" />
-            <Kpi label={tr("Gastos")} value={fmtIsk(rangeExp)} tone="neg" />
+            <Kpi label={tr("Ingresos")} value={fmtIsk(rangeInc)} />
+            <Kpi label={tr("Gastos")} value={fmtIsk(rangeExp)} />
             <Kpi
               label={tr("Neto")}
               value={fmtIsk(rangeInc - rangeExp)}
-              tone={rangeInc - rangeExp >= 0 ? "pos" : "neg"}
+              tone={tonoSigno(rangeInc - rangeExp)}
             />
             <Kpi label={tr("Movimientos")} value={data.stats.entries} />
           </div>

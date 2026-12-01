@@ -39,8 +39,8 @@ export function ContactosView({
     <>
       <div className="kpis">
         <Kpi label={tr("Contactos")} value={fmtSp(contacts.length)} />
-        <Kpi label={tr("Positivos")} value={fmtSp(goodC)} tone="pos" />
-        <Kpi label={tr("Negativos")} value={fmtSp(badC)} tone="neg" />
+        <Kpi label={tr("Positivos")} value={fmtSp(goodC)} />
+        <Kpi label={tr("Negativos")} value={fmtSp(badC)} />
         {standings && <Kpi label={tr("Standings NPC")} value={fmtSp(standings.length)} />}
       </div>
 

@@ -118,10 +118,15 @@ export function ReconView({ subject }: { subject?: number | "global" }) {
         <div className="kpis">
           <Kpi label={tr("Extraído (base+crít)")} value={fmtSp(r.mining_units)} />
           <Kpi label={tr("Ciclos")} value={fmtInt(r.mining_cycles)} />
-          {r.mining_crit > 0 && <Kpi label={tr("Crítico")} value={fmtSp(r.mining_crit)} tone="pos" />}
-          {r.mining_crit > 0 && <Kpi label={tr("% crítico")} value={`${critPct.toFixed(1)}%`} tone="pos" />}
+          {r.mining_crit > 0 && <Kpi label={tr("Crítico")} value={fmtSp(r.mining_crit)} />}
+          {r.mining_crit > 0 && <Kpi label={tr("% crítico")} value={`${critPct.toFixed(1)}%`} />}
           {r.mining_wasted > 0 && <Kpi label={tr("Desperdiciado")} value={fmtSp(r.mining_wasted)} tone="neg" />}
-          {removed > 0 && <Kpi label={tr("% desperdicio")} value={`${wastePct.toFixed(1)}%`} tone="neg" />}
+          {/* ⚠️ Con `mining_wasted > 0`, como «Desperdiciado», y no con `removed > 0`: así salía un
+              «0.0%» en ROJO a quien no había desperdiciado nada, y también a quien desperdició
+              menos del 0,05 %. Un cero en rojo se lee como un error; por debajo, «< 0.1%». */}
+          {r.mining_wasted > 0 && (
+            <Kpi label={tr("% desperdicio")} value={wastePct < 0.05 ? "< 0.1%" : `${wastePct.toFixed(1)}%`} tone="neg" />
+          )}
         </div>
         {mSeries.labels.length > 1 && (
           <MultiLineProgress
@@ -250,13 +255,13 @@ export function ReconView({ subject }: { subject?: number | "global" }) {
             <Kpi label={tr("Daño hecho")} value={fmtSp(r.combat_dmg_done)} tone="pos" />
             <Kpi label={tr("Daño recibido")} value={fmtSp(r.combat_dmg_taken)} tone="neg" />
             {r.combat_shots_done > 0 && (
-              <Kpi label={tr("% wrecking hecho")} value={`${wreckDonePct.toFixed(1)}%`} tone="pos" />
+              <Kpi label={tr("% wrecking hecho")} value={`${wreckDonePct.toFixed(1)}%`} />
             )}
             {r.combat_shots_taken > 0 && (
               <Kpi label={tr("% wrecking recibido")} value={`${wreckTakenPct.toFixed(1)}%`} />
             )}
-            {hasDps && <Kpi label={tr("DPS medio")} value={fmtInt(avgDps)} tone="pos" />}
-            {hasDps && <Kpi label={tr("DPS pico")} value={fmtInt(r.combat_peak_dps)} tone="pos" />}
+            {hasDps && <Kpi label={tr("DPS medio")} value={fmtInt(avgDps)} />}
+            {hasDps && <Kpi label={tr("DPS pico")} value={fmtInt(r.combat_peak_dps)} />}
             {hasDps && (
               <Kpi
                 label={tr("Tiempo en combate")}

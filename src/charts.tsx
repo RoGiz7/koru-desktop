@@ -118,6 +118,22 @@ export const DONUT_COLORS = [
   "#e5534b", "#2dd4bf", "#f0883e", "#8b949e", "#6e7681",
 ];
 
+/** El tono de un margen, beneficio o balance CON SIGNO. ⚠️ Un cero no lleva color (docs/ESTILO.md,
+ *  regla 1): con `>= 0 ? "pos"` un neto de exactamente 0 salía en verde, como si fuera bien. */
+export function tonoSigno(v: number): "pos" | "neg" | undefined {
+  return v > 0 ? "pos" : v < 0 ? "neg" : undefined;
+}
+
+/** El tono de una eficacia ISK (destruido / (destruido + perdido)). UNA función para las tres que
+ *  hay (las dos de PvP y la de Actividad): antes cada una llevaba su propia condición y la de
+ *  Actividad iba sin color. Sin ISK en juego la eficacia vale 0 sin significar nada (el backend
+ *  devuelve 0 si no hay denominador), y salía en ROJO: ahí, neutro. Con ISK, un 0 % sí es un dato
+ *  (todo lo que entró en juego se perdió) y se queda en rojo. */
+export function tonoEficacia(eficacia: number, iskDestruido: number, iskPerdido: number): "pos" | "neg" | undefined {
+  if (iskDestruido + iskPerdido <= 0) return undefined;
+  return eficacia >= 50 ? "pos" : "neg";
+}
+
 export function Kpi({
   label,
   value,

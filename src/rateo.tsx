@@ -650,16 +650,15 @@ export function RateoView({
           <Kpi label={tr("Precio de las ratas")} value={fmtIsk(rangeGross)} />
         )}
         {rangeGross > 0 && (
-          <Kpi label={tr("Te llegó")} value={`${((totalIsk / rangeGross) * 100).toFixed(1)}%`} tone="pos" />
+          <Kpi label={tr("Te llegó")} value={`${((totalIsk / rangeGross) * 100).toFixed(1)}%`} />
         )}
-        <Kpi label={tr("ISK total (bounty + ESS)")} value={fmtIsk(totalIsk)} tone="pos" />
-        <Kpi label={tr("Bounties")} value={fmtIsk(rangeBounty)} tone="pos" />
-        <Kpi label={tr("ESS")} value={fmtIsk(rangeEss)} tone="pos" />
+        <Kpi label={tr("ISK total (bounty + ESS)")} value={fmtIsk(totalIsk)} />
+        <Kpi label={tr("Bounties")} value={fmtIsk(rangeBounty)} />
+        <Kpi label={tr("ESS")} value={fmtIsk(rangeEss)} />
         <Kpi label={tr("Ratas eliminadas")} value={fmtSp(rangeRats)} />
         <Kpi
           label={tr("Ratas especiales")}
           value={special ? fmtSp(special.total) : "…"}
-          tone={special && special.total > 0 ? "pos" : undefined}
         />
         <Kpi label={tr("ISK / hora (estim.)")} value={fmtIsk(iskPerHour)} />
       </div>
@@ -1023,7 +1022,7 @@ function PapersBlock({
         <>
           <div className="kpis">
             <Kpi label={tr("Papeles en inventario")} value={fmtSp(data.papers_qty)} />
-            <Kpi label={tr("Valor estimado (mercado)")} value={fmtIsk(data.papers_value)} tone="pos" />
+            <Kpi label={tr("Valor estimado (mercado)")} value={fmtIsk(data.papers_value)} />
           </div>
           {groups.length === 0 ? (
             <p className="muted small">
@@ -1038,7 +1037,7 @@ function PapersBlock({
                   </h4>
                   <div className="kpis">
                     <Kpi label={tr("Cantidad")} value={fmtSp(g.qty)} />
-                    <Kpi label={tr("Valor estimado")} value={fmtIsk(g.value)} tone="pos" />
+                    <Kpi label={tr("Valor estimado")} value={fmtIsk(g.value)} />
                   </div>
                   <table className="km-table cat-table">
                     <thead>

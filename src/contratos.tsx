@@ -203,14 +203,14 @@ export function ContratosPanel({
     <>
       <div className="kpis">
         <Kpi label={tr("EN EL LIBRO")} value={String(ledger.total)} />
-        {vivos.length > 0 && <Kpi label={tr("ACTIVOS")} value={String(vivos.length)} tone="pos" />}
-        {nuevos > 0 && <Kpi label={tr("NUEVOS")} value={String(nuevos)} tone="pos" />}
+        {vivos.length > 0 && <Kpi label={tr("ACTIVOS")} value={String(vivos.length)} />}
+        {nuevos > 0 && <Kpi label={tr("NUEVOS")} value={String(nuevos)} />}
         <Kpi label={tr("COMPLETADOS")} value={String(stats.completados)} />
         {stats.fallidos > 0 && (
           <Kpi label={tr("SIN COMPLETAR")} value={String(stats.fallidos)} tone="neg" />
         )}
         <Kpi label={tr("PERSONAS")} value={String(porPersona.size)} />
-        {stats.iskDentro > 0 && <Kpi label={tr("ISK RECIBIDOS")} value={fmtIsk(stats.iskDentro)} tone="pos" />}
+        {stats.iskDentro > 0 && <Kpi label={tr("ISK RECIBIDOS")} value={fmtIsk(stats.iskDentro)} />}
         {stats.m3 > 0 && (
           <Kpi label={tr("m³ MOVIDOS")} value={Math.round(stats.m3).toLocaleString()} />
         )}

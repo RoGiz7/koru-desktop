@@ -457,7 +457,7 @@ export function MineriaView({
             llenar la última fila al partirse) se estiraban aunque cupieran en una. El botón de al
             lado ya se va a la derecha con el `space-between` de `.km-header`. */}
         <div className="kpis">
-          <Kpi label={modeLabel} value={valFmt(rangeValue)} tone={mode === "units" || mode === "m3" ? undefined : "pos"} />
+          <Kpi label={modeLabel} value={valFmt(rangeValue)}  />
           <Kpi label={tr("Unidades minadas")} value={fmtSp(rangeUnits)} />
           <Kpi label={tr("Tipos de mineral")} value={fmtSp(oreRows.length)} />
         </div>
@@ -759,7 +759,7 @@ function AbyssalsEstimateBlock({ data, busy }: { data: AbyssalsData | null; busy
         <>
           <div className="kpis">
             <Kpi label={tr("Runs estimadas")} value={fmtSp(data.runs_est)} />
-            <Kpi label={tr("ISK en filamentos")} value={fmtIsk(data.isk_spent)} tone="neg" />
+            <Kpi label={tr("ISK en filamentos")} value={fmtIsk(data.isk_spent)} />
             <Kpi label={tr("Tipos de filamento")} value={fmtSp(data.by_filament.length)} />
           </div>
           <div className="top-list">

@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { tr } from "./i18n";
 import { fmtIsk, fmtSp, shipIcon, zkillUrl, daysAgo, weekKey } from "./format";
-import { Kpi, Bars, Th, MultiLineProgress, RangePresets } from "./charts";
+import { Kpi, Bars, Th, MultiLineProgress, RangePresets, tonoEficacia } from "./charts";
 import { loadNewEden } from "./neweden";
 import type { PvpStats, PvpTrendPoint, KillmailRow, NameCount, TopSeriesPoint, GamelogPvpRow, GamelogPvpDay } from "./types";
 import { openExternal } from "./openExternal";
@@ -246,7 +246,7 @@ function UnifiedPvpChart({
           <Kpi label="Losses" value={fmtSp(losses)} tone="neg" />
           <Kpi label={tr("ISK destruido")} value={fmtIsk(iskD)} tone="pos" />
           <Kpi label={tr("ISK perdido")} value={fmtIsk(iskL)} tone="neg" />
-          <Kpi label={tr("Eficacia")} value={`${eff.toFixed(0)}%`} tone={eff >= 50 ? "pos" : "neg"} />
+          <Kpi label={tr("Eficacia")} value={`${eff.toFixed(0)}%`} tone={tonoEficacia(eff, iskD, iskL)} />
         </div>
       ) : (
         <div className="kpis" style={{ marginTop: "0.6rem" }}>
@@ -459,7 +459,7 @@ export function PvpView(props: {
             <Kpi label={tr("Solo kills")} value={stats.solo_kills} />
             <Kpi label={tr("Final blows")} value={stats.final_blows} />
             <Kpi label={tr("Top damage")} value={stats.top_damage_kills} />
-            <Kpi label={tr("Eficacia ISK")} value={`${stats.efficiency.toFixed(1)}%`} tone={stats.efficiency >= 50 ? "pos" : "neg"} />
+            <Kpi label={tr("Eficacia ISK")} value={`${stats.efficiency.toFixed(1)}%`} tone={tonoEficacia(stats.efficiency, stats.isk_destroyed, stats.isk_lost)} />
             <Kpi label={tr("ISK destruido")} value={fmtIsk(stats.isk_destroyed)} tone="pos" />
             <Kpi label={tr("ISK perdido")} value={fmtIsk(stats.isk_lost)} tone="neg" />
           </div>

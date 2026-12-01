@@ -21,7 +21,7 @@ import { loadShipRows, type ShipRow } from "./flotas";
 import type { CharacterCard } from "./types";
 import { tr } from "./i18n";
 import { fmtSp, fmtIsk, typeIcon } from "./format";
-import { Kpi, MultiLineProgress, RangePresets } from "./charts";
+import { Kpi, MultiLineProgress, RangePresets, tonoSigno } from "./charts";
 import { agregarIsk } from "./escalacionesIsk";
 import { iskCorto } from "./isk";
 import { EscalacionDetalle } from "./escalacionDetalle";
@@ -1264,10 +1264,10 @@ export function EscalacionesView({
             {/* Mismo criterio que las series: un KPI en cero de algo que nunca has hecho ocupa
                 sitio y no dice nada. El «Neto» sale siempre porque es el resumen. */}
             {serie.tBotin > 0 && (
-              <Kpi label={tr("Botín (las que corriste)")} value={fmtIsk(serie.tBotin)} tone="pos" />
+              <Kpi label={tr("Botín (las que corriste)")} value={fmtIsk(serie.tBotin)} />
             )}
             {serie.tVenta > 0 && (
-              <Kpi label={tr("Ventas (las que vendiste)")} value={fmtIsk(serie.tVenta)} tone="pos" />
+              <Kpi label={tr("Ventas (las que vendiste)")} value={fmtIsk(serie.tVenta)} />
             )}
             {serie.tPerdido > 0 && (
               <Kpi label={tr("Naves perdidas")} value={fmtIsk(serie.tPerdido)} tone="neg" />
@@ -1281,7 +1281,7 @@ export function EscalacionesView({
               <Kpi
                 label={tr("Neto")}
                 value={fmtIsk(serie.tBotin + serie.tVenta - serie.tPerdido)}
-                tone={serie.tBotin + serie.tVenta - serie.tPerdido < 0 ? "neg" : "pos"}
+                tone={tonoSigno(serie.tBotin + serie.tVenta - serie.tPerdido)}
               />
             )}
           </div>
