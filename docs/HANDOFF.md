@@ -27,6 +27,12 @@ decide.
 - **En pantalla no se puede ver sin provocar el fallo**: lo normal es que no salga nada, igual que
   antes. Lo que sí cambia: si vuelve a salir «Camino: fallo», ya no es un fallo suelto, es que lleva
   ~8 s fallando seguido, y el tooltip dice el error.
+- **Aparte** (commit «Escalaciones: caducar mira antes de escribir»): `escalaciones_caducar()`
+  primero lee si hay algo vencido y solo entonces hace el `UPDATE`. Antes pedía el bloqueo de
+  escritura cada 30 s para nada. Si la hipótesis de E/S fuera cierta, esto quita la escritura del
+  latido, pero **no demuestra ni arregla esa causa**. Tests en `tests_caducar_escalaciones`.
+- 📋 **Visto de paso, sin tocar:** `commands.rs:1010` y `:1114` llaman a `escalaciones_caducar()`
+  con `let _ =`, tragándose el error (contra la regla de CLAUDE.md). Si falla ahí, nadie lo ve.
 
 ## ▶ RETOMAR AQUÍ (30-11, remates tras la 0.59.0)
 

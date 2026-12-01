@@ -7864,12 +7864,30 @@ impl Db {
     ///
     /// Las vendidas quedan fuera: para ellas «caducada» no es un fracaso tuyo — la corrió el
     /// comprador o no, pero tú ya cobraste. Su cierre es haber retirado el acceso.
+    ///
+    /// ⚠️ MIRA ANTES DE ESCRIBIR. El mapa la llama cada 30 s (`plan_paradas_empezadas`) y casi
+    ///    nunca hay nada que caducar. Un `UPDATE` pide el bloqueo de escritura de la BD aunque no
+    ///    toque ninguna fila, y era la única escritura de ese latido. Ahora, sin nada vencido, solo
+    ///    se lee. La lectura y la escritura van bajo el MISMO candado y con la MISMA hora y la MISMA
+    ///    condición (`CADUCABLE`), así que entre las dos no puede colarse nada de Koru.
     pub fn escalaciones_caducar(&self) -> AppResult<usize> {
+        const CADUCABLE: &str = "modo='propia' AND estado='pendiente' AND caduca_at < ?1";
         let conn = self.conn.lock().unwrap();
+        let ahora = chrono::Utc::now().to_rfc3339();
+        let hay: bool = conn.query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM escalaciones WHERE {CADUCABLE})"),
+            [&ahora],
+            |r| r.get(0),
+        )?;
+        if !hay {
+            return Ok(0);
+        }
         let n = conn.execute(
-            "UPDATE escalaciones SET estado='caducada', cerrada_at = COALESCE(cerrada_at, \
-             caduca_at) WHERE modo='propia' AND estado='pendiente' AND caduca_at < ?1",
-            [chrono::Utc::now().to_rfc3339()],
+            &format!(
+                "UPDATE escalaciones SET estado='caducada', cerrada_at = COALESCE(cerrada_at, \
+                 caduca_at) WHERE {CADUCABLE}"
+            ),
+            [&ahora],
         )?;
         Ok(n)
     }
@@ -10320,5 +10338,78 @@ mod medir_sobre_copia {
             let c = t.elapsed().as_secs_f64() * 1000.0;
             println!("vuelta {vuelta}: bitacora {a:.0} ms · bitacora_series {b:.0} ms · pvp_stats_global {c:.0} ms");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests_caducar_escalaciones {
+    use super::*;
+
+    fn bd(nombre: &str) -> (std::path::PathBuf, Db) {
+        let tmp = std::env::temp_dir().join(format!("koru-cad-{nombre}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        let db = Db::open(tmp.join("koru.db")).unwrap();
+        // Sin espera: si alguien pide escribir con la BD cogida por otro, que falle YA, que es justo
+        // lo que se mira aquí (con los 5 s de rusqlite el test tardaría 5 s en decir lo mismo).
+        db.conn.lock().unwrap().busy_timeout(std::time::Duration::ZERO).unwrap();
+        (tmp, db)
+    }
+
+    fn meter(db: &Db, modo: &str, estado: &str, caduca: &str) -> i64 {
+        let c = db.conn.lock().unwrap();
+        c.execute(
+            "INSERT INTO escalaciones (modo, estado, abierta_at, caduca_at) VALUES (?1, ?2, '2000-01-01T00:00:00+00:00', ?3)",
+            [modo, estado, caduca],
+        )
+        .unwrap();
+        c.last_insert_rowid()
+    }
+
+    /// ★ Sin nada vencido, NO pide el bloqueo de escritura: con otra conexión escribiendo (y sin
+    /// espera), la de antes fallaba con «database is locked»; esta solo lee y contesta 0.
+    #[test]
+    fn sin_nada_vencido_no_escribe() {
+        let (tmp, db) = bd("sin");
+        meter(&db, "propia", "pendiente", "2999-01-01T00:00:00+00:00"); // aún no caduca
+        meter(&db, "venta", "en_venta", "2000-01-02T00:00:00+00:00"); // vencida, pero vendida
+        meter(&db, "propia", "hecha", "2000-01-02T00:00:00+00:00"); // vencida, pero cerrada
+        let otra = rusqlite::Connection::open(tmp.join("koru.db")).unwrap();
+        otra.execute_batch("BEGIN IMMEDIATE").unwrap();
+        let r = db.escalaciones_caducar();
+        otra.execute_batch("ROLLBACK").unwrap();
+        assert_eq!(r.unwrap(), 0, "sin nada que caducar no hay que pedir escritura");
+        drop(otra);
+        drop(db);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// Con algo vencido SÍ escribe (la lectura no esconde la escritura que toca): con la BD cogida
+    /// por otro, falla y se ve; soltada, marca solo la propia pendiente vencida, con su hora de cierre.
+    #[test]
+    fn con_algo_vencido_marca_solo_esa() {
+        let (tmp, db) = bd("con");
+        let futura = meter(&db, "propia", "pendiente", "2999-01-01T00:00:00+00:00");
+        let vencida = meter(&db, "propia", "pendiente", "2000-01-02T00:00:00+00:00");
+        let vendida = meter(&db, "venta", "en_venta", "2000-01-02T00:00:00+00:00");
+        let otra = rusqlite::Connection::open(tmp.join("koru.db")).unwrap();
+        otra.execute_batch("BEGIN IMMEDIATE").unwrap();
+        assert!(db.escalaciones_caducar().is_err(), "con una vencida tiene que intentar escribir");
+        otra.execute_batch("ROLLBACK").unwrap();
+        drop(otra);
+        assert_eq!(db.escalaciones_caducar().unwrap(), 1);
+        let estado = |id: i64| -> (String, Option<String>) {
+            db.conn
+                .lock()
+                .unwrap()
+                .query_row("SELECT estado, cerrada_at FROM escalaciones WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
+                .unwrap()
+        };
+        assert_eq!(estado(vencida), ("caducada".into(), Some("2000-01-02T00:00:00+00:00".into())));
+        assert_eq!(estado(futura).0, "pendiente");
+        assert_eq!(estado(vendida).0, "en_venta");
+        assert_eq!(db.escalaciones_caducar().unwrap(), 0, "la segunda vez ya no queda nada");
+        drop(db);
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 }
