@@ -5035,17 +5035,23 @@ h4 {
 }
 
 /* ===== Header de sección consistente (Fase 2) ===== */
+/* La línea de debajo, de lado a lado, es la ÚNICA marca de facción de la cabecera (docs/ESTILO.md,
+   regla 1: el acento va al marco). El título, en la tipografía de títulos y en `--fg`. */
 .section-header {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--accent-border);
   flex-wrap: wrap;
 }
 
 .section-header .sh-title {
-  font-size: 1.15rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
   margin: 0;
   color: var(--fg);
 }
@@ -5058,14 +5064,17 @@ h4 {
 /* Aviso de DOWNTIME bajo la cabecera de sección. Informativo, no una alarma: el rojo de Koru
    está reservado al intel (algo que te puede matar) y un downtime no es eso — es ámbar, el mismo
    registro que el aviso del modo gráfico de Linux. Ocupa poco y se va solo cuando TQ vuelve. */
+/* Con las variables de `.ko-franja.ojo`: 1 px, esquinas rectas, sin el borde grueso a un lado
+   (regla 5). No es `.ko-franja` en el marcado porque esa es flex, y aquí el texto, la explicación
+   en gris y los botones tienen que fluir como un párrafo.
+   ⚠️ El margen negativo es la MITAD del hueco de la cabecera, no el hueco entero: entero, el borde
+   del aviso quedaba pegado a la línea de acento de debajo del título y se leían como una sola. */
 .dt-aviso {
-  margin: calc(var(--space-3) * -1) 0 var(--space-3);
-  padding: 6px 10px;
-  border: 1px solid rgba(210, 160, 60, 0.35);
-  border-left: 3px solid rgba(210, 160, 60, 0.9);
-  border-radius: 6px;
-  background: rgba(210, 160, 60, 0.08);
-  color: var(--fg);
+  margin: calc(var(--space-3) * -0.5) 0 var(--space-3);
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  color: var(--warn);
 }
 
 /* ===== Mapa: barra de filtros inferior + panel de contexto (rediseño tipo mapa oficial) ===== */
