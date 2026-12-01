@@ -10077,7 +10077,6 @@ button.cz-calor-h:hover,
   gap: 0.35rem;
   padding: 3px 9px 3px 7px;
   border: 1px solid #2f5a6b;
-  border-radius: 999px;
   background: #16222a;
   color: #cfe6f2;
   font-size: 12px;
@@ -10288,7 +10287,6 @@ button.cz-calor-h:hover,
   margin-bottom: 6px;
   background: var(--bg-control);
   border: 1px solid var(--border);
-  border-radius: 6px;
   padding: 6px 8px;
   color: inherit;
 }
@@ -10297,7 +10295,6 @@ button.cz-calor-h:hover,
   margin-bottom: 6px;
   background: none;
   border: 1px solid var(--border);
-  border-radius: 6px;
   padding: 3px 8px;
   color: var(--accent-text);
   cursor: pointer;
@@ -10320,7 +10317,6 @@ button.cz-calor-h:hover,
   text-align: left;
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 8px 10px;
   cursor: pointer;
   color: inherit;
@@ -10400,12 +10396,10 @@ button.cz-calor-h:hover,
   min-width: 0;
   background: var(--bg-surface-2); /* reserva: el color real lo pone el tono del autor, inline */
   border: 1px solid var(--border);
-  border-radius: 10px 10px 10px 3px; /* colita a la izquierda */
   padding: 3px 9px;
   margin: 1px 0;
 }
 .soc-msg.mio {
-  border-radius: 10px 10px 3px 10px; /* colita a la derecha */
 }
 .soc-linea {
   line-height: 1.35;
@@ -10493,7 +10487,6 @@ button.cz-calor-h:hover,
   align-items: center;
   gap: 8px;
   padding: 3px 6px;
-  border-radius: 6px;
 }
 .flt-miembro:hover {
   background: var(--bg-surface-2);
@@ -10601,7 +10594,6 @@ button.cz-calor-h:hover,
   text-align: left;
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 8px 10px;
   cursor: pointer;
   color: inherit;
@@ -10635,7 +10627,6 @@ button.cz-calor-h:hover,
   align-items: center;
   gap: 7px;
   padding: 2px 4px;
-  border-radius: 6px;
 }
 .ops-ev:hover {
   background: var(--bg-surface-2);
@@ -10700,7 +10691,6 @@ button.cz-calor-h:hover,
   height: 16px;
   background: var(--bg-surface); /* el fondo ES la ausencia: lo que no tiene banda no estaba */
   border: 1px solid var(--border);
-  border-radius: 4px;
   overflow: hidden;
 }
 .ops-cinta-tramo {
@@ -10835,7 +10825,6 @@ button.cz-calor-h:hover,
   top: 0;
   width: 4px;
   height: 8px;
-  border-radius: 2px;
   transform: translateX(-50%);
 }
 .pb-marca.kill {
@@ -10869,7 +10858,6 @@ button.cz-calor-h:hover,
 }
 .pb-linea {
   padding: 3px 6px;
-  border-radius: 4px;
   font-size: 0.85rem;
   line-height: 1.35;
 }
@@ -10959,7 +10947,6 @@ button.cz-calor-h:hover,
   gap: 6px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 8px;
   padding: 6px 10px;
 }
 .ops-dest-ico {
@@ -10993,7 +10980,6 @@ button.cz-calor-h:hover,
 .fp-card {
   background: var(--bg-surface, #242424);
   border: 1px solid var(--border, #333);
-  border-radius: 10px;
   padding: 16px 18px;
   width: min(520px, 92vw);
   max-height: 84vh;
@@ -11077,16 +11063,11 @@ button.cz-calor-h:hover,
   align-items: center;
   gap: 4px;
   background: var(--bg-control, #2f2f2f);
-  border-radius: 5px;
   padding: 1px 7px 1px 3px;
-}
-.fp-nave img {
-  border-radius: 3px;
 }
 .fp-nota {
   background: var(--bg-control, #2f2f2f);
   border-left: 3px solid var(--accent-border, #4f9cff);
-  border-radius: 4px;
   padding: 6px 9px;
   margin: 5px 0;
   white-space: pre-wrap;
@@ -11125,7 +11106,6 @@ button.cz-calor-h:hover,
   width: 230px;
   background: rgba(20, 26, 36, 0.92);
   border: 1px solid var(--border, #333);
-  border-radius: 8px;
   padding: 4px 8px;
 }
 .map-search-ico {
@@ -11154,7 +11134,6 @@ button.cz-calor-h:hover,
    el patrón «el vacío enseña» que ya funcionó en el modal de Notas, aplicado al arranque. */
 .bienvenida {
   border: 1px solid var(--accent-border);
-  border-radius: 10px;
   padding: 16px 18px;
   margin: 0 0 14px;
 }
@@ -11227,7 +11206,6 @@ button.cz-calor-h:hover,
   margin: 0 0 10px;
   padding: 7px 10px;
   border: 1px dashed var(--border);
-  border-radius: 8px;
   font-size: 0.84rem;
   color: var(--fg-muted-2);
 }
@@ -11252,7 +11230,6 @@ button.cz-calor-h:hover,
 .guia-tab {
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 6px;
   color: var(--fg-muted-2);
   cursor: pointer;
   font: inherit;
@@ -11282,7 +11259,6 @@ button.cz-calor-h:hover,
   display: grid;
   place-items: center;
   border: 1px solid var(--accent-border);
-  border-radius: 50%;
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -11292,7 +11268,6 @@ button.cz-calor-h:hover,
   flex: none;
   background: transparent;
   border: 1px solid var(--accent-border);
-  border-radius: 6px;
   color: var(--fg);
   cursor: pointer;
   font: inherit;
@@ -11326,7 +11301,6 @@ button.cz-calor-h:hover,
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--border);
-  border-radius: 999px;
   overflow: hidden;
 }
 /* El plan abierto se marca con el BORDE, no rellenando el fondo con --accent: ese token es fondo
@@ -11351,7 +11325,6 @@ button.cz-calor-h:hover,
   min-width: 0;
   background: transparent;
   border: 1px dashed var(--border);
-  border-radius: 6px;
   color: var(--fg);
   font: inherit;
   padding: 4px 8px;
@@ -11385,7 +11358,6 @@ button.cz-calor-h:hover,
 .plan-barra {
   margin-top: 3px;
   height: 4px;
-  border-radius: 999px;
   background: var(--bg-hover, rgba(255, 255, 255, 0.08));
   overflow: hidden;
 }
@@ -11396,7 +11368,6 @@ button.cz-calor-h:hover,
   display: block;
   height: 100%;
   background: var(--accent-border);
-  border-radius: 999px;
 }
 /* Completo = verde, el mismo de la flota en el mapa: «esto ya está» merece leerse sin comparar. */
 .plan-barra > span.plan-barra-full { background: #3fb950; }
@@ -11411,7 +11382,6 @@ button.cz-calor-h:hover,
   margin: 6px 0;
   padding: 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
 }
 .plan-grupo-cab {
   display: flex;
@@ -11430,7 +11400,6 @@ button.cz-calor-h:hover,
   gap: 5px;
   padding: 2px 8px 2px 3px;
   border: 1px solid var(--border);
-  border-radius: 999px;
   font-size: 0.82rem;
   white-space: nowrap;
 }
@@ -11452,7 +11421,6 @@ button.cz-calor-h:hover,
 .nota-trig .nota-hechas,
 .nota-pilotos .nota-hechas {
   border: 1px dashed var(--border);
-  border-radius: 6px;
   padding: 1px 6px;
   color: var(--fg-muted-2);
 }
@@ -11499,7 +11467,6 @@ button.cz-calor-h:hover,
   gap: 8px;
   padding: 7px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
   background: var(--bg-surface, rgba(255, 255, 255, 0.02));
 }
 .nv-fila.pin { border-color: var(--accent-border); }
@@ -11520,7 +11487,6 @@ button.cz-calor-h:hover,
   gap: 4px;
   padding: 1px 6px;
   border: 1px solid var(--border);
-  border-radius: 999px;
   white-space: nowrap;
 }
 /* El disparador se distingue del resto de anclas: no dice DÓNDE está la nota, dice que va a sonar. */
@@ -11556,7 +11522,6 @@ button.cz-calor-h:hover,
   min-width: 60px;
   max-width: 220px;
   height: 6px;
-  border-radius: 999px;
   background: var(--border);
   overflow: hidden;
 }
@@ -11586,7 +11551,6 @@ button.cz-calor-h:hover,
   color: var(--text);
   background: var(--panel-2);
   border: 1px dashed var(--border);
-  border-radius: 4px;
 }
 .nd-qty:focus { border-style: solid; border-color: var(--accent-border); outline: none; }
 .nd-paso.nueva input[type="text"] {
@@ -11594,7 +11558,6 @@ button.cz-calor-h:hover,
   min-width: 0;
   background: transparent;
   border: 1px dashed var(--border);
-  border-radius: 6px;
   color: var(--fg);
   font: inherit;
   padding: 3px 7px;
@@ -11658,7 +11621,6 @@ button.cz-calor-h:hover,
    que queda y no del estado: se lee sin leer. ---- */
 .esc-nueva {
   border: 1px solid var(--border, #333);
-  border-radius: 8px;
   padding: 0.7rem 0.8rem;
   margin: 0.8rem 0;
 }
@@ -11703,7 +11665,6 @@ button.cz-calor-h:hover,
 .campo-texto {
   box-sizing: border-box;
   font-size: 0.9rem;
-  border-radius: 8px;
   padding: 0.4rem 0.6rem;
   border: 1px solid #3a3a3a;
   background: #2f2f2f;
@@ -11713,7 +11674,6 @@ button.cz-calor-h:hover,
   width: 100%;
   box-sizing: border-box;
   font-size: 0.9rem;
-  border-radius: 8px;
   padding: 0.4rem 0.6rem;
   border: 1px solid #3a3a3a;
   background: #2f2f2f;
@@ -11763,7 +11723,6 @@ button.cz-calor-h:hover,
   z-index: 30;
   background: var(--panel, #12171f);
   border: 1px solid var(--border, #333);
-  border-radius: 6px;
   overflow: hidden;
 }
 .esc-sug button {
@@ -11799,7 +11758,6 @@ button.cz-calor-h:hover,
 }
 .esc-ico {
   flex: 0 0 auto;
-  border-radius: 4px;
 }
 .esc-main {
   flex: 1 1 auto;
@@ -11875,7 +11833,6 @@ button.cz-calor-h:hover,
 .esc-nave {
   width: 9rem;
   padding: 0.2rem 0.4rem;
-  border-radius: 4px;
   border: 1px solid var(--border, #3a3f4b);
   background: var(--input-bg, #1b1f27);
   color: inherit;
@@ -11925,7 +11882,6 @@ button.cz-calor-h:hover,
   gap: 0.35rem;
   padding: 0.9rem 1rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
   background: var(--panel, #12171f);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
 }
@@ -11974,7 +11930,6 @@ button.cz-calor-h:hover,
   overflow-y: auto;
   margin-top: 0.4rem;
   border: 1px solid var(--border);
-  border-radius: 6px;
 }
 .esc-det-loot table {
   margin: 0;
@@ -12045,7 +12000,6 @@ button.cz-calor-h:hover,
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--border, #30363d);
   border-left: 3px solid rgba(248, 81, 73, 0.55);
-  border-radius: 6px;
   background: rgba(255, 255, 255, 0.02);
 }
 .ped-card.ped-ok { border-left-color: rgba(63, 185, 80, 0.75); }
@@ -12079,7 +12033,6 @@ button.cz-calor-h:hover,
   margin: 0.6rem 0;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--accent-border, #4f9cff);
-  border-radius: 6px;
   background: rgba(79, 156, 255, 0.05);
 }
 .ped-form h4 { margin: 0 0 0.4rem; }
