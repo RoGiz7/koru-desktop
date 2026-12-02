@@ -312,6 +312,7 @@ export function PlanetologiaView({
               characters={characters}
               indicePlanetas={indicePlanetas}
               nombre={posible.nombre}
+              details={details}
             />
           )
         ))}

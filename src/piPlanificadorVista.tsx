@@ -9,7 +9,7 @@ import { useMemo, useState } from "react";
 import { tr } from "./i18n";
 import { fmtSp, typeIcon } from "./format";
 import { nombrePlaneta } from "./planetas";
-import type { Character, PiSchematic } from "./types";
+import type { Character, PiSchematic, PlanetDetail } from "./types";
 import { Kpi } from "./charts";
 import { usePref } from "./usePref";
 import { enteroCasilla } from "./piCasilla";
@@ -31,6 +31,7 @@ import {
 } from "./piPlanificador";
 import { avisosHangares, duracionTexto, partido, pistaTexto, valorTexto } from "./piPosibleVista";
 import { TablaGuardados, TablaLotes, TablaSiguiente, TablaSostenido } from "./piPlanificadorTablas";
+import { QuienPuede } from "./piPersonajesVista";
 
 type Modo = "lotes" | "sostenido";
 type VistaPi = "visual" | "tablas";
@@ -147,7 +148,13 @@ type Props = {
   characters: Character[];
   indicePlanetas: ReadonlyMap<number, number> | null;
   nombre: (t: number) => string;
+  /** El detalle de las colonias que ya cargó la vista («Quién puede hacerlo» lo reaprovecha). */
+  details: ReadonlyMap<string, PlanetDetail>;
 };
+
+/** Las casillas de fábricas, compartidas por «Por lotes» y «Quién puede hacerlo» (misma
+ *  preferencia). Viven arriba: dos usePref con la misma clave no se enteran el uno del otro. */
+type CasillasFab = { av: string; setAv: (v: string) => void; alta: string; setAlta: (v: string) => void };
 
 export function PiPlanificadorVista(p: Props) {
   const tiers = useMemo(() => tiersPi(p.esquemas), [p.esquemas]);
@@ -158,6 +165,13 @@ export function PiPlanificadorVista(p: Props) {
   const [vista, setVista] = usePref<VistaPi>("koru-pi-vista", "visual", esVista);
   const nombres = new Map(p.characters.map((c) => [c.character_id, c.name]));
   const nombrePj = (id: number) => nombres.get(id) ?? `#${id}`;
+  const [avTxt, setAv] = usePref<string>("koru-pi-plan-fab-avanzada", AUTO, esTexto);
+  const [altaTxt, setAlta] = usePref<string>("koru-pi-plan-fab-alta", AUTO, esTexto);
+  const instaladas = useMemo(() => fabricasInstaladas(p.flujo, p.esquemas), [p.flujo, p.esquemas]);
+  const valorCasilla = (txt: string, c: "avanzada" | "alta") =>
+    txt === AUTO ? (instaladas[c] > 0 ? String(instaladas[c]) : "") : txt;
+  const fab: CasillasFab = { av: valorCasilla(avTxt, "avanzada"), setAv, alta: valorCasilla(altaTxt, "alta"), setAlta };
+  const esP4 = (tiers.get(objetivo) ?? 0) === 4;
 
   return (
     <>
@@ -185,10 +199,27 @@ export function PiPlanificadorVista(p: Props) {
             </button>
           </div>
           {modo === "lotes" ? (
-            <Lotes {...p} objetivo={objetivo} tierObjetivo={tiers.get(objetivo) ?? 0} nombrePj={nombrePj} vista={vista} />
+            <Lotes {...p} objetivo={objetivo} tierObjetivo={tiers.get(objetivo) ?? 0} nombrePj={nombrePj} vista={vista} fab={fab} />
           ) : (
             <Sostenido {...p} objetivo={objetivo} nombrePj={nombrePj} vista={vista} />
           )}
+          <QuienPuede
+            characters={p.characters}
+            details={p.details}
+            avanzadas={entero(fab.av)}
+            alta={entero(fab.alta)}
+            esP4={esP4}
+            vista={vista}
+            casillaAv={
+              // En «Por lotes» la casilla ya está arriba (es la misma); en Sostenido se escribe aquí.
+              modo === "sostenido" ? (
+                <label>
+                  <span className="ko-etiqueta">{tr("Fábricas avanzadas")}</span>
+                  <Casilla valor={fab.av} onCambio={fab.setAv} />
+                </label>
+              ) : null
+            }
+          />
         </>
       )}
     </>
@@ -262,15 +293,11 @@ function Selector({
   );
 }
 
-function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (id: number) => string; vista: VistaPi }) {
+function Lotes(
+  p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (id: number) => string; vista: VistaPi; fab: CasillasFab },
+) {
   const [cantidadTxt, setCantidad] = usePref<string>("koru-pi-plan-cantidad", "", esTexto);
-  const [avTxt, setAv] = usePref<string>("koru-pi-plan-fab-avanzada", AUTO, esTexto);
-  const [altaTxt, setAlta] = usePref<string>("koru-pi-plan-fab-alta", AUTO, esTexto);
-  const instaladas = useMemo(() => fabricasInstaladas(p.flujo, p.esquemas), [p.flujo, p.esquemas]);
-  const valorCasilla = (txt: string, c: "avanzada" | "alta") =>
-    txt === AUTO ? (instaladas[c] > 0 ? String(instaladas[c]) : "") : txt;
-  const av = valorCasilla(avTxt, "avanzada");
-  const alta = valorCasilla(altaTxt, "alta");
+  const { av, setAv, alta, setAlta } = p.fab;
   const esP4 = p.tierObjetivo === 4;
 
   const r = useMemo((): { ok: ResultadoLotes } | { error: string } => {
