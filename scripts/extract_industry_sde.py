@@ -81,6 +81,11 @@ CLASE_POR_GRUPO = {1042: "basica", 1034: "avanzada", 1040: "avanzada", 1041: "al
 GRUPO_CENTRO_MANDO, GRUPO_ALMACEN, GRUPO_LANZADERA, GRUPO_ECU = 1027, 1029, 1030, 1063
 A_POWER_LOAD, A_CPU_LOAD, A_POWER_OUT, A_CPU_OUT, A_RESTRICCION = 15, 49, 11, 48, 1632
 A_CABEZAL_CPU, A_CABEZAL_POWER = 1690, 1691
+# Las dos skills que deciden cuántos planetas lleva un personaje y a qué nivel: Interplanetary
+# Consolidation (2495) y Command Center Upgrades (2505). Sus nombres van en este fichero en los DOS
+# idiomas porque skill_names.json solo trae el inglés, y escribirlos a mano es la vía segura para
+# que acaben diciendo algo distinto que el juego.
+SKILLS_PI = (2495, 2505)
 
 
 def edificios_pi(z: zipfile.ZipFile) -> tuple:
@@ -185,12 +190,22 @@ def edificios_pi(z: zipfile.ZipFile) -> tuple:
     if niveles is not None and niveles != CENTRO_MANDO_ESPERADO:
         fallos.append("centro de mando: el SDE dice %s y lo comprobado a mano %s" % (niveles, CENTRO_MANDO_ESPERADO))
 
+    skills = {}
+    for sid in SKILLS_PI:
+        t = tipos.get(sid)
+        nombre = (t or {}).get("name") or {}
+        if not t or not t.get("published") or not nombre.get("es") or not nombre.get("en"):
+            fallos.append("la skill %s no está publicada o le falta el nombre en algún idioma" % sid)
+            continue
+        skills[str(sid)] = {"es": nombre["es"], "en": nombre["en"]}
+
     datos = {
         "nota": "MW y tf de cada edificio de PI, y del centro de mando por nivel (0 a 5). El nivel 0 es "
                 "el centro de mando publicado; los niveles 1 a 5, los tipos sin publicar Limited, Standard, "
                 "Improved, Advanced y Elite Command Center (extract_industry_sde.py).",
         "clases": clases,
         "centroMando": [[int(a), int(b)] for a, b in (niveles or [])],
+        "skills": skills,
     }
     return datos, fallos
 
