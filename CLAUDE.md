@@ -96,7 +96,7 @@ python scripts/sde_check.py      # ¿nos importa esta release? qué tablas y qu�
 ```
 
 1. 🚨 **LOS ZIPS DEL SDE VIVEN EN LA CARPETA HERMANA**, no en la de dentro:
-   **`../documentacion/sde-source/`** visto desde la raíz del repo. Los 26 extractores sin
+   **`../documentacion/sde-source/`** visto desde la raíz del repo. Los 28 extractores sin
    argumentos hacen `sorted(glob(RAIZ/".."/"documentacion"/"sde-source"/"*jsonl.zip"))[-1]`.
    Bajar el zip a `documentacion/sde-source/` (la de dentro) lo deja donde NADIE lo lee, y —peor—
    una comprobación escrita con esa misma ruta relativa **imprime el zip nuevo en verde mientras
@@ -107,7 +107,8 @@ python scripts/sde_check.py      # ¿nos importa esta release? qué tablas y qu�
 3. **Orden de regeneración** (no hay lanzador, se lanzan a mano):
    `extract_ships` → `extract_neweden` → `extract_industry_sde` → `extract_bp_tree` →
    `extract_industry_rigs` → `extract_rig_targets` → `extract_places_i18n` /
-   `extract_ship_names_i18n` / `extract_ship_cargo` → el resto.
+   `extract_ship_names_i18n` / `extract_ship_cargo` → el resto (entre ellos `extract_planet_index`,
+   que no depende de ningún otro: el nombre de cada colonia en Planetología).
    Solo `bp_tree`, `industry_rigs` e `industry_sde` reciben `<zip> <public>`; los demás, nada.
 4. **LA PRUEBA DE ORO para cualquier cambio en un generador**: ejecútalo con el SDE **ANTERIOR** y
    exige que reproduzca **byte a byte** el fichero que ya existía. Si no lo reproduce, el que está
