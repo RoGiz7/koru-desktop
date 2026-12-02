@@ -1,13 +1,51 @@
-# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; Planetología 1 y 2 «Posible» SUBIDAS a `origin/main` hasta `8264532`, sin publicar; en local y sin push: Planetología 3A «Planificador» y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; Planetología 1, 2 «Posible» y 3A «Planificador» SUBIDAS a `origin/main` hasta `a2d37f2`, sin publicar; en local y sin push: Planetología 3B «Quién puede hacerlo» y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (02-12, noche tarde) · Planetología 3A, «Planificador»: en local y SIN push; visto una vez en pantalla
+## ▶ RETOMAR AQUÍ (02-12, noche) · Planetología 3B, «Quién puede hacerlo»: en local y SIN push; SIN ver en pantalla
 
-**Estado:** once commits encima de `8264532` (lo que hay en `origin/main`), de `f502c25` al de
-este HANDOFF. **Sin push.** El brief es `documentacion/brief-planetologia-3a-planificador.md`
+**Estado:** cinco commits encima de `a2d37f2` (lo que hay en `origin/main`), de `a79efff` al de este
+HANDOFF. **Sin push.** El brief es `documentacion/brief-planetologia-3b-personajes.md` (no sube).
+
+**Qué responde:** «para llevar un planeta más, ¿a cuál de mis personajes le falta menos?». Un bloque
+al final del Planificador, en los dos modos, con dos casos: un planeta de extracción «como los
+tuyos» (el nivel de centro de mando más alto de tus colonias con extractor) y uno de fábricas para
+las avanzadas que escribas (el menor nivel en el que caben con su lanzadera). Lo que falta se mide en
+TIEMPO de entrenamiento, con la cuenta de Estudios.
+
+**Piezas:**
+- **`public/pi_edificios.json`**, de `extract_industry_sde.py`: MW y tf de cada clase de edificio y
+  del centro de mando por nivel, y los nombres de las dos skills (2495, 2505) en los dos idiomas
+  (`skill_names.json` solo trae el inglés). ⚠️ **Los niveles 1 a 5 del centro de mando salen de tipos
+  SIN PUBLICAR** («Limited», «Standard», «Improved», «Advanced», «Elite» … Command Center): si un SDE
+  los quita, la regeneración falla y no escribe nada. Las cifras comprobadas a mano van en el script
+  como guarda. La fábrica de alta tecnología solo existe en baldío y templado, y la guarda lo exige.
+- **`src/entreno.ts`**: la cuenta del tiempo de entrenamiento, sacada TAL CUAL de Estudios. Con
+  **`scripts/verificar_entreno.mjs`** (8/8), que la compara con la de antes (git, `033cdec`).
+- **`src/piPersonajes.ts`** (la cuenta, pura) con **`scripts/verificar_pi_personajes.mjs`** (29/29).
+- **`src/piPersonajesVista.tsx`**: la carga y el bloque, en Visual y en Tablas. La carga es de TODOS
+  los personajes de Koru, al abrir el Planificador; las colonias, personaje a personaje con
+  `get_planets` (no la global, que se salta al que falla). Las casillas de fábricas suben a
+  `PiPlanificadorVista`: «Por lotes» y este bloque escriben en la misma.
+
+**Comprobado** solo en Node (pintado con personajes inventados). **Falta verlo en pantalla**: lo que
+mirará RoGiz7 es que el personaje de sus cinco colonias salga con sus planetas y su hueco, que skills
+y niveles coincidan con la hoja del juego, y que el tiempo de una skill coincida con el de Estudios.
+
+⏳ **PENDIENTE de «Quién puede hacerlo»** (apuntado, sin hacer):
+1. **No cuenta el tope de los clones alfa**: Estudios no sabe nada de ellos, y esta pantalla usa su
+   cuenta. La pantalla lo dice.
+2. **El techo de fábricas no cuenta los enlaces**, que gastan y dependen de la colocación. La
+   pantalla dice «techo, sin contar enlaces».
+3. **Hay un SDE nuevo publicado (build 3772124, con cambios en `types`)** sin integrar: lo vio
+   `sde_check` el 02-12 al regenerar. No se ha hecho `--guardar-base`.
+
+## ▶ ANTES (02-12, noche tarde) · Planetología 3A, «Planificador»: SUBIDA (`a2d37f2`); vista una vez en pantalla
+
+**Estado:** once commits encima de `8264532`, de `f502c25` al de su HANDOFF. Subidos después
+(`a2d37f2`). El brief es `documentacion/brief-planetologia-3a-planificador.md`
 (no sube); su sección final, «Decisión tras el paso 1», manda sobre lo de arriba (la S4 corregida).
 
 **Qué responde:** «quiero conseguir X: ¿cuánto me da lo que tengo, y cómo tendría que ser mi
@@ -928,8 +966,9 @@ la ventana principal—, nunca por número.
 - **Ventanas**: tres, con etiquetas `main`, `overlay` y `minimapa`. En Tauri v2 **las capacidades
   van POR VENTANA**.
 - **Planetología**: `src/piFlujo.ts` (la cuenta, pura; la prueba es `scripts/verificar_pi.mjs`) ·
-  `src/piPosible.ts` y `src/piPlanificador.ts` (las otras dos cuentas, con `verificar_pi_posible` y
-  `verificar_pi_planificador`) ·
+  `src/piPosible.ts`, `src/piPlanificador.ts` y `src/piPersonajes.ts` (las otras cuentas, con
+  `verificar_pi_posible`, `verificar_pi_planificador` y `verificar_pi_personajes`) · `src/entreno.ts`
+  (el tiempo de entrenamiento, compartido con Estudios; `verificar_entreno`) ·
   `src/planetologia.tsx` (armazón, carga y pestañas) · `src/piProduccion.tsx` y
   `src/piProduccionTablas.tsx` (pintan, no cuentan) · `src/planetas.ts` (nombre del planeta).
 - **Datos del SDE**: 31 scripts en `scripts/extract_*.py` → 37 JSON en `public/`, más siete

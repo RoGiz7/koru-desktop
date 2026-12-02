@@ -79,6 +79,8 @@ node scripts/verificar_wallet.mjs        # si tocaste src/walletTotales.ts
 node scripts/verificar_pi.mjs            # si tocaste src/piFlujo.ts, src/planetas.ts o public/planet_index.json
 node scripts/verificar_pi_posible.mjs    # si tocaste src/piPosible.ts o src/piPrecios.ts (o piFlujo.ts: Posible sale de su cuenta)
 node scripts/verificar_pi_planificador.mjs  # si tocaste src/piPlanificador.ts o src/piCasilla.ts (o piFlujo.ts / piPosible.ts: el sostenido cuenta con calcularPiFlujo y la pista sale de Posible)
+node scripts/verificar_pi_personajes.mjs # si tocaste src/piPersonajes.ts, src/entreno.ts o public/pi_edificios.json
+node scripts/verificar_entreno.mjs       # si tocaste src/entreno.ts o src/planEstudios.tsx (Estudios tiene que dar lo mismo que en 033cdec)
 node scripts/verificar_estilo.mjs        # si tocaste src/App.css: esquinas rectas fuera de su lista blanca
 ```
 
@@ -90,6 +92,8 @@ node scripts/verificar_estilo.mjs        # si tocaste src/App.css: esquinas rect
   Sin eso, el emoji de su mensaje de ÉXITO revienta al imprimirse y el traceback tapa el veredicto:
   parece que la puerta ha fallado cuando ha pasado. Una puerta que parece fallar cuando pasa es una
   puerta que la gente deja de mirar. El veredicto real es el código de salida (0 / 1), no el texto.
+- ⚠️ **`verificar_entreno.mjs` también necesita la historia**: compara la cuenta del tiempo de
+  entrenamiento con la de Estudios tal como estaba en `033cdec`, antes de moverla a `src/entreno.ts`.
 - ⚠️ **`verificar_pi.mjs` necesita la historia de git.** Dos de sus controles sacan cuentas viejas
   con `git show` y exigen que fallen: la de `4e165df` (los casos del llenado) y la de `df14163` (las
   migajas de lo guardado). En un clon sin historia (`--depth 1`) da error A PROPÓSITO: saltarse
