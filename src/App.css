@@ -12177,6 +12177,11 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .ko-rejilla-total { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 62rem; border-top: 1px solid var(--accent-border); background: var(--bg-tint); }
 .ko-rejilla-total > div { padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.55rem; }
 .ko-rejilla-total > div + div { border-left: 1px solid var(--border); }
+/* La vista Tablas de la misma pantalla: la tabla de siempre (`.km-table`) dentro de este marco,
+   con las cifras a la derecha y la tesela del planeta a 32 px (con el nombre del tipo al lado). */
+.ko-rejilla-tabla { overflow-x: auto; margin: 0.3rem 0 1rem; }
+.ko-rejilla-tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ko-rejilla-tesela.peq { width: 32px; height: 32px; }
 .plan-intel-resumen { display: flex; align-items: center; gap: 0.5rem 0.8rem; flex-wrap: wrap; margin-top: 0.15rem; color: var(--fg); }
 /* Lo que está EN el camino manda; lo que está a varios saltos se lee, pero no compite. */
 .plan-intel-linea.en-camino { font-weight: 600; }

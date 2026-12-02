@@ -26,6 +26,7 @@ import type { Character, PlanetDetail, PlanetPin, PiSchematic } from "./types";
 import type { PiColonia, PiFlujo, PiGrupoFabricas } from "./piFlujo";
 import {
   buildOutIndex,
+  fmtCant,
   fmtHours,
   healthClass,
   hoursUntil,
@@ -34,11 +35,11 @@ import {
   type P0Planets,
 } from "./piComun";
 import { nombrePlaneta } from "./planetas";
+import { usePref } from "./usePref";
+import { PiProduccionTablas } from "./piProduccionTablas";
 
-/** Un ritmo o una cantidad: entero a partir de 10; por debajo, con un decimal (2,5 /h no es 3). */
-function fmtCant(x: number): string {
-  return x >= 10 ? fmtSp(Math.round(x)) : fmtSp(Math.round(x * 10) / 10);
-}
+type VistaPi = "visual" | "tablas";
+const esVista = (v: unknown): v is VistaPi => v === "visual" || v === "tablas";
 
 /** «Le llega el N %», sin redondear hacia arriba: un 99,6 % no puede decir 100 % al lado de una
  *  fábrica frenada, ni un 0,4 % decir 0 % al lado de una que trabaja algo. */
@@ -130,6 +131,7 @@ export function PiProduccion({
   preciosError: string | null;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [vista, setVista] = usePref<VistaPi>("koru-pi-vista", "visual", esVista);
   const [alertHours, setAlertHours] = useState<number[] | null>(null); // umbrales de alarma (horas)
   const [alertHoursText, setAlertHoursText] = useState("");
   /** Interruptor maestro de los avisos de PI (meta "pi_alerts_on"). ON por defecto. */
@@ -270,6 +272,18 @@ export function PiProduccion({
 
   return (
     <>
+      {/* Visual o Tablas: la misma cuenta pintada de dos maneras. Lo de arriba (cifras, avisos) es
+          común; solo cambia lo de debajo. Se recuerda en `koru-pi-vista`. */}
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
+        <div className="seg">
+          <button className={vista === "visual" ? "active" : ""} onClick={() => setVista("visual")}>
+            {tr("Visual")}
+          </button>
+          <button className={vista === "tablas" ? "active" : ""} onClick={() => setVista("tablas")}>
+            {tr("Tablas")}
+          </button>
+        </div>
+      </div>
       <div className="kpis">
         <Kpi
           label={tr("Sale de tu red")}
@@ -398,206 +412,217 @@ export function PiProduccion({
         )}
       </div>
 
-      <div className="ko-rejilla">
-        <div className="ko-rejilla-fila cab" style={{ gridTemplateColumns: columnas }}>
-          <span className="ko-etiqueta">{tr("Colonia")}</span>
-          <span className="ko-etiqueta">{tr("Extrae")} · P0</span>
-          {tiers.map((n) => (
-            <span key={n} className="ko-etiqueta">{`P${n}`}</span>
-          ))}
-          <span className="ko-etiqueta">{tr("Sale de la red")}</span>
-        </div>
+      {vista === "tablas" ? (
+        <PiProduccionTablas
+          flujo={flujo}
+          schematics={schematics}
+          p0table={p0table}
+          indicePlanetas={indicePlanetas}
+          characters={characters}
+          preciosError={preciosError}
+        />
+      ) : (
+        <div className="ko-rejilla">
+          <div className="ko-rejilla-fila cab" style={{ gridTemplateColumns: columnas }}>
+            <span className="ko-etiqueta">{tr("Colonia")}</span>
+            <span className="ko-etiqueta">{tr("Extrae")} · P0</span>
+            {tiers.map((n) => (
+              <span key={n} className="ko-etiqueta">{`P${n}`}</span>
+            ))}
+            <span className="ko-etiqueta">{tr("Sale de la red")}</span>
+          </div>
 
-        {grupos.map(([pj, cols]) => (
-          <Fragment key={pj}>
-            {variosPj && (
-              <div className="ko-rejilla-grupo">
-                <img
-                  src={`https://images.evetech.net/characters/${pj}/portrait?size=32`}
-                  alt=""
-                  width={24}
-                  height={24}
-                  style={{ borderRadius: "50%" }}
-                />
-                <strong>{nombrePj.get(pj) ?? `#${pj}`}</strong>
-                <span className="muted small">
-                  {fmtSp(cols.length)} {cols.length === 1 ? tr("colonia") : tr("colonias")}
-                </span>
-              </div>
-            )}
-            {cols.map((c) => {
-              const est = estadoColonia(c);
-              const tid = planetaTypeId(c.planet.planet_type);
-              const abierta = open === c.clave;
-              const det = detalles.get(c.clave);
-              const recibe = [...(recibeDe.get(c.clave) ?? [])];
-              return (
-                <Fragment key={c.clave}>
-                  <div
-                    className={`ko-rejilla-fila pulsable${abierta ? " abierta" : ""}`}
-                    style={{ gridTemplateColumns: columnas }}
-                    onClick={() => setOpen(abierta ? null : c.clave)}
-                    title={tr("Pulsa para ver sus pines")}
-                  >
-                    {/* Envuelta: la celda de la rejilla es una columna; la cosa, una fila. */}
-                    <div>
-                      <div className="ko-rejilla-cosa">
-                        {tid != null ? (
-                          <img className="ko-rejilla-tesela" src={typeIcon(tid, 64)} alt="" width={48} height={48} />
-                        ) : (
-                          <span className="ko-rejilla-tesela" aria-hidden="true" />
-                        )}
-                        <div>
-                          <div className="ko-rejilla-titulo">{tituloColonia(c)}</div>
-                          <div className="ko-rejilla-nota" style={{ textTransform: "capitalize" }}>
-                            {tr(c.planet.planet_type)} · {tr("nivel")} {c.planet.upgrade_level}
+          {grupos.map(([pj, cols]) => (
+            <Fragment key={pj}>
+              {variosPj && (
+                <div className="ko-rejilla-grupo">
+                  <img
+                    src={`https://images.evetech.net/characters/${pj}/portrait?size=32`}
+                    alt=""
+                    width={24}
+                    height={24}
+                    style={{ borderRadius: "50%" }}
+                  />
+                  <strong>{nombrePj.get(pj) ?? `#${pj}`}</strong>
+                  <span className="muted small">
+                    {fmtSp(cols.length)} {cols.length === 1 ? tr("colonia") : tr("colonias")}
+                  </span>
+                </div>
+              )}
+              {cols.map((c) => {
+                const est = estadoColonia(c);
+                const tid = planetaTypeId(c.planet.planet_type);
+                const abierta = open === c.clave;
+                const det = detalles.get(c.clave);
+                const recibe = [...(recibeDe.get(c.clave) ?? [])];
+                return (
+                  <Fragment key={c.clave}>
+                    <div
+                      className={`ko-rejilla-fila pulsable${abierta ? " abierta" : ""}`}
+                      style={{ gridTemplateColumns: columnas }}
+                      onClick={() => setOpen(abierta ? null : c.clave)}
+                      title={tr("Pulsa para ver sus pines")}
+                    >
+                      {/* Envuelta: la celda de la rejilla es una columna; la cosa, una fila. */}
+                      <div>
+                        <div className="ko-rejilla-cosa">
+                          {tid != null ? (
+                            <img className="ko-rejilla-tesela" src={typeIcon(tid, 64)} alt="" width={48} height={48} />
+                          ) : (
+                            <span className="ko-rejilla-tesela" aria-hidden="true" />
+                          )}
+                          <div>
+                            <div className="ko-rejilla-titulo">{tituloColonia(c)}</div>
+                            <div className="ko-rejilla-nota" style={{ textTransform: "capitalize" }}>
+                              {tr(c.planet.planet_type)} · {tr("nivel")} {c.planet.upgrade_level}
+                            </div>
+                            <div className={`ko-rejilla-nota ${est.cls}`}>{est.texto}</div>
                           </div>
-                          <div className={`ko-rejilla-nota ${est.cls}`}>{est.texto}</div>
                         </div>
                       </div>
-                    </div>
 
-                    <div>
-                      {!c.conDetalle ? (
-                        <span className="muted">—</span>
-                      ) : c.extraccion.length > 0 ? (
-                        c.extraccion.map((e) =>
-                          e.tipo == null ? (
-                            <Cosa
-                              key="sin"
-                              tid={null}
-                              nombre={tr("Extractor")}
-                              valor={<span className="ko-mal">{tr("sin programa")}</span>}
-                            />
-                          ) : (
-                            <Cosa
-                              key={e.tipo}
-                              tid={e.tipo}
-                              nombre={nombre(e.tipo)}
-                              valor={e.parado ? <span className="ko-mal">{tr("Parado")}</span> : fmtCant(e.porHora)}
-                              unidad={e.parado ? undefined : "/h"}
-                              notas={
-                                e.extractores > 1
-                                  ? [{ texto: `${fmtSp(e.extractores)} ${tr("extractores")}` }]
-                                  : []
-                              }
-                            />
-                          ),
-                        )
-                      ) : recibe.length > 0 ? (
-                        <span className="ko-rejilla-nota">
-                          {tr("Recibe de")} {nombresColonias(recibe)}
-                        </span>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
-                    </div>
+                      <div>
+                        {!c.conDetalle ? (
+                          <span className="muted">—</span>
+                        ) : c.extraccion.length > 0 ? (
+                          c.extraccion.map((e) =>
+                            e.tipo == null ? (
+                              <Cosa
+                                key="sin"
+                                tid={null}
+                                nombre={tr("Extractor")}
+                                valor={<span className="ko-mal">{tr("sin programa")}</span>}
+                              />
+                            ) : (
+                              <Cosa
+                                key={e.tipo}
+                                tid={e.tipo}
+                                nombre={nombre(e.tipo)}
+                                valor={e.parado ? <span className="ko-mal">{tr("Parado")}</span> : fmtCant(e.porHora)}
+                                unidad={e.parado ? undefined : "/h"}
+                                notas={
+                                  e.extractores > 1
+                                    ? [{ texto: `${fmtSp(e.extractores)} ${tr("extractores")}` }]
+                                    : []
+                                }
+                              />
+                            ),
+                          )
+                        ) : recibe.length > 0 ? (
+                          <span className="ko-rejilla-nota">
+                            {tr("Recibe de")} {nombresColonias(recibe)}
+                          </span>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </div>
 
-                    {tiers.map((n) => {
-                      const gs = c.grupos.filter((g) => g.tier === n);
-                      return (
-                        <div key={n}>
-                          {gs.length === 0 ? (
-                            <span className="muted">—</span>
-                          ) : (
-                            gs.map((g) => {
-                              const ritmo = g.tiraDeGuardado.length > 0 ? g.ritmoAhoraHora : g.ritmoHora;
-                              return (
-                                <Cosa
-                                  key={g.esquemaId}
-                                  tid={g.producto}
-                                  nombre={nombre(g.producto)}
-                                  valor={fmtCant(ritmo)}
-                                  unidad={`/h · ${fmtSp(g.fabricas)} ${g.fabricas === 1 ? tr("fábrica") : tr("fábricas")}`}
-                                  notas={notasGrupo(c, g)}
-                                />
-                              );
-                            })
-                          )}
-                        </div>
-                      );
-                    })}
+                      {tiers.map((n) => {
+                        const gs = c.grupos.filter((g) => g.tier === n);
+                        return (
+                          <div key={n}>
+                            {gs.length === 0 ? (
+                              <span className="muted">—</span>
+                            ) : (
+                              gs.map((g) => {
+                                const ritmo = g.tiraDeGuardado.length > 0 ? g.ritmoAhoraHora : g.ritmoHora;
+                                return (
+                                  <Cosa
+                                    key={g.esquemaId}
+                                    tid={g.producto}
+                                    nombre={nombre(g.producto)}
+                                    valor={fmtCant(ritmo)}
+                                    unidad={`/h · ${fmtSp(g.fabricas)} ${g.fabricas === 1 ? tr("fábrica") : tr("fábricas")}`}
+                                    notas={notasGrupo(c, g)}
+                                  />
+                                );
+                              })
+                            )}
+                          </div>
+                        );
+                      })}
 
-                    <div>
-                      {c.excedentes.length === 0 ? (
-                        <span className="muted">—</span>
-                      ) : (
-                        c.excedentes.map((e) =>
-                          e.vaA.length > 0 ? (
-                            <span key={e.tipo} className="ko-rejilla-va">
-                              <IcoFlecha />
-                              {nombre(e.tipo)}: {tr("va a")} {nombresColonias(e.vaA)}
-                            </span>
-                          ) : (
-                            <Cosa
-                              key={e.tipo}
-                              tid={e.tipo}
-                              nombre={nombre(e.tipo)}
-                              valor={fmtCant(e.porHora * 24)}
-                              unidad={`/${tr("día")}`}
-                              notas={[{ texto: valorDe(e.tipo, e.porHora) }]}
-                            />
-                          ),
-                        )
-                      )}
+                      <div>
+                        {c.excedentes.length === 0 ? (
+                          <span className="muted">—</span>
+                        ) : (
+                          c.excedentes.map((e) =>
+                            e.vaA.length > 0 ? (
+                              <span key={e.tipo} className="ko-rejilla-va">
+                                <IcoFlecha />
+                                {nombre(e.tipo)}: {tr("va a")} {nombresColonias(e.vaA)}
+                              </span>
+                            ) : (
+                              <Cosa
+                                key={e.tipo}
+                                tid={e.tipo}
+                                nombre={nombre(e.tipo)}
+                                valor={fmtCant(e.porHora * 24)}
+                                unidad={`/${tr("día")}`}
+                                notas={[{ texto: valorDe(e.tipo, e.porHora) }]}
+                              />
+                            ),
+                          )
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  {abierta && det && (
-                    <div className="ko-rejilla-detalle">
-                      <ColonyPins pins={det.pins} schematics={schematics} />
-                    </div>
-                  )}
-                </Fragment>
-              );
-            })}
-          </Fragment>
-        ))}
+                    {abierta && det && (
+                      <div className="ko-rejilla-detalle">
+                        <ColonyPins pins={det.pins} schematics={schematics} />
+                      </div>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </Fragment>
+          ))}
 
-        <div className="ko-rejilla-total">
-          <div>
-            <span className="ko-etiqueta">{tr("Total que sale")}</span>
-            {sale.length === 0 ? (
-              <div className="ko-rejilla-nota">{tr("No sale nada de tu red.")}</div>
-            ) : (
-              sale.map((p) => (
-                <Cosa
-                  key={p.tipo}
-                  tid={p.tipo}
-                  nombre={nombre(p.tipo)}
-                  valor={fmtCant(p.netoHora * 24)}
-                  unidad={`/${tr("día")}`}
-                  notas={[{ texto: valorDe(p.tipo, p.netoHora) }]}
-                />
-              ))
-            )}
-          </div>
-          <div>
-            <span className="ko-etiqueta">{tr("Te falta")}</span>
-            {faltaRaiz.length === 0 ? (
-              <div className="ko-rejilla-nota">{tr("No te falta nada.")}</div>
-            ) : (
-              faltaRaiz.map((p) => {
-                const notas: Nota[] = [];
-                const donde = dondeFalta(p.tipo);
-                if (donde.length > 0) notas.push({ texto: `${tr("En")} ${nombresColonias(donde)}` });
-                if (p.guardado > 0) notas.push({ texto: `${tr("Guardado")}: ${fmtSp(p.guardado)}` });
-                if (!preciosError && p.valorFaltaDia != null && p.valorFaltaDia > 0)
-                  notas.push({ texto: `${tr("Unos")} ${fmtIsk(p.valorFaltaDia)} ISK/${tr("día")} ${tr("si lo compras")}` });
-                return (
+          <div className="ko-rejilla-total">
+            <div>
+              <span className="ko-etiqueta">{tr("Total que sale")}</span>
+              {sale.length === 0 ? (
+                <div className="ko-rejilla-nota">{tr("No sale nada de tu red.")}</div>
+              ) : (
+                sale.map((p) => (
                   <Cosa
                     key={p.tipo}
                     tid={p.tipo}
                     nombre={nombre(p.tipo)}
-                    valor={fmtCant(p.faltaHora * 24)}
+                    valor={fmtCant(p.netoHora * 24)}
                     unidad={`/${tr("día")}`}
-                    notas={notas}
+                    notas={[{ texto: valorDe(p.tipo, p.netoHora) }]}
                   />
-                );
-              })
-            )}
+                ))
+              )}
+            </div>
+            <div>
+              <span className="ko-etiqueta">{tr("Te falta")}</span>
+              {faltaRaiz.length === 0 ? (
+                <div className="ko-rejilla-nota">{tr("No te falta nada.")}</div>
+              ) : (
+                faltaRaiz.map((p) => {
+                  const notas: Nota[] = [];
+                  const donde = dondeFalta(p.tipo);
+                  if (donde.length > 0) notas.push({ texto: `${tr("En")} ${nombresColonias(donde)}` });
+                  if (p.guardado > 0) notas.push({ texto: `${tr("Guardado")}: ${fmtSp(p.guardado)}` });
+                  if (!preciosError && p.valorFaltaDia != null && p.valorFaltaDia > 0)
+                    notas.push({ texto: `${tr("Unos")} ${fmtIsk(p.valorFaltaDia)} ISK/${tr("día")} ${tr("si lo compras")}` });
+                  return (
+                    <Cosa
+                      key={p.tipo}
+                      tid={p.tipo}
+                      nombre={nombre(p.tipo)}
+                      valor={fmtCant(p.faltaHora * 24)}
+                      unidad={`/${tr("día")}`}
+                      notas={notas}
+                    />
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </>
   );
 }

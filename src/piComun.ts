@@ -1,6 +1,7 @@
 // Planetología: lo que comparten las pestañas (horas, salud del extractor, árbol de esquemas,
 // nombres). Sin pintar nada.
 import { tr, getLang } from "./i18n";
+import { fmtSp } from "./format";
 import type { PiSchematic } from "./types";
 
 /** Horas hasta una fecha ISO (negativo = pasado). null si no hay fecha. */
@@ -40,6 +41,11 @@ const PLANETA_TYPEID: Record<string, number> = {
  *  hueco neutro, nunca un icono roto. */
 export function planetaTypeId(tipo: string | null | undefined): number | null {
   return (tipo && PLANETA_TYPEID[tipo.toLowerCase()]) || null;
+}
+
+/** Un ritmo o una cantidad: entero a partir de 10; por debajo, con un decimal (2,5 /h no es 3). */
+export function fmtCant(x: number): string {
+  return x >= 10 ? fmtSp(Math.round(x)) : fmtSp(Math.round(x * 10) / 10);
 }
 
 export function fmtHours(h: number): string {
