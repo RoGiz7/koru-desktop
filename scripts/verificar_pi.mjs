@@ -430,6 +430,20 @@ function bateria(calc, informar) {
     chk(cerca(G(r, 2, 301)?.rendimientoAhora ?? -1, 0.25), "A7. y la otra sigue al 25 %: la primera no le quita su parte del flujo");
   }
 
+  // M. Las migajas de lo guardado no cuentan (12.4): lo que no llega a UN ciclo de una fábrica de
+  //    esa colonia (aquí 3.000) ni tira ni deja nota. Extractor de 2.000/h para una fábrica que pide
+  //    6.000/h: sostenido a 1/3.
+  {
+    const conGuardado = (n) => run([col(1, 80, { ext: [[100, 500, 900, VIVO]], fab: [[1, 1]], guardado: [[100, n]], visto: 0 })]);
+    const r1 = conGuardado(928);
+    const g1 = G(r1, 0, 200);
+    chk(g1?.tiraDeGuardado?.length === 0 && g1?.guardadoAgotado?.length === 0, "M1. 928 guardadas y ciclos de 3.000: sin nota");
+    chk(r1.totales?.ahoraIgualQueSostenido === true && g1 && cerca(g1.rendimientoAhora, g1.rendimiento), "M1. y «ahora» igual que «sostenido»");
+    const r2 = conGuardado(3000);
+    const g2 = G(r2, 0, 200);
+    chk(g2?.tiraDeGuardado?.length === 1 && g2.rendimientoAhora > g2.rendimiento, "M2. con 3.000 justas, cuenta: tira de lo guardado");
+  }
+
   // U. «Caducan pronto» usa el umbral que se le pasa (la mayor hora de aviso), no 24 h fijas (12.3).
   {
     const en = (h) => new Date(AHORA + h * 3_600_000).toISOString();
@@ -589,6 +603,21 @@ ok(
   ok(
     ["R1", "R3", "R4"].every((c) => casosR.includes(c)),
     `con el reparto a pleno ritmo de 4e165df fallan los casos del llenado: ${casosR.join(", ")}`,
+  );
+}
+
+// ---------- Las migajas, con la cuenta de df14163 (antes del 12.4) ----------
+// Sacada de git, como la de 4e165df: con ella lo guardado cuenta desde 1 unidad y M1 TIENE que
+// fallar; M2 no (3.000 justas ya contaban).
+{
+  const dir = mkdtempSync(join(tmpdir(), "koru-verificar-pi-"));
+  const ruta = join(dir, "piFlujo_df14163.ts");
+  writeFileSync(ruta, execFileSync("git", ["show", "df14163:src/piFlujo.ts"], { encoding: "utf8" }));
+  const previo = await import(pathToFileURL(ruta).href);
+  const casosM = [...new Set(bateria(previo.calcularPiFlujo, false).filter((m) => m.startsWith("M")).map((m) => m.slice(0, 2)))].sort();
+  ok(
+    casosM.includes("M1") && !casosM.includes("M2"),
+    `con lo guardado contando desde 1 unidad (df14163) falla M1 y no M2: ${casosM.join(", ") || "ninguno"}`,
   );
 }
 

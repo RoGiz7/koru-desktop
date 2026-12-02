@@ -88,10 +88,10 @@ node scripts/verificar_estilo.mjs        # si tocaste src/App.css: esquinas rect
   Sin eso, el emoji de su mensaje de ÉXITO revienta al imprimirse y el traceback tapa el veredicto:
   parece que la puerta ha fallado cuando ha pasado. Una puerta que parece fallar cuando pasa es una
   puerta que la gente deja de mirar. El veredicto real es el código de salida (0 / 1), no el texto.
-- ⚠️ **`verificar_pi.mjs` necesita la historia de git.** Uno de sus controles saca la cuenta de
-  `4e165df` con `git show` y exige que falle los casos del llenado. En un clon sin historia
-  (`--depth 1`) da error A PROPÓSITO: saltarse ese control en silencio dejaría la batería sin una
-  de las pruebas de que puede fallar.
+- ⚠️ **`verificar_pi.mjs` necesita la historia de git.** Dos de sus controles sacan cuentas viejas
+  con `git show` y exigen que fallen: la de `4e165df` (los casos del llenado) y la de `df14163` (las
+  migajas de lo guardado). En un clon sin historia (`--depth 1`) da error A PROPÓSITO: saltarse
+  esos controles en silencio dejaría la batería sin dos de las pruebas de que puede fallar.
 
 ## 📦 SDE — antes de integrar uno nuevo
 

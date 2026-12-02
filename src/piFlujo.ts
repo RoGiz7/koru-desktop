@@ -377,6 +377,8 @@ export function calcularPiFlujo(
   const guardadoAqui: Map<number, number>[] = []; // por colonia: tipo → unidades
   const sinRutaPorProducto = new Map<number, number>();
   const vivas: FabricaViva[] = [];
+  /** "colonia|insumo" → lo que pide UN ciclo de la fábrica de esa colonia que menos pide de él. */
+  const cicloMin = new Map<string, number>();
   const colonias: PiColonia[] = [];
   const tipos = new Set<number>();
 
@@ -481,6 +483,10 @@ export function calcularPiFlujo(
         continue;
       }
       g.conRuta++;
+      for (const [i, q] of s.in) {
+        const k = `${ci}|${i}`;
+        cicloMin.set(k, Math.min(cicloMin.get(k) ?? Infinity, q));
+      }
       const daHora = (s.out[1] * 3600) / s.t;
       g.capacidadHora += daHora;
       vivas.push({
@@ -664,7 +670,11 @@ export function calcularPiFlujo(
       const clave = `${u.colonia}|${c.tipo}`;
       if (decisiones.has(clave) || !agotado(sost.h, c.nodo)) continue;
       const guardado = guardadoAqui[u.colonia].get(c.tipo) ?? 0;
-      if (guardado <= 0) continue;
+      // ⚠️ Las MIGAJAS no cuentan (brief, 12.4): lo guardado que no llega a UN ciclo de una fábrica
+      //    de esta colonia no la hace trabajar ni un ciclo. Contado, cada fila decía «Lo guardado ya
+      //    se habrá acabado» por 186-2.600 unidades de un P0 que se pide de 3.000 en 3.000. Ni tira,
+      //    ni deja nota: como si no hubiera nada.
+      if (guardado <= 0 || guardado < (cicloMin.get(clave) ?? Infinity)) continue;
       // Lo que esa colonia gasta de más sobre lo que le llega por flujo, a pleno ritmo, en todos
       // sus grupos que usan T.
       let extra = 0;
