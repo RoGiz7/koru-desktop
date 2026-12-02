@@ -1,8 +1,65 @@
-# Dónde estamos — actualizado 2026-12-01 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en local y sin push: la nota de Wayland de los README y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en local y sin push: la nota de Wayland de los README, Planetología 1 y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
+
+## ▶ RETOMAR AQUÍ (02-12) · Planetología 1: en local, SIN push y SIN ver en pantalla
+
+**Estado:** 13 commits encima de `8256668`, de `1099ce1` a `2eb0832`, en local. Nada subido. RoGiz7
+compila y lo mira todo junto en la build de release (Gallente y otro tema). **El changelog NO se
+escribe hasta que lo haya visto.** El brief (`documentacion/brief-planetologia-1-flujo-y-produccion.md`,
+que no sube) manda: sus secciones numeradas del final corrigen a las de arriba.
+
+**Qué hay:**
+- **La cuenta** (`src/piFlujo.ts`, pura, probada por `scripts/verificar_pi.mjs`, 107/107): lo que
+  SALE de la red y lo que FALTA, mirando las rutas. Una fábrica cuenta solo si tiene ruta de
+  entrada para cada insumo. El P0 se cuadra POR COLONIA (no viaja); del P1 en adelante, en toda la
+  red. El ritmo de cada fábrica sale de un **llenado progresivo exacto** (cumple las propiedades 1
+  y 2 del brief en 1500 redes al azar con semilla fija). Dos pasadas: «sostenido» (lo que la red
+  aguanta sola) y «ahora» (contando lo guardado EN la colonia mientras dure). «Te falta» es por
+  fábrica, marcado de raíz o arrastrado. La batería falla con la regla vieja, con el P0 en toda la
+  red, sin lo guardado y con el reparto a pleno ritmo de `4e165df`.
+- **La pantalla**, en pestañas (`.tabs.bp-subtabs`, recordada en `koru-pi-pestana`): Producción
+  (por defecto), Cadenas (explorador y planificador inverso, tal cual) e Histórico (tal cual).
+  Ficheros: `planetologia.tsx` (armazón y carga), `piComun.ts`, `piProduccion.tsx` (vista Visual),
+  `piProduccionTablas.tsx` (vista Tablas), `piCadenas.tsx`, `piHistorico.tsx`, `planetas.ts`.
+- **Producción**: franja (Sale de tu red · Ahora, con lo guardado si da otra cosa · Colonias ·
+  Extractores parados · Caducan en menos de 24 h · Fábricas sin ruta · Te falta), avisos, y debajo
+  Visual (`.ko-rejilla`, una fila por colonia) o Tablas (por producto y por colonia), con el
+  selector recordado en `koru-pi-vista`. Fuera la «capacidad bruta» y las tarjetas.
+- **El nombre del planeta** («Jita IV»): `scripts/extract_planet_index.py` → `public/planet_index.json`
+  (205.626 bytes, 68.407 planetas), pedido con `loadJson` solo al abrir Planetología.
+- Piezas de estilo nuevas: el tono `"ojo"` de `Kpi` y `.ko-rejilla` (apuntadas en `docs/ESTILO.md`).
+- `usePref` salió de `cazador.tsx` a `src/usePref.ts`, con la clave entera (las del Cazador, las
+  mismas de siempre).
+
+**Lo que RoGiz7 mirará** (brief, «Lo que RoGiz7 mirará en pantalla»): una cadena, que el total
+que sale sea solo lo último; quitar una ruta en el juego y que la fábrica salga a 0 y en ámbar; Global
+con dos personajes y vista de uno; Visual / Tablas y las tres pestañas, y que se recuerden; los
+iconos de planeta con su nombre; el detalle de pines, los avisos y el histórico donde estaban. Y su
+caso de hoy: cinco colonias P0 → P1 con los extractores caducados (todo a 0, parados en rojo, la
+materia prima en «te falta», sin columnas P2 a P4).
+
+⏳ **PENDIENTE de Planetología** (apuntado, sin hacer):
+1. **`src/pedidosObtencion.tsx:161-210` lleva otra copia de la regla vieja** (capacidad) para
+   estimar plazos de PI. Pasará a `piFlujo.ts` cuando se rehaga «Plan de producción».
+2. **`pi_program` guarda duplicados** (mismo pin, `install_time` a 1 s): «Programas registrados»
+   del Histórico sale de más. El arreglo es en Rust; brief aparte.
+3. **La regla de la ruta de entrada** solo está comprobada con fábricas básicas de un insumo (30 de
+   30). Con P2 o más y con transferencia exprés, sin comprobar: lo validará el piloto que hace la
+   cadena entera.
+4. **El ritmo del extractor**: RoGiz7 apuntará el total que da el juego al instalar un programa,
+   para compararlo con `qty_per_cycle × nº de ciclos`. Hasta entonces la fórmula no se toca.
+5. **Quedan con hexadecimales o emoji, fuera de este paso:** la tabla del planificador inverso y las
+   fichas del explorador de cadenas (van «tal cual»), y el panel de PI del mapa (`map.tsx`, con 🪐,
+   🏭 y `piHealthColor`).
+6. **Los P0 solo tienen nombre en inglés** (`pi_p0_planets.json`), también en castellano.
+7. **Al cambiar de pestaña, la pestaña se vuelve a montar**: se recargan los avisos, se cierra la
+   fila abierta y el planificador olvida su objetivo.
+8. **Las fases siguientes** («Posible» y «Planificador», pantallas C y D del boceto) tienen sus notas
+   en la sección 7 del brief: contar el P1 acumulado en hangares, un modo por tandas y combinar
+   personajes.
 
 ## ▶ RETOMAR AQUÍ (01-12) · v0.60.0 PUBLICADA
 
@@ -735,5 +792,8 @@ la ventana principal—, nunca por número.
   `src/intel.ts` (troceo) · `src/map.tsx`, `src/overlay.tsx`, `src/minimapaVentana.tsx` (pintan).
 - **Ventanas**: tres, con etiquetas `main`, `overlay` y `minimapa`. En Tauri v2 **las capacidades
   van POR VENTANA**.
-- **Datos del SDE**: 30 scripts en `scripts/extract_*.py` → 36 JSON en `public/`, más siete
+- **Planetología**: `src/piFlujo.ts` (la cuenta, pura; la prueba es `scripts/verificar_pi.mjs`) ·
+  `src/planetologia.tsx` (armazón, carga y pestañas) · `src/piProduccion.tsx` y
+  `src/piProduccionTablas.tsx` (pintan, no cuentan) · `src/planetas.ts` (nombre del planeta).
+- **Datos del SDE**: 31 scripts en `scripts/extract_*.py` → 37 JSON en `public/`, más siete
   embebidos en el binario. El SDE entra SOLO por esos scripts: nada se pide en caliente.
