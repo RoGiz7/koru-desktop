@@ -142,7 +142,9 @@ export function Kpi({
 }: {
   label: string;
   value: number | string;
-  tone?: "pos" | "neg";
+  /** El juicio de la cifra (regla 1 de ESTILO): "pos" verde, "neg" rojo (se pierde), "ojo" ámbar
+   *  (hay que mirarlo, pero no se pierde nada todavía). Sin tono, neutro: un cero no lleva color. */
+  tone?: "pos" | "neg" | "ojo";
   /** Una línea pequeña debajo de la cifra (`.ko-cifra-pie`): el ISK de unas kills, la variación
    *  frente al mes anterior. Lo que no es la cifra pero la explica. */
   pie?: React.ReactNode;
@@ -155,7 +157,9 @@ export function Kpi({
   return (
     <div className="ko-cifra">
       <span className="ko-etiqueta">{label}</span>
-      <span className={`ko-cifra-valor${tone === "pos" ? " ok" : tone === "neg" ? " mal" : ""}`}>{value}</span>
+      <span
+        className={`ko-cifra-valor${tone === "pos" ? " ok" : tone === "neg" ? " mal" : tone === "ojo" ? " ko-ojo" : ""}`}
+      >{value}</span>
       {pie != null && <span className="ko-cifra-pie">{pie}</span>}
     </div>
   );

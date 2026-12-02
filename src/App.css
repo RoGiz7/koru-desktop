@@ -11936,6 +11936,9 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
    `kpi-pos` / `kpi-neg` que quedan sueltas en tablas no tienen regla, y no deben ganar una de rebote. */
 .ko-cifra-valor.ok { color: var(--ok); }
 .ko-cifra-valor.mal { color: var(--danger-text); }
+/* Ámbar: «ojo». Con las DOS clases a propósito: `.ko-ojo` sola pesa lo mismo que `.ko-cifra-valor`
+   y ganaría o perdería según el orden del fichero. */
+.ko-cifra-valor.ko-ojo { color: var(--warn); }
 /* `.kpis` conserva su margen de siempre: las pantallas se maquetaron con él. */
 .kpis { margin: 0 0 1rem; }
 /* La variante COMPACTA, para un panel estrecho (el de contexto del mapa, 232 px). Misma pieza y
