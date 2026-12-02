@@ -5,7 +5,7 @@
 import { tr } from "./i18n";
 import { fmtSp, typeIcon } from "./format";
 import { fmtCant, fmtPct, nombreTipoPlaneta, type P0Planets } from "./piComun";
-import type { ResultadoLotes, ResultadoSostenido } from "./piPlanificador";
+import type { ResultadoLotes, ResultadoSostenido, SiguienteP1 } from "./piPlanificador";
 import { duracionTexto } from "./piPosibleVista";
 import { claseTexto, fabricasTexto, filasLotesVisibles, lineaFaltaP1, montarPartes } from "./piPlanificadorVista";
 
@@ -70,6 +70,35 @@ export function TablaLotes({ x, nombre, indicePlanetas, p0table }: Comun & { x: 
               </tr>
             );
           })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function TablaSiguiente({ lineas, nombre, indicePlanetas, p0table }: Comun & { lineas: SiguienteP1[] }) {
+  return (
+    <div className="ko-rejilla-tabla">
+      <table className="km-table">
+        <thead>
+          <tr>
+            <th>{tr("Producto")}</th>
+            <th className="num">{tr("El ciclo de más pide")}</th>
+            <th className="num">{tr("Faltan")}</th>
+            <th>{tr("Nota")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lineas.map((f) => (
+            <tr key={f.tipo}>
+              <td>
+                <Cosa t={f.tipo} nombre={nombre} />
+              </td>
+              <td className="num">{fmtSp(f.pideCiclo)}</td>
+              <td className="num">{fmtSp(f.falta)}</td>
+              <td className="small">{lineaFaltaP1(f, nombre, indicePlanetas, p0table)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

@@ -476,6 +476,45 @@ console.log("Sostenido: la invariante de S4, sobre redes al azar con semilla fij
 }
 
 // ---------------------------------------------------------------------------------------------
+console.log("L5 en detalle (bloque «Para fabricar más»): solo se enseña, no cambia nada");
+{
+  // Sobre todos los productos P2+ con un guardado inventado: `siguiente` son los mismos P1 que
+  // `manda`; lo que falta nunca pasa de lo que añade el ciclo; y lo que añade es exactamente
+  // pide(máximo + un ciclo) − pide(máximo).
+  const tiers = tiersPi(ESQ);
+  const tipos = [...tiers.keys()].sort((a, b) => a - b);
+  const m = {};
+  tipos.forEach((t, i) => {
+    if (tiers.get(t) >= 1 && tiers.get(t) <= 3) m[t] = (tiers.get(t) === 1 ? 700 : 20) * ((i % 7) + 1);
+  });
+  const g = guardado(m);
+  const GUARDADO_MAP = new Map(g.porTipo.map((x) => [x.tipo, { enPlanetas: x.enPlanetas, enHangares: x.enHangares }]));
+  let mal = 0;
+  let conVarios = 0;
+  let total = 0;
+  for (const s of Object.values(ESQ)) {
+    const t = s.out[0];
+    if ((tiers.get(t) ?? 0) < 2) continue;
+    const r = calcularLotes(entrada({ objetivo: t, guardado: g }));
+    total++;
+    const a = [...r.manda].sort((x, y) => x - y).join();
+    const b = r.siguiente.map((x) => x.tipo).sort((x, y) => x - y).join();
+    if (a !== b) mal++;
+    const unCiclo = s.out[1];
+    const pMax = new Map(pasadaLotes(t, r.maximo.total, ESQ, GUARDADO_MAP).filas.map((f) => [f.tipo, f.pide]));
+    const pMas = new Map(pasadaLotes(t, r.maximo.total + unCiclo, ESQ, GUARDADO_MAP).filas.map((f) => [f.tipo, f.pide]));
+    for (const x of r.siguiente) {
+      if (!(x.falta > 0 && x.falta <= x.pideCiclo)) mal++;
+      if (x.pideCiclo !== pMas.get(x.tipo) - (pMax.get(x.tipo) ?? 0)) mal++;
+    }
+    for (let i = 1; i < r.siguiente.length; i++) if (r.siguiente[i - 1].pideCiclo < r.siguiente[i].pideCiclo) mal++;
+    if (r.siguiente.length > 1) conVarios++;
+  }
+  ok(mal === 0, `${total} objetivos P2+: siguiente = manda, 0 < falta <= pideCiclo = pide(M+ciclo) − pide(M), ordenados (${mal} mal)`);
+  ok(conVarios > 0, `y la prueba no es trivial: ${conVarios} con más de un P1 en «siguiente»`);
+}
+
+// ---------------------------------------------------------------------------------------------
 console.log("Las casillas: solo cuentan los dígitos (visto en pantalla el 02-12: «87.929» salía 87)");
 {
   const casos = [

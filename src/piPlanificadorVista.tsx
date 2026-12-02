@@ -22,6 +22,7 @@ import {
   HORAS_UNIDAD,
   type ClaseFabrica,
   type FilaLotes,
+  type SiguienteP1,
   type FilaSostenido,
   type GuardadoPlanificador,
   type ResultadoLotes,
@@ -29,7 +30,7 @@ import {
   type UnidadRitmo,
 } from "./piPlanificador";
 import { avisosHangares, duracionTexto, partido, pistaTexto, valorTexto } from "./piPosibleVista";
-import { TablaGuardados, TablaLotes, TablaSostenido } from "./piPlanificadorTablas";
+import { TablaGuardados, TablaLotes, TablaSiguiente, TablaSostenido } from "./piPlanificadorTablas";
 
 type Modo = "lotes" | "sostenido";
 type VistaPi = "visual" | "tablas";
@@ -356,6 +357,63 @@ function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (i
           <FilaLotesVista key={f.tipo} f={f} x={x} {...p} />
         ))}
       </div>
+      )}
+      <ParaFabricarMas x={x} {...p} />
+    </>
+  );
+}
+
+/** Cuántas líneas enseña «Para fabricar más»; las demás, en «y N más». */
+const MAX_SIGUIENTE = 5;
+
+/** «Para fabricar más»: el bloque sale SOLO con la cadena del máximo (casilla vacía o Q = máximo).
+ *  Con Q menor no falta nada; con Q mayor, la tabla ya enseña las filas de P1 con su falta. */
+export function siguienteVisible(x: ResultadoLotes): { lineas: SiguienteP1[]; mas: number } | null {
+  if (x.cantidad !== x.maximo.total || x.siguiente.length === 0) return null;
+  return { lineas: x.siguiente.slice(0, MAX_SIGUIENTE), mas: Math.max(0, x.siguiente.length - MAX_SIGUIENTE) };
+}
+
+const COL_SIGUIENTE = "minmax(14rem, 1.4fr) minmax(12rem, 1fr) minmax(16rem, 2fr)";
+
+/** Visto en pantalla el 02-12: «Se acaba antes» decía «Electrolitos» y en la tabla Electrolitos era
+ *  una fila de ceros. Lo que sirve es qué haría falta para seguir. En NEUTRO: no es una avería, es
+ *  el límite de lo guardado. */
+function ParaFabricarMas({ x, ...p }: Props & { x: ResultadoLotes; vista: VistaPi }) {
+  const s = siguienteVisible(x);
+  if (!s) return null;
+  return (
+    <>
+      <h4 className="ko-etiqueta">{tr("Para fabricar más")}</h4>
+      <p className="muted small">{tr("Lo que le falta al ciclo siguiente del objetivo, sobre el máximo.")}</p>
+      {p.vista === "tablas" ? (
+        <TablaSiguiente lineas={s.lineas} nombre={p.nombre} indicePlanetas={p.indicePlanetas} p0table={p.p0table} />
+      ) : (
+        <div className="ko-rejilla">
+          {s.lineas.map((f) => (
+            <div key={f.tipo} className="ko-rejilla-fila" style={{ gridTemplateColumns: COL_SIGUIENTE }}>
+              <div>
+                <div className="ko-rejilla-cosa">
+                  <img src={typeIcon(f.tipo, 32)} alt="" width={28} height={28} />
+                  <div className="ko-rejilla-nombre">{p.nombre(f.tipo)}</div>
+                </div>
+              </div>
+              <div>
+                <div className="ko-rejilla-valor">
+                  {tr("Faltan")} {fmtSp(f.falta)}
+                </div>
+                <div className="ko-rejilla-nota">
+                  {tr("el ciclo de más pide")} {fmtSp(f.pideCiclo)}
+                </div>
+              </div>
+              <div className="ko-rejilla-nota">{lineaFaltaP1(f, p.nombre, p.indicePlanetas, p.p0table)}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      {s.mas > 0 && (
+        <p className="muted small">
+          {tr("y")} {fmtSp(s.mas)} {tr("más")}
+        </p>
       )}
     </>
   );

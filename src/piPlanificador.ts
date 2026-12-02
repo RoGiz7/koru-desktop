@@ -83,6 +83,11 @@ export type FaltaP1 = {
   pista: Extract<PistaA, { clase: "p0" }> | null;
 };
 
+/** Un P1 que le falta al ciclo siguiente del objetivo sobre el máximo (L5, bloque «Para fabricar
+ *  más»). `pideCiclo` es lo que AÑADE ese ciclo (lo que pide máximo + un ciclo, menos lo que pide
+ *  el máximo; decidido el 02-12), así que `falta <= pideCiclo` siempre. */
+export type SiguienteP1 = FaltaP1 & { pideCiclo: number };
+
 /** Una fila de la cadena (L6). */
 export type FilaLotes = {
   tipo: number;
@@ -121,6 +126,9 @@ export type ResultadoLotes = {
   faltan: FaltaP1[];
   /** L5: el P1 que primero falta al pedir un ciclo más del objetivo sobre el máximo (o varios). */
   manda: number[];
+  /** L5, en detalle: los mismos P1 que `manda`, de más a menos `pideCiclo`, con su línea de L7.
+   *  Solo se enseña. No cambia ninguna cifra de arriba. */
+  siguiente: SiguienteP1[];
   /** L8: horas de fábrica por clase, para `cantidad`. */
   trabajo: { avanzada: number; alta: number };
   /** L8: «como mínimo», en horas: el mayor de ceil(horas / F) de las clases con trabajo. null si a
@@ -237,23 +245,32 @@ export function calcularLotes(e: EntradaLotes, pasadaFn: PasadaLotes = pasadaLot
 
   // L5: un ciclo más del objetivo sobre el máximo (en un P1, que no se fabrica, una unidad más).
   const unCiclo = tierObjetivo === 1 ? 1 : fabricaDe.get(e.objetivo)!.out[1];
-  const manda = pasada(maxTotal + unCiclo).filas.filter((f) => f.falta > 0).map((f) => f.tipo);
+  const filasMas = pasada(maxTotal + unCiclo).filas;
+  const manda = filasMas.filter((f) => f.falta > 0).map((f) => f.tipo);
+
+  // L7: la línea de un P1 que falta (lo produces y te sobra → días; si no → de dónde sale).
+  const prod = new Map(e.productos.map((p) => [p.tipo, p]));
+  const faltaP1 = (tipo: number, falta: number): FaltaP1 => {
+    const sobra = prod.get(tipo)?.netoHora ?? 0;
+    return {
+      tipo,
+      falta,
+      diasConSobra: sobra > 0 ? falta / (sobra * 24) : null,
+      pista: sobra > 0 ? null : pistaP0(fabricaDe.get(tipo)!.in[0][0], e.p0table, e.colonias),
+    };
+  };
+
+  // L5 en detalle: lo que AÑADE el ciclo de más a cada P1 que falta.
+  const pideMax = new Map(pasada(maxTotal).filas.map((f) => [f.tipo, f.pide]));
+  const siguiente: SiguienteP1[] = filasMas
+    .filter((f) => f.falta > 0)
+    .map((f) => ({ ...faltaP1(f.tipo, f.falta), pideCiclo: f.pide - (pideMax.get(f.tipo) ?? 0) }))
+    .sort((a, b) => b.pideCiclo - a.pideCiclo || a.tipo - b.tipo);
 
   // L4: la tabla, para la cantidad escrita o para el máximo.
   const cantidad = e.cantidad ?? maxTotal;
   const { filas } = pasada(cantidad);
-  const prod = new Map(e.productos.map((p) => [p.tipo, p]));
-  const faltan: FaltaP1[] = filas
-    .filter((f) => f.falta > 0)
-    .map((f) => {
-      const sobra = prod.get(f.tipo)?.netoHora ?? 0;
-      return {
-        tipo: f.tipo,
-        falta: f.falta,
-        diasConSobra: sobra > 0 ? f.falta / (sobra * 24) : null,
-        pista: sobra > 0 ? null : pistaP0(fabricaDe.get(f.tipo)!.in[0][0], e.p0table, e.colonias),
-      };
-    });
+  const faltan: FaltaP1[] = filas.filter((f) => f.falta > 0).map((f) => faltaP1(f.tipo, f.falta));
 
   // L8: trabajo y tiempo.
   const trabajo = { avanzada: 0, alta: 0 };
@@ -290,6 +307,7 @@ export function calcularLotes(e: EntradaLotes, pasadaFn: PasadaLotes = pasadaLot
     filas,
     faltan,
     manda,
+    siguiente,
     trabajo,
     tiempoHoras,
     valorFabricado,
@@ -351,6 +369,9 @@ export type FilaSostenido = {
   cubierto: number;
   /** S4 (P1+): capacidad instalada con ruta, y la libre (menos lo de fuera, nunca negativa). */
   capacidadHora: number;
+  /** S4 (P1+): lo que sale de verdad de esas fábricas (con su rendimiento). ritmo / capacidad es
+   *  el «van al N %» de la pantalla. 0 en el P0. Solo se enseña. */
+  ritmoHora: number;
   libreHora: number;
   montar: MontarS4 | null;
   /** Lo que falta por hora (pide menos tienes, nunca negativo). */
@@ -451,7 +472,7 @@ export function calcularSostenido(e: EntradaSostenido, op: OpcionesSostenido = {
       // S5: el P0. No se dicen extractores: lo que falta por hora y dónde se saca.
       return {
         tipo: t, tier, clase: null, pideHora: p, porFabricaHora: null, fabricas: null, tienesHora, fueraHora, cubierto,
-        capacidadHora: 0, libreHora: 0, montar: null, faltaHora, pista: pistaP0(t, e.p0table, e.colonias),
+        capacidadHora: 0, ritmoHora: 0, libreHora: 0, montar: null, faltaHora, pista: pistaP0(t, e.p0table, e.colonias),
       };
     }
     const clase = clases.get(t)!;
@@ -467,7 +488,7 @@ export function calcularSostenido(e: EntradaSostenido, op: OpcionesSostenido = {
     anadir[clase] += n;
     return {
       tipo: t, tier, clase, pideHora: p, porFabricaHora, fabricas: ceilFino(p / porFabricaHora), tienesHora, fueraHora, cubierto,
-      capacidadHora: cap, libreHora, montar: { anadir: n, frenadas, cubierto: n === 0 && !frenadas && !falta }, faltaHora, pista: null,
+      capacidadHora: cap, ritmoHora: ritmo.get(t) ?? 0, libreHora, montar: { anadir: n, frenadas, cubierto: n === 0 && !frenadas && !falta }, faltaHora, pista: null,
     };
   });
 
