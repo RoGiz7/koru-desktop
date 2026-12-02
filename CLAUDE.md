@@ -77,6 +77,7 @@ node scripts/verificar_skillcheck.mjs    # si tocaste src/skillCheck.ts o extrac
 node scripts/verificar_posiciones.mjs    # si tocaste src/posiciones.ts
 node scripts/verificar_wallet.mjs        # si tocaste src/walletTotales.ts
 node scripts/verificar_pi.mjs            # si tocaste src/piFlujo.ts, src/planetas.ts o public/planet_index.json
+node scripts/verificar_pi_posible.mjs    # si tocaste src/piPosible.ts (o piFlujo.ts: Posible sale de su cuenta)
 node scripts/verificar_estilo.mjs        # si tocaste src/App.css: esquinas rectas fuera de su lista blanca
 ```
 

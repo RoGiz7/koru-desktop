@@ -1,12 +1,57 @@
-# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en local y sin push: la nota de Wayland de los README, Planetología 1 y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; Planetología 1 SUBIDA a `origin/main` hasta `573d7e5`, sin publicar; en local y sin push: Planetología 2 «Posible» y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (02-12, tarde) · Planetología 1: CERRADA con datos reales, en local y SIN push
+## ▶ RETOMAR AQUÍ (02-12, noche) · Planetología 2, «Posible»: en local, SIN push y SIN ver en pantalla
 
-**Estado:** 25 commits encima de `8256668` (de `1099ce1` a este HANDOFF), en local. Nada subido.
+**Estado:** cinco commits encima de `573d7e5` (lo que hay en `origin/main`), de `934eddf` a este
+HANDOFF. **Sin push y sin ver en pantalla**: pintado solo en Node con datos inventados. No se
+publica todavía: RoGiz7 quiere un lote más grande. El brief es
+`documentacion/brief-planetologia-2-posible.md` (no sube); su sección final, «Decisión tras el paso
+0», manda sobre lo de arriba.
+
+**Qué responde:** «con lo que ya me sobra y con lo que tengo guardado, ¿qué podría fabricar un
+escalón más arriba?». Dos bloques que no se mezclan: lo que sobra cada hora (sostenido, `netoHora`
+de piFlujo) y lo guardado (una vez: pines de las colonias de la vista + hangares de sus personajes).
+Del P1 en adelante. Cada candidato se calcula solo y con todo («esto o lo otro»): no hay totales.
+
+**Piezas:**
+- **`get_pi_hangar_stock { characterId, ids }`** (Rust, `934eddf`): suma por `type_id` lo pedido,
+  esté donde esté, con `fetch_all_assets_checked`. Devuelve `{ unidades, completa }`. No resuelve
+  nombres (rápido), no escribe en la BD, usa la caché de ESI. Sin permiso → `Err` «Falta permiso».
+  Por qué existe: `assets::detail` tira el indicador de foto completa y devuelve Ok a medias.
+- **`src/piPosible.ts`** (la cuenta, pura) con **`scripts/verificar_pi_posible.mjs`** (32/32: los
+  casos del brief, los cinco excedentes de RoGiz7 con los esquemas reales y dos controles que tienen
+  que fallar: el excedente repartido y lo guardado por debajo de un ciclo).
+- **`src/piPosibleVista.tsx`** (cifras, avisos y Visual) y **`src/piPosibleTablas.tsx`**. Mismo
+  selector que Producción (`koru-pi-vista`). Piezas de ESTILO de siempre: ninguna nueva.
+- **La carga** (`planetologia.tsx`): los hangares se piden SOLO al abrir Posible, personaje a
+  personaje, tres a la vez, con lo anterior en pantalla mientras llega lo nuevo. Quien falla o sale
+  incompleto va a una `.ko-franja.ojo` con su nombre; sin permiso de assets, a otra. Nunca como «0 en
+  hangares».
+
+**Lo que verá RoGiz7** con sus cinco excedentes (Agua 180/h, Bacteria 144, Oxígeno 141, Metales
+tóxicos 141, Biocombustible 134): un completo, Cultivos de prueba a 3,6 fábricas y 18/h (manda la
+Bacteria); quince a falta de uno en nueve grupos (Metales reactivos abre 3; Biomasa, Electrolitos,
+Metales preciosos y Proteínas, 2; Compuesto oxidante, Estructuras quirales, Fibras industriales y
+Plasmoide, 1); «y 2 más a los que les faltan dos insumos». Comprobado en `verificar_pi_posible`.
+
+⏳ **PENDIENTE de Posible** (apuntado, sin hacer):
+1. **Las vistas de assets no dicen cuándo la foto está incompleta, y Global se salta en silencio al
+   personaje que falla** (`assets::detail` y `get_assets_detail_global`, seis pantallas). Cosa
+   aparte: Posible no los usa.
+2. **Aduanas: sin comprobar** si ESI enseña lo que hay dentro. En la copia de la BD del 02-12 no
+   salió ninguna fila que lo pareciera. En pantalla no se dice nada.
+3. **El tipo de planeta de la pista sale en inglés también en castellano** («barren, gas»): es la
+   cadena de ESI, y su entrada de `i18n.ts` es la clave misma (`barren: "barren"`): en castellano
+   `tr` devuelve la clave. Así sale en toda Planetología, no solo aquí.
+
+## ▶ ANTES (02-12, tarde) · Planetología 1: CERRADA con datos reales y SUBIDA (`573d7e5`)
+
+**Estado:** 25 commits encima de `8256668` (de `1099ce1` a `573d7e5`), en `origin/main`, sin
+publicar.
 RoGiz7 lo ha visto todo en pantalla: hasta `35faacb` (aspecto BIEN: las tres pestañas, Visual, el
 detalle, otro tema y el Cazador), y después las secciones 12 (`cc939fa` a `1d9ae04`) y 13
 (`6a71ba8`, Tablas) con sus cinco programas reales en marcha: **vistas y comprobadas con datos
