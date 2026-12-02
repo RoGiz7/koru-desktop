@@ -1,13 +1,51 @@
-# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; Planetología 1 SUBIDA a `origin/main` hasta `573d7e5`, sin publicar; en local y sin push: Planetología 2 «Posible», con los arreglos de lo visto en pantalla, y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; Planetología 1 y 2 «Posible» SUBIDAS a `origin/main` hasta `8264532`, sin publicar; en local y sin push: Planetología 3A «Planificador» y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (02-12, noche) · Planetología 2, «Posible»: en local y SIN push; vista una vez en pantalla
+## ▶ RETOMAR AQUÍ (02-12, noche tarde) · Planetología 3A, «Planificador»: en local y SIN push; SIN ver en pantalla
 
-**Estado:** diez commits encima de `573d7e5` (lo que hay en `origin/main`), de `934eddf` al de las
-cabeceras de Tablas. **Sin push.** No se publica todavía: RoGiz7 quiere un lote más grande. El brief es
+**Estado:** cinco commits encima de `8264532` (lo que hay en `origin/main`), de `f502c25` al de
+este HANDOFF. **Sin push.** El brief es `documentacion/brief-planetologia-3a-planificador.md`
+(no sube); su sección final, «Decisión tras el paso 1», manda sobre lo de arriba (la S4 corregida).
+
+**Qué responde:** «quiero conseguir X: ¿cuánto me da lo que tengo, y cómo tendría que ser mi
+producción?». Dos modos que no se mezclan:
+- **Por lotes** (una vez, con lo guardado de Posible): lo máximo que sale, qué P1 se acaba antes,
+  la cadena por productos (pide · de lo guardado · a fabricar · queda) y el trabajo en horas de
+  fábrica, «como mínimo» con las fábricas que digas.
+- **Sostenido** (cada hora): la cadena hasta el P0, qué tienes de cada cosa (lo producido menos lo
+  que se llevan tus fábricas de otras cadenas) y qué te falta montar: «+N fábricas <clase>» si falta
+  capacidad, «a las que tienes les falta insumo» si están frenadas y no llegan, «Cubierto» si llega.
+
+**Piezas:**
+- **`src/piPlanificador.ts`** (la cuenta, pura) con **`scripts/verificar_pi_planificador.mjs`**
+  (69/69): los casos fijos del brief a la unidad (máximo 37 = 7 + 30; 3 h con 10 fábricas; el
+  sostenido a 6/h, 144/día, 1.008/semana), los (a)-(d) de la S4, 400 redes al azar para la
+  invariante («nunca ni una cosa ni la otra con tienes < pide») y controles que tienen que fallar.
+  El sostenido se prueba con colonias contadas por `calcularPiFlujo` y los esquemas reales.
+- **`src/piPlanificadorVista.tsx`** (selector, cifras, Visual) y **`src/piPlanificadorTablas.tsx`**.
+  Mismo selector Visual / Tablas (`koru-pi-vista`). Todo con `usePref` (`koru-pi-plan-*`).
+- **La pestaña Cadenas se fue**: su rejilla por nivel es ahora «Quiero conseguir», en neutro. Fuera
+  `piCadenas.tsx`, sus 13 cadenas de i18n, los colores de estado escritos a mano de `.pi-chip` y
+  `tierOf` / `p0Footprint` / `PiMio` de `piComun.ts`. Una pestaña «cadenas» guardada cae en Producción.
+- **Los hangares** se leen al abrir Posible O el Planificador, una sola lectura: el efecto depende
+  de `quiereHangares`, no de la pestaña.
+
+**Comprobado** solo en Node (pintado con colonias inventadas, los dos modos, los dos idiomas,
+precios de una parte). **Falta verlo en pantalla con datos reales.**
+
+⏳ **PENDIENTE del Planificador** (apuntado, sin hacer):
+1. **Con los esquemas reales, cada P0 lo consume un solo esquema P1**: lo que se llevan «otras
+   cadenas» de un P0 sale siempre 0 (probado). Si algún día no es así, la S2 ya lo resta.
+2. **En la prueba de estrés, pocas filas tienen otra cadena consumiendo** (5 filas de 2.254, en 400 redes): la
+   invariante está asegurada por la cuenta, pero esa rama está poco ejercitada al azar.
+
+## ▶ ANTES (02-12, noche) · Planetología 2, «Posible»: SUBIDA (`8264532`); vista una vez en pantalla
+
+**Estado:** diez commits encima de `573d7e5`, de `934eddf` al de las
+cabeceras de Tablas. Subidos después (`8264532`). No se publica todavía: RoGiz7 quiere un lote más grande. El brief es
 `documentacion/brief-planetologia-2-posible.md` (no sube); su sección final, «Decisión tras el paso
 0», manda sobre lo de arriba.
 
@@ -111,6 +149,7 @@ es el de índice 5, no el 6. A la media no le afecta. `cicloExtractor(base, cycl
   fuera y con las migajas de `df14163` (estas dos últimas, sacadas de git: necesita la historia).
 - **La pantalla**, en pestañas (`.tabs.bp-subtabs`, recordada en `koru-pi-pestana`): Producción
   (por defecto), Cadenas (explorador y planificador inverso, tal cual) e Histórico (tal cual).
+  (⚠️ Cadenas se fue en la fase 3A: ver arriba.)
   Ficheros: `planetologia.tsx` (armazón y carga), `piComun.ts`, `piProduccion.tsx` (vista Visual),
   `piProduccionTablas.tsx` (vista Tablas), `piCadenas.tsx`, `piHistorico.tsx`, `planetas.ts`.
 - **Producción**: franja (Sale de tu red · Ahora, con lo guardado si da otra cosa · Colonias ·
@@ -882,6 +921,8 @@ la ventana principal—, nunca por número.
 - **Ventanas**: tres, con etiquetas `main`, `overlay` y `minimapa`. En Tauri v2 **las capacidades
   van POR VENTANA**.
 - **Planetología**: `src/piFlujo.ts` (la cuenta, pura; la prueba es `scripts/verificar_pi.mjs`) ·
+  `src/piPosible.ts` y `src/piPlanificador.ts` (las otras dos cuentas, con `verificar_pi_posible` y
+  `verificar_pi_planificador`) ·
   `src/planetologia.tsx` (armazón, carga y pestañas) · `src/piProduccion.tsx` y
   `src/piProduccionTablas.tsx` (pintan, no cuentan) · `src/planetas.ts` (nombre del planeta).
 - **Datos del SDE**: 31 scripts en `scripts/extract_*.py` → 37 JSON en `public/`, más siete
