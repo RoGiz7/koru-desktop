@@ -12,6 +12,8 @@
  *   0.60.0 y anteriores) y TIENE que fallar;
  * - y al P0 repartido en toda la red (la cuenta de antes de cuadrarlo por colonia), y TIENE que
  *   fallar el caso 11;
+ * - y sin contar lo guardado («ahora» = «sostenido»), y TIENEN que fallar los casos A que tiran de
+ *   lo guardado (A3 pide justo que NO se tire, así que ese pasa igual);
  * - el caso del resto de coma flotante comprueba que el resto EXISTE antes de exigir que no salga.
  * Un comprobador que no puede fallar no comprueba.
  */
@@ -58,11 +60,12 @@ const CADUCADO = "2025-12-31T12:00:00Z";
 // ---------- Constructor de colonias ----------
 /**
  * col(personaje, planeta, { ext: [[tipo, qty, ciclo, caducidad]], fab: [[esquema, n, sinRutaDe?]],
- *                           guardado: [[tipo, cantidad]] })
+ *                           guardado: [[tipo, cantidad]], visto: horas })
+ * `visto` = hace cuántas horas se abrió la colonia en el juego (`last_update`); sin él, null.
  * Cada fábrica recibe una ruta desde el almacén por cada insumo, salvo los de `sinRutaDe`
  * ("todos" = ninguna ruta).
  */
-function col(personaje, planeta, { ext = [], fab = [], guardado = [] } = {}) {
+function col(personaje, planeta, { ext = [], fab = [], guardado = [], visto } = {}) {
   let pid = 1;
   const ALM = pid++;
   const pins = [{ pin_id: ALM, type_id: 1, schematic_id: null, expiry_time: null, install_time: null,
@@ -92,7 +95,8 @@ function col(personaje, planeta, { ext = [], fab = [], guardado = [] } = {}) {
   }
   return {
     planet: { system_id: 30000142, system_name: "Jita", planet_id: planeta, character_id: personaje,
-      planet_type: "barren", upgrade_level: 4, num_pins: pins.length, last_update: null },
+      planet_type: "barren", upgrade_level: 4, num_pins: pins.length,
+      last_update: visto == null ? null : new Date(AHORA - visto * 3_600_000).toISOString() },
     detalle: { pins, routes },
   };
 }
@@ -156,6 +160,17 @@ function p0EnTodaLaRed(entrada, esquemas, precios, ahora) {
       routes.push({ ...r, source_pin_id: r.source_pin_id + off, destination_pin_id: r.destination_pin_id + off });
   });
   return calcularPiFlujo([{ planet: entrada[0].planet, detalle: { pins, routes } }], esquemas, precios, ahora);
+}
+
+// ---------- Sin lo guardado («ahora» = «sostenido», la cuenta antes del 02-12, 11:55) ----------
+// Se vacían los `contents` de todos los pines y se pasa a la cuenta de verdad: sin nada guardado no
+// hay nada de lo que tirar. Los casos A TIENEN que fallar así.
+function sinGuardado(entrada, esquemas, precios, ahora) {
+  const vacia = entrada.map(({ planet, detalle }) => ({
+    planet,
+    detalle: { ...detalle, pins: detalle.pins.map((p) => ({ ...p, contents: [] })) },
+  }));
+  return calcularPiFlujo(vacia, esquemas, precios, ahora);
 }
 
 // ---------- La batería ----------
@@ -306,6 +321,68 @@ function bateria(calc, informar) {
     const exc = r.colonias[0].excedentes.find((e) => e.tipo === 100);
     chk(exc && exc.vaA.length === 0, "11. el P0 que sobra no «va a» otra colonia");
   }
+
+  // ---- «Ahora»: lo guardado EN la colonia cuenta mientras dure (brief, sección 7) ----
+  // La fábrica avanzada pide 80/h de un P1 (200) que la red no produce; hay 800 guardados → da
+  // para 10 h.
+  const avanzada = (o) => col(1, 20, { fab: [[5, 1]], guardado: [[200, 800]], ...o });
+
+  // A1. P1 que la red no produce, guardado en SU colonia, vista hace una hora.
+  {
+    const r = run([avanzada({ visto: 1 })]);
+    const g = G(r, 0, 301);
+    chk(g && g.ritmoHora === 0, "A1. sostenido: 0 (la red no produce el 200)");
+    chk(g && g.rendimientoAhora === 1 && cerca(g.ritmoAhoraHora, 5), "A1. ahora: al 100 %, 5/h");
+    const t = g?.tiraDeGuardado?.find((x) => x.insumo === 200);
+    chk(t && cerca(t.dabaParaHoras, 10) && cerca(t.quedanHoras, 9) && !t.sinFecha, "A1. tira del 200 guardado: daba para 10 h, quedan 9");
+    chk(P(r, 301).netoHora === 0 && cerca(P(r, 301).netoAhoraHora, 5), "A1. sale 0 sostenido y 5/h ahora");
+    chk(cerca(r.totales.ahoraValorDia, 5 * 24 * 9000) && r.totales.saleValorDia === 0, "A1. el valor de ahora es 1,08 M/día; el sostenido, 0");
+    chk(r.totales.ahoraIgualQueSostenido === false && cerca(r.totales.ahoraDuracionMinHoras ?? -1, 9), "A1. los totales dicen que ahora da otra cosa, y que dura 9 h");
+    chk(cerca(P(r, 200).faltaHora, 80), "A1. «te falta» no cambia: sale del sostenido (80/h)");
+  }
+
+  // A2. Lo mismo, vista hace más horas de las que daba: agotado.
+  {
+    const r = run([avanzada({ visto: 12 })]);
+    const g = G(r, 0, 301);
+    chk(g && g.ritmoAhoraHora === 0 && g.tiraDeGuardado?.length === 0, "A2. vista hace 12 h y daba para 10: ahora = sostenido = 0");
+    chk(g && g.guardadoAgotado?.length === 1 && g.guardadoAgotado[0].insumo === 200 && cerca(g.guardadoAgotado[0].dabaParaHoras, 10), "A2. y anota que el 200 guardado ya se habrá acabado");
+    chk(r.totales.ahoraIgualQueSostenido === true && r.totales.ahoraDuracionMinHoras === null, "A2. los totales: ahora igual que sostenido");
+  }
+
+  // A3. El P1 guardado está en OTRA colonia: no cuenta.
+  {
+    const r = run([col(1, 21, { fab: [[5, 1]], visto: 1 }), col(1, 22, { guardado: [[200, 800]], visto: 1 })]);
+    const g = G(r, 0, 301);
+    chk(g && g.ritmoAhoraHora === 0 && g.tiraDeGuardado?.length === 0, "A3. lo guardado en otra colonia no la alimenta: ahora 0");
+    chk(P(r, 301).netoAhoraHora === 0, "A3. y no sale nada");
+  }
+
+  // A4. P0 corto con P0 guardado en la colonia.
+  {
+    const r = run([col(1, 23, { ext: [[100, 1500, 900, VIVO]], fab: [[1, 2]], guardado: [[100, 60000]], visto: 1 })]);
+    const g = G(r, 0, 200);
+    chk(g && cerca(g.rendimiento, 0.5) && cerca(g.ritmoHora, 40), "A4. sostenido: proporcional, al 50 % (40/h)");
+    chk(g && g.rendimientoAhora === 1 && cerca(g.ritmoAhoraHora, 80), "A4. ahora: entero (80/h)");
+    const t = g?.tiraDeGuardado?.find((x) => x.insumo === 100);
+    chk(t && cerca(t.dabaParaHoras, 10) && cerca(t.quedanHoras, 9), "A4. 60.000 al gasto de más (6.000/h): daba 10 h, quedan 9");
+  }
+
+  // A5. Colonia sin last_update.
+  {
+    const r = run([avanzada({})]);
+    const t = G(r, 0, 301)?.tiraDeGuardado?.find((x) => x.insumo === 200);
+    chk(t && t.sinFecha && cerca(t.quedanHoras, 10), "A5. sin last_update: no descuenta (quedan 10 h) y lo marca");
+    chk(r.totales.ahoraSinFecha === true, "A5. los totales también lo dicen");
+  }
+
+  // A6. En «ahora» va más deprisa y gasta más de su otro insumo.
+  {
+    const r = run([col(1, 24, { ext: [[101, 3000, 900, VIVO]], fab: [[2, 2], [4, 1]], guardado: [[200, 400]], visto: 1 })]);
+    chk(cerca(P(r, 201).netoHora, 80), "A6. sostenido: el P2 no trabaja y el 201 sale entero (80/h)");
+    chk(cerca(P(r, 300).netoAhoraHora, 5), "A6. ahora: el P2 trabaja con el 200 guardado (5/h)");
+    chk(cerca(P(r, 201).netoAhoraHora, 40), "A6. y gasta 40/h del 201: su sobrante baja a 40/h en ahora, no en sostenido");
+  }
   return mal;
 }
 
@@ -328,13 +405,19 @@ console.log("Los esquemas de verdad (public/pi_schematics.json)");
   ok(salta, "un ciclo en los esquemas se LANZA, no se inventa un tier");
 }
 
-console.log("El comprobador salta con la regla vieja y con el P0 repartido en toda la red");
+console.log("El comprobador salta con la regla vieja, con el P0 repartido en toda la red y sin lo guardado");
 const malViejo = bateria(reglaVieja, false);
 ok(malViejo.length > 0, `la regla vieja (salida de todas las fábricas) falla ${malViejo.length} caso(s) de la batería`);
 const malRed = bateria(p0EnTodaLaRed, false);
 ok(
   malRed.some((m) => m.startsWith("11.")),
   `con el P0 repartido en toda la red falla el caso 11 (${malRed.filter((m) => m.startsWith("11.")).length} de sus comprobaciones)`,
+);
+const malSinG = bateria(sinGuardado, false);
+const casosA = new Set(malSinG.filter((m) => m.startsWith("A")).map((m) => m.slice(0, 2)));
+ok(
+  ["A1", "A4", "A5", "A6"].every((c) => casosA.has(c)),
+  `sin contar lo guardado fallan los casos que tiran de él: ${[...casosA].sort().join(", ")}`,
 );
 
 console.log(fallos === 0 ? `\n${cuenta}/${cuenta} bien` : `\n${fallos} de ${cuenta} MAL`);

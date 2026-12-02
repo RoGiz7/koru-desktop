@@ -36,9 +36,14 @@
  * El recorrido por tier ascendente vale aunque un P4 pida un P1: la DEMANDA a pleno ritmo no depende
  * del rendimiento de quien pide, así que se calcula antes; lo GASTADO, al final.
  *
- * Consecuencia aceptada a propósito: quien alimenta sus fábricas con material traído de fuera verá
- * esas fábricas a 0 («no lo produce tu red») y lo que tenía guardado. Mejor quedarse corto que
- * vender lo que no existe.
+ * ## Dos pasadas: «sostenido» y «ahora»
+ * Todo lo de arriba es el SOSTENIDO: lo que la red aguanta sola a la larga. Pero hay quien juega
+ * acumulando: saca el P1 de sus planetas de extracción, lo junta semanas y lo lleva a un planeta de
+ * fábricas avanzadas. Con solo el sostenido, ese planeta salía a 0 («no lo produce tu red») justo
+ * mientras trabaja, y eso también engaña (02-12, 11:55; corrige lo que el 02-12 se dio por
+ * «aceptado a propósito»). Así que hay una segunda pasada, AHORA, que cuenta lo guardado EN la
+ * colonia de cada fábrica mientras dure. Ver `pasada`. La falta («te falta») sale siempre del
+ * sostenido. Lo que haya en otro planeta o en el hangar no cuenta: hay que llevarlo.
  */
 import type { Planet, PlanetDetail, PiSchematic } from "./types";
 
@@ -85,6 +90,25 @@ export type PiGrupoFabricas = {
   insumosSinRuta: number[];
   /** Fábricas de este grupo sin alguna ruta de entrada (fabricas − conRuta). */
   sinRuta: number;
+  /** «Ahora»: el rendimiento contando lo guardado en ESTA colonia (0 a 1). */
+  rendimientoAhora: number;
+  /** «Ahora»: capacidadHora × rendimientoAhora. */
+  ritmoAhoraHora: number;
+  /** Insumos que en «ahora» salen de lo guardado (solo si el grupo trabaja). */
+  tiraDeGuardado: PiTiraDeGuardado[];
+  /** Insumos con algo guardado que, a este ritmo, ya se habrá acabado: no suben el «ahora». */
+  guardadoAgotado: { insumo: number; dabaParaHoras: number }[];
+};
+
+/** Un insumo que en «ahora» sale de lo guardado en la colonia. */
+export type PiTiraDeGuardado = {
+  insumo: number;
+  /** Horas que daba lo guardado, cuando se vio la colonia, al gasto de más sobre el flujo. */
+  dabaParaHoras: number;
+  /** dabaParaHoras − horas desde `last_update`. Si `sinFecha`, no se descuenta nada (= dabaPara). */
+  quedanHoras: number;
+  /** La colonia no trae `last_update`: `quedanHoras` no descuenta lo pasado. */
+  sinFecha: boolean;
 };
 
 /** Lo que una colonia produce de más que ella misma no gasta: orientación, no contabilidad. */
@@ -140,6 +164,10 @@ export type PiProducto = {
   valorDia: number | null;
   /** faltaHora × 24 × precio (lo que costaría comprarlo); null si falta y no hay precio. */
   valorFaltaDia: number | null;
+  /** «Ahora»: lo que sale contando lo guardado. Puede ser MENOR que `netoHora` (una fábrica que
+   *  tira de lo guardado gasta más de sus otros insumos). La falta no tiene «ahora»: es sostenida. */
+  netoAhoraHora: number;
+  valorAhoraDia: number | null;
 };
 
 export type PiTotales = {
@@ -158,6 +186,15 @@ export type PiTotales = {
   /** Pins de fábrica sin alguna ruta de entrada. */
   fabricasSinRuta: number;
   fabricasEsquemaDesconocido: number;
+  /** «Ahora»: ISK/día de lo que sale contando lo guardado (solo lo que tiene precio). */
+  ahoraValorDia: number;
+  ahoraTodoConPrecio: boolean;
+  /** false = algún grupo tira de lo guardado: «ahora» da otra cosa que el sostenido. */
+  ahoraIgualQueSostenido: boolean;
+  /** Las horas que quedan del guardado que antes se acaba; null si nadie tira de guardado. */
+  ahoraDuracionMinHoras: number | null;
+  /** Algún guardado del que se tira es de una colonia sin `last_update`: la duración no descuenta. */
+  ahoraSinFecha: boolean;
 };
 
 export type PiFlujo = {
@@ -317,6 +354,10 @@ export function calcularPiFlujo(
         llega: 1,
         insumosSinRuta: [],
         sinRuta: 0,
+        rendimientoAhora: 0,
+        ritmoAhoraHora: 0,
+        tiraDeGuardado: [],
+        guardadoAgotado: [],
       };
       grupos.set(pin.schematic_id, g);
       g.fabricas++;
@@ -352,8 +393,7 @@ export function calcularPiFlujo(
   const demanda = new Map<Nodo, number>();
   for (const f of vivas) for (const [i, q] of f.pideHora) sumar(demanda, nodo(f.colonia, i), q);
 
-  // 2) De P0 a P4: oferta y proporción de cada nodo; el rendimiento de quien lo fabrica sale de
-  //    las proporciones de sus insumos, que son de tier menor y ya están calculadas.
+  // 2) De P0 a P4, en DOS pasadas con el mismo recorrido (ver `pasada`).
   const porProducto = new Map<Nodo, FabricaViva[]>();
   for (const f of vivas) {
     const k = nodo(f.colonia, f.grupo.producto);
@@ -364,31 +404,92 @@ export function calcularPiFlujo(
   const nodos = [...new Set<Nodo>([...extraido.keys(), ...demanda.keys(), ...porProducto.keys()])].sort(
     (a, b) => tierDe(tipoDe(a)) - tierDe(tipoDe(b)) || (a < b ? -1 : a > b ? 1 : 0),
   );
-  const oferta = new Map<Nodo, number>();
-  const proporcion = new Map<Nodo, number>();
-  const rend = new Map<FabricaViva, number>();
-  for (const k of nodos) {
-    let of = extraido.get(k) ?? 0;
-    for (const f of porProducto.get(k) ?? []) {
-      let r = 1;
-      for (const [i] of f.pideHora) r = Math.min(r, proporcion.get(nodo(f.colonia, i)) ?? 0);
-      rend.set(f, r);
-      of += f.daHora * r;
-    }
-    oferta.set(k, of);
-    const d = demanda.get(k) ?? 0;
-    // Con tolerancia: una oferta que es la demanda salvo un resto de coma flotante va a pleno.
-    proporcion.set(k, d <= 0 || of >= d || esResto(d - of, d) ? 1 : of / d);
-  }
 
-  // 3) Lo gastado de verdad, el rendimiento de cada grupo y quién lo frena.
-  const gastado = new Map<Nodo, number>();
+  /** Lo guardado de un insumo en una colonia, y si en «ahora» se puede tirar de ello. */
+  type Decision = { dabaParaHoras: number; quedanHoras: number; sinFecha: boolean; usable: boolean };
+
+  /**
+   * Una pasada del recorrido de P0 a P4: oferta y proporción de cada nodo, y el rendimiento de
+   * quien lo fabrica, que sale de las proporciones de sus insumos (de tier menor: ya calculadas).
+   *
+   * - `conGuardado = false` → «SOSTENIDO»: lo que la red aguanta sola a la larga.
+   * - `conGuardado = true` → «AHORA»: igual, salvo que si a un insumo T de una colonia C no le
+   *   llega todo por flujo y en C queda T guardado que aún no se habrá acabado, los grupos de C lo
+   *   reciben entero. *Por qué (02-12, 11:55):* hay quien saca el P1 de sus planetas de extracción,
+   *   lo acumula semanas y lo lleva a un planeta de fábricas avanzadas. Con solo el sostenido, ese
+   *   planeta salía a 0 («no lo produce tu red») justo cuando más trabaja.
+   *   Solo cuenta lo guardado EN ESA colonia: lo de otro planeta o del hangar hay que llevarlo.
+   *
+   * Lo que gasta del FLUJO cada fábrica es `pide × min(rendimiento, proporción del insumo)`: en el
+   * sostenido es `pide × rendimiento` (el rendimiento nunca pasa de la proporción); en «ahora», la
+   * parte que pasa de la proporción sale de lo guardado y no del flujo.
+   */
+  const pasada = (conGuardado: boolean) => {
+    const oferta = new Map<Nodo, number>();
+    const proporcion = new Map<Nodo, number>();
+    const rend = new Map<FabricaViva, number>();
+    const decisiones = new Map<string, Decision | null>(); // "colonia|insumo"
+    const decidir = (ci: number, i: number, p: number): Decision | null => {
+      const clave = `${ci}|${i}`;
+      if (decisiones.has(clave)) return decisiones.get(clave)!;
+      let d: Decision | null = null;
+      const guardado = guardadoAqui[ci].get(i) ?? 0;
+      if (guardado > 0) {
+        // Lo que esa colonia gasta de más sobre el flujo, a pleno ritmo, en todos sus grupos que
+        // usan T. Todos ven la misma proporción: el nodo es el mismo.
+        let extra = 0;
+        for (const f of vivas) {
+          if (f.colonia !== ci) continue;
+          for (const [j, q] of f.pideHora) if (j === i) extra += q * (1 - p);
+        }
+        const daba = guardado / extra;
+        const visto = colonias[ci].planet.last_update;
+        const ms = visto ? Date.parse(visto) : NaN;
+        const sinFecha = Number.isNaN(ms);
+        // Sin fecha no se descuenta nada: lo dice `sinFecha`, y la pantalla lo tiene que enseñar.
+        const quedan = sinFecha ? daba : daba - (ahoraMs - ms) / 3_600_000;
+        d = { dabaParaHoras: daba, quedanHoras: quedan, sinFecha, usable: quedan > 0 };
+      }
+      decisiones.set(clave, d);
+      return d;
+    };
+    for (const k of nodos) {
+      let of = extraido.get(k) ?? 0;
+      for (const f of porProducto.get(k) ?? []) {
+        let r = 1;
+        for (const [i] of f.pideHora) {
+          const p = proporcion.get(nodo(f.colonia, i)) ?? 0;
+          const llega = conGuardado && p < 1 && decidir(f.colonia, i, p)?.usable ? 1 : p;
+          r = Math.min(r, llega);
+        }
+        rend.set(f, r);
+        of += f.daHora * r;
+      }
+      oferta.set(k, of);
+      const d = demanda.get(k) ?? 0;
+      // Con tolerancia: una oferta que es la demanda salvo un resto de coma flotante va a pleno.
+      proporcion.set(k, d <= 0 || of >= d || esResto(d - of, d) ? 1 : of / d);
+    }
+    const gastado = new Map<Nodo, number>();
+    for (const f of vivas) {
+      const r = rend.get(f) ?? 0;
+      for (const [i, q] of f.pideHora) {
+        const k = nodo(f.colonia, i);
+        sumar(gastado, k, q * Math.min(r, proporcion.get(k) ?? 0));
+      }
+    }
+    return { oferta, proporcion, rend, gastado, decisiones };
+  };
+  const sost = pasada(false);
+  const ahora = pasada(true);
+  const { oferta, proporcion, rend, gastado } = sost;
+
+  // 3) Por grupo: el rendimiento sostenido y quién lo frena, y el de «ahora» y de qué guardado tira.
   const gastadoAqui = colonias.map(() => new Map<number, number>());
   const seGastaEn = new Map<number, Set<number>>();
   for (const f of vivas) {
     const r = rend.get(f) ?? 0;
     for (const [i, q] of f.pideHora) {
-      sumar(gastado, nodo(f.colonia, i), q * r);
       sumar(gastadoAqui[f.colonia], i, q * r);
       if (r > 0) {
         const s = seGastaEn.get(i) ?? new Set<number>();
@@ -414,6 +515,26 @@ export function calcularPiFlujo(
       g.frenadoPor = peor;
       g.llega = min;
     }
+
+    const ra = ahora.rend.get(f) ?? 0;
+    g.ritmoAhoraHora += f.daHora * ra;
+    g.rendimientoAhora = ra;
+    g.tiraDeGuardado = [];
+    g.guardadoAgotado = [];
+    for (const [i] of f.pideHora) {
+      const d = ahora.decisiones.get(`${f.colonia}|${i}`);
+      if (!d) continue;
+      if (!d.usable) g.guardadoAgotado.push({ insumo: i, dabaParaHoras: d.dabaParaHoras });
+      // Solo si de verdad trabaja: un grupo que se queda a 0 por OTRO insumo no tira de nada, y
+      // decir «de lo guardado · da para N» de una fábrica parada sería mentira.
+      else if (ra > 0)
+        g.tiraDeGuardado.push({
+          insumo: i,
+          dabaParaHoras: d.dabaParaHoras,
+          quedanHoras: d.quedanHoras,
+          sinFecha: d.sinFecha,
+        });
+    }
   }
 
   // 4) El balance por producto: la suma de sus nodos. ⚠️ Lo que sale y lo que falta se suman
@@ -434,7 +555,11 @@ export function calcularPiFlujo(
     let netoHora = 0;
     let faltaHora = 0;
     let guardadoFalta = 0;
+    let netoAhoraHora = 0;
     for (const k of porTipo.get(t) ?? []) {
+      const oa = ahora.oferta.get(k) ?? 0;
+      const netoA = oa - (ahora.gastado.get(k) ?? 0);
+      if (netoA > 0 && !esResto(netoA, oa)) netoAhoraHora += netoA;
       const o = oferta.get(k) ?? 0;
       const g = gastado.get(k) ?? 0;
       const d = demanda.get(k) ?? 0;
@@ -467,6 +592,8 @@ export function calcularPiFlujo(
       precio,
       valorDia: netoHora === 0 ? 0 : precio == null ? null : netoHora * 24 * precio,
       valorFaltaDia: faltaHora === 0 ? 0 : precio == null ? null : faltaHora * 24 * precio,
+      netoAhoraHora,
+      valorAhoraDia: netoAhoraHora === 0 ? 0 : precio == null ? null : netoAhoraHora * 24 * precio,
     };
   });
 
@@ -503,8 +630,15 @@ export function calcularPiFlujo(
     caducanPronto: 0,
     fabricasSinRuta: 0,
     fabricasEsquemaDesconocido: 0,
+    ahoraValorDia: 0,
+    ahoraTodoConPrecio: true,
+    ahoraIgualQueSostenido: true,
+    ahoraDuracionMinHoras: null,
+    ahoraSinFecha: false,
   };
   for (const p of productos) {
+    if (p.valorAhoraDia == null) totales.ahoraTodoConPrecio = false;
+    else totales.ahoraValorDia += p.valorAhoraDia;
     if (p.valorDia == null) totales.saleTodoConPrecio = false;
     else totales.saleValorDia += p.valorDia;
     if (p.faltaHora > 0) totales.productosQueFaltan++;
@@ -516,7 +650,15 @@ export function calcularPiFlujo(
     totales.extractoresParados += c.extractoresParados;
     totales.caducanPronto += c.caducanPronto;
     totales.fabricasEsquemaDesconocido += c.fabricasEsquemaDesconocido;
-    for (const g of c.grupos) totales.fabricasSinRuta += g.sinRuta;
+    for (const g of c.grupos) {
+      totales.fabricasSinRuta += g.sinRuta;
+      for (const t of g.tiraDeGuardado) {
+        totales.ahoraIgualQueSostenido = false;
+        if (t.sinFecha) totales.ahoraSinFecha = true;
+        if (totales.ahoraDuracionMinHoras == null || t.quedanHoras < totales.ahoraDuracionMinHoras)
+          totales.ahoraDuracionMinHoras = t.quedanHoras;
+      }
+    }
   }
 
   return { colonias, productos, totales };
