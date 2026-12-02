@@ -1,14 +1,13 @@
-# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; Planetología 1 SUBIDA a `origin/main` hasta `573d7e5`, sin publicar; en local y sin push: Planetología 2 «Posible» y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; Planetología 1 SUBIDA a `origin/main` hasta `573d7e5`, sin publicar; en local y sin push: Planetología 2 «Posible», con los arreglos de lo visto en pantalla, y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (02-12, noche) · Planetología 2, «Posible»: en local, SIN push y SIN ver en pantalla
+## ▶ RETOMAR AQUÍ (02-12, noche) · Planetología 2, «Posible»: en local y SIN push; vista una vez en pantalla
 
-**Estado:** cinco commits encima de `573d7e5` (lo que hay en `origin/main`), de `934eddf` a este
-HANDOFF. **Sin push y sin ver en pantalla**: pintado solo en Node con datos inventados. No se
-publica todavía: RoGiz7 quiere un lote más grande. El brief es
+**Estado:** diez commits encima de `573d7e5` (lo que hay en `origin/main`), de `934eddf` al de las
+cabeceras de Tablas. **Sin push.** No se publica todavía: RoGiz7 quiere un lote más grande. El brief es
 `documentacion/brief-planetologia-2-posible.md` (no sube); su sección final, «Decisión tras el paso
 0», manda sobre lo de arriba.
 
@@ -37,6 +36,13 @@ tóxicos 141, Biocombustible 134): un completo, Cultivos de prueba a 3,6 fábric
 Bacteria); quince a falta de uno en nueve grupos (Metales reactivos abre 3; Biomasa, Electrolitos,
 Metales preciosos y Proteínas, 2; Compuesto oxidante, Estructuras quirales, Fibras industriales y
 Plasmoide, 1); «y 2 más a los que les faltan dos insumos». Comprobado en `verificar_pi_posible`.
+
+**Visto en pantalla por RoGiz7 (02-12, 16:40)** —la cuenta bien, los hangares de 9 personajes
+leídos— y arreglado, un commit por punto: los precios se piden de los 83 tipos de PI, no de los de
+tus pines (`f920394`: Posible salía casi entero «sin precio»); la primera celda de Visual,
+envuelta en un `<div>` (`a6b2ff2`); los tipos de planeta en español del SDE en toda Planetología
+(`3f027c3`); las duraciones de más de 48 h, en días (`28377f6`); y las cabeceras de Tablas, con
+mayúscula. **Esos cinco arreglos, aún sin ver en pantalla.**
 
 ⏳ **PENDIENTE de Posible** (apuntado, sin hacer):
 1. **Las vistas de assets no dicen cuándo la foto está incompleta, y Global se salta en silencio al

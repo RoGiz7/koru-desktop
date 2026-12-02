@@ -50,7 +50,7 @@ export function PiPosibleTablas({
                     <th className="num">{tr("Fábricas")}</th>
                     <th className="num">{tr("Salida")} / h</th>
                     <th className="num">{tr("Valdría")}</th>
-                    <th className="num">{tr("sus insumos")}</th>
+                    <th className="num">{tr("Sus insumos")}</th>
                     <th>{tr("Manda")}</th>
                   </tr>
                 </thead>
@@ -81,7 +81,7 @@ export function PiPosibleTablas({
                     <th>{tr("A falta de un insumo")}</th>
                     <th className="num">{tr("Abriría")}</th>
                     <th>{tr("Producto")}</th>
-                    <th>{tr("ya te sobra")}</th>
+                    <th>{tr("Ya te sobra")}</th>
                     <th>{tr("Nota")}</th>
                   </tr>
                 </thead>
@@ -142,10 +142,10 @@ export function PiPosibleTablas({
                 <th>{tr("Insumos")}</th>
                 <th className="num">{tr("Guardado")}</th>
                 <th>{tr("Dónde")}</th>
-                <th className="num">{tr("ciclos")}</th>
-                <th className="num">{tr("unidades")}</th>
+                <th className="num">{tr("Ciclos")}</th>
+                <th className="num">{tr("Unidades")}</th>
                 <th className="num">{tr("Valdría")}</th>
-                <th className="num">{tr("sus insumos")}</th>
+                <th className="num">{tr("Sus insumos")}</th>
                 <th>{tr("Nota")}</th>
               </tr>
             </thead>
