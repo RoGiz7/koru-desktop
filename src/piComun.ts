@@ -63,6 +63,13 @@ export function ritmoTexto(r: { mediaHora: number; aprox: boolean }): string {
   return `${r.aprox ? "≈ " : ""}${fmtSp(Math.round(r.mediaHora))}/h`;
 }
 
+/** Un porcentaje hacia abajo («62 %»): nunca promete más de lo que hay. Por debajo de 1, «menos
+ *  del 1 %» y no «0 %», que se leería como nada. */
+export function fmtPct(f: number): string {
+  const n = Math.floor(f * 100);
+  return n === 0 && f > 0 ? `${tr("menos del")} 1 %` : `${n} %`;
+}
+
 export function fmtHours(h: number): string {
   if (h <= 0) return tr("parado");
   if (h < 1) return `${Math.max(1, Math.round(h * 60))}m`;

@@ -1,15 +1,20 @@
 // Planetología · Producción, vista Tablas (pantalla B del boceto): la MISMA cuenta que la vista
 // Visual, en dos tablas. No es otra lógica: todo sale de `calcularPiFlujo` (src/piFlujo.ts).
 //
-// ⚠️ «Neto / día» enseña lo que SALE (+) y lo que FALTA (−) por separado, nunca restados: un mismo
-//   P0 puede sobrar en una colonia y faltar en otra, y no viaja (brief, sección 6). Si se
-//   compensaran, saldría un 0 donde hay dos cosas que hacer.
+// ⚠️ «Neto / día» enseña lo que SALE (+) y lo que FALTA DE FUERA (−, en ámbar) por separado, nunca
+//   restados: un mismo P0 puede sobrar en una colonia y faltar en otra, y no viaja (brief, sección
+//   6). Si se compensaran, saldría un 0 donde hay dos cosas que hacer.
+// ⚠️ El P0 que no llega en una colonia CON extractor NO es un neto negativo (brief, 13): se leía
+//   «Produces 21.624 · Gastas 21.624 · Neto −345.023», y quien mira la tabla como una hoja de
+//   cálculo ve un error. Esa cifra es lo que las fábricas pedirían de más. Ahí el neto es 0 y lo
+//   que pasa va en el texto: «Las fábricas piden N/h: el extractor da para el P %», o el motivo
+//   («Su extractor está parado», «No lo extraes donde se gasta»), sin cifra negativa.
 import { useMemo } from "react";
 import { tr } from "./i18n";
 import { fmtAgo, fmtIsk, fmtSp, typeIcon } from "./format";
 import type { Character, PiSchematic } from "./types";
 import type { PiColonia, PiFlujo, PiProducto } from "./piFlujo";
-import { buildOutIndex, fmtCant, fmtHours, healthClass, nombrePi, planetaTypeId, type P0Planets } from "./piComun";
+import { buildOutIndex, fmtCant, fmtHours, fmtPct, healthClass, nombrePi, planetaTypeId, type P0Planets } from "./piComun";
 import { nombrePlaneta } from "./planetas";
 
 type Linea = { texto: string; cls?: "ko-ojo" };
@@ -54,10 +59,21 @@ export function PiProduccionTablas({
     );
     const parado = (c: PiColonia) => c.extraccion.some((e) => e.tipo === tipo && e.parado);
     const enMarcha = (c: PiColonia) => c.extraccion.some((e) => e.tipo === tipo && !e.parado);
+    // En marcha y da menos: lo que piden sus fábricas y lo que da, sumado en esas colonias (en
+    // una sola, la misma cifra que la fila de Visual).
+    let pide = 0;
+    let da = 0;
+    for (const c of cs)
+      if (!parado(c))
+        for (const e of c.extraccion)
+          if (e.tipo === tipo && !e.parado) {
+            pide += e.pideHora;
+            da += e.porHora;
+          }
     return {
       parado: cs.some(parado),
       noLoExtraes: cs.some((c) => !parado(c) && !enMarcha(c)),
-      daMenos: cs.some((c) => !parado(c) && enMarcha(c)),
+      daMenos: pide > 0 ? { pide, da } : null,
     };
   };
   const faltaExtractor = (p: PiProducto) => {
@@ -80,7 +96,10 @@ export function PiProduccionTablas({
       const e = porExtractor(p.tipo);
       if (e.parado) l.push({ texto: tr("Su extractor está parado"), cls: "ko-ojo" });
       if (e.noLoExtraes) l.push({ texto: tr("No lo extraes donde se gasta"), cls: "ko-ojo" });
-      if (e.daMenos) l.push({ texto: tr("El extractor da menos de lo que piden las fábricas") });
+      if (e.daMenos)
+        l.push({
+          texto: `${tr("Las fábricas piden")} ${fmtCant(e.daMenos.pide)}/h: ${tr("el extractor da para el")} ${fmtPct(Math.min(1, e.daMenos.da / e.daMenos.pide))}`,
+        });
     }
     if (p.fabricasSinRuta > 0)
       l.push({
@@ -155,15 +174,14 @@ export function PiProduccionTablas({
                 <td className="num">
                   {p.netoHora > 0 && <div>+{fmtCant(p.netoHora * 24)}</div>}
                   {p.faltaFueraHora > 0 && <div className="ko-ojo">−{fmtCant(p.faltaFueraHora * 24)}</div>}
-                  {/* El P0 que no llega en una colonia con extractor: en neutro, no se compra (12.2). */}
-                  {faltaExtractor(p) > 0 && <div>−{fmtCant(faltaExtractor(p) * 24)}</div>}
-                  {p.netoHora === 0 && p.faltaHora === 0 && "0"}
+                  {/* El P0 que no llega en una colonia con extractor no es un neto: 0, y el porqué
+                      va en «Qué pasa con él» (brief, 13). */}
+                  {p.netoHora === 0 && p.faltaFueraHora === 0 && "0"}
                 </td>
                 <td className="num">
                   {p.netoHora > 0 && <div>{valor(p.valorDia, "+")}</div>}
                   {p.faltaFueraHora > 0 && <div className="ko-ojo">{valor(p.valorFaltaFueraDia, "−")}</div>}
-                  {faltaExtractor(p) > 0 && <div className="muted">—</div>}
-                  {p.netoHora === 0 && p.faltaHora === 0 && "—"}
+                  {p.netoHora === 0 && p.faltaFueraHora === 0 && "—"}
                 </td>
                 <td>
                   {quePasa(p).length === 0 ? (

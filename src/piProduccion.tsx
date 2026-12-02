@@ -28,6 +28,7 @@ import {
   buildOutIndex,
   fmtCant,
   fmtHours,
+  fmtPct,
   ritmoTexto,
   healthClass,
   hoursUntil,
@@ -44,11 +45,6 @@ const esVista = (v: unknown): v is VistaPi => v === "visual" || v === "tablas";
 
 /** «Le llega el N %», sin redondear hacia arriba: un 99,6 % no puede decir 100 % al lado de una
  *  fábrica frenada, ni un 0,4 % decir 0 % al lado de una que trabaja algo. */
-function fmtPct(f: number): string {
-  const n = Math.floor(f * 100);
-  return n === 0 && f > 0 ? `${tr("menos del")} 1 %` : `${n} %`;
-}
-
 /** El icono de línea de la flecha «va a», sin color propio (`.ko-ico`). */
 function IcoFlecha() {
   return (
