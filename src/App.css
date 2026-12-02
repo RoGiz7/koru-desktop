@@ -8412,8 +8412,9 @@ button.cz-calor-h:hover,
 
 /* ---- Planetología: la salud del extractor y el detalle de pines ---- */
 .pi-expiry { margin-left: auto; font-variant-numeric: tabular-nums; }
-/* La salud del extractor, con los juicios del tema (antes, cuatro hexadecimales a mano). */
-.pi-expiry.pi-ok { color: var(--ok); }
+/* La salud del extractor, con los juicios del tema (antes, cuatro hexadecimales a mano). El sano
+   NO lleva color: que no haya alarma no es un juicio que pintar (regla 1 de ESTILO). La clase
+   `pi-ok` se queda sin regla a propósito: si un día se le da verde, se enciende cada fila sana. */
 .pi-expiry.pi-warn { color: var(--warn); }
 .pi-expiry.pi-dead { color: var(--danger-text); font-weight: 700; }
 .pi-row {
