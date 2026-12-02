@@ -139,14 +139,7 @@ export function TablaSostenido({ x, nombre, p0table }: Comun & { x: ResultadoSos
               <td>{f.clase && f.fabricas != null ? fabricasTexto(f.fabricas, f.clase) : "—"}</td>
               <td className="num">{f.fueraHora > 0 ? fmtCant(f.fueraHora) : "—"}</td>
               <td className="num">{f.montar ? fmtCant(f.libreHora) : "—"}</td>
-              <td>
-                {montarPartes(f).map((m, i) => (
-                  <span key={i} className={m.ojo ? "ko-ojo" : undefined}>
-                    {i > 0 ? " · " : ""}
-                    {m.texto}
-                  </span>
-                ))}
-              </td>
+              <td>{montarPartes(f).join(" · ")}</td>
             </tr>
           ))}
         </tbody>

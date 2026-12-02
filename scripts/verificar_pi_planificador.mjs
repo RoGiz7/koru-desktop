@@ -398,15 +398,17 @@ console.log("Sostenido: S2, S3 y S4 sobre redes contadas con calcularPiFlujo");
 }
 {
   // (b) 4 básicas frenadas a la mitad (dan 80); otra cadena se lleva 80.
+  // (y su ritmoHora, que solo se enseña: «las que tienes van al 50 %», ritmo / capacidad.)
   const r = sost({ colonias: [colonia(1, { ext: [[P0_DE(AGUA), 12000], [P0_DE(ELEC), 24000]], fab: [[AGUA, 4], [ELEC, 4], [REFRI, 2]] })] });
   const a = filaS(r, AGUA);
-  ok(a.tienesHora === 0 && cerca(a.libreHora, 80) && a.montar.anadir === 2 && a.montar.frenadas, `S4. (b) tienes 0, libre 80: «+2 fábricas básicas · a las que tienes les falta insumo» (libre ${a.libreHora})`);
+  ok(a.tienesHora === 0 && cerca(a.libreHora, 80) && a.montar.anadir === 2 && a.montar.frenadas, `S4. (b) tienes 0, libre 80: «+2 fábricas básicas · las que tienes van al 50 %» (libre ${a.libreHora})`);
+  ok(cerca(a.capacidadHora, 160) && cerca(a.ritmoHora, 80), `S4. (b) ritmo 80 de capacidad 160: «van al 50 %» (ritmo ${a.ritmoHora}, capacidad ${a.capacidadHora})`);
 }
 {
   // (c) 4 básicas frenadas a la mitad; nadie más gasta.
   const r = sost({ colonias: [colonia(1, { ext: [[P0_DE(AGUA), 12000]], fab: [[AGUA, 4]] })] });
   const a = filaS(r, AGUA);
-  ok(cerca(a.tienesHora, 80) && cerca(a.libreHora, 160) && a.montar.anadir === 0 && a.montar.frenadas, "S4. (c) tienes 80, libre 160: solo «a las que tienes les falta insumo»");
+  ok(cerca(a.tienesHora, 80) && cerca(a.libreHora, 160) && a.montar.anadir === 0 && a.montar.frenadas, "S4. (c) tienes 80, libre 160: solo «las que tienes van al N %»");
 }
 {
   // Cubierto: 4 básicas a pleno y nadie más gasta.
@@ -472,7 +474,7 @@ console.log("Sostenido: la invariante de S4, sobre redes al azar con semilla fij
     }
   }
   ok(malas === 0, `${REDES} redes, ${filasP1} filas P1+: nunca «ni falta capacidad ni van frenadas» con tienes < pide (${malas})`);
-  ok(conFuera > 0 && frenadasYFalta > 0, `y la prueba no es trivial: ${conFuera} filas con otra cadena gastando, ${frenadasYFalta} con «+N · les falta insumo»`);
+  ok(conFuera > 0 && frenadasYFalta > 0, `y la prueba no es trivial: ${conFuera} filas con otra cadena gastando, ${frenadasYFalta} con «+N · van al N %»`);
 }
 
 // ---------------------------------------------------------------------------------------------

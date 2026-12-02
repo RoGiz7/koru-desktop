@@ -97,17 +97,32 @@ export function lineaFaltaP1(
 }
 
 /** S4/S5: «qué te falta montar», en partes (cada una con su juicio). */
-export function montarPartes(f: FilaSostenido): { texto: string; ojo: boolean }[] {
-  if (!f.montar) {
-    return f.faltaHora > 0
-      ? [{ texto: `+${fmtCant(f.faltaHora)}/h ${tr("de extracción")}`, ojo: true }]
-      : [{ texto: tr("Cubierto"), ojo: false }];
-  }
-  if (f.montar.cubierto) return [{ texto: tr("Cubierto"), ojo: false }];
-  const partes: { texto: string; ojo: boolean }[] = [];
-  if (f.montar.anadir > 0 && f.clase) partes.push({ texto: `+${fabricasTexto(f.montar.anadir, f.clase)}`, ojo: true });
-  if (f.montar.frenadas) partes.push({ texto: tr("a las que tienes les falta insumo"), ojo: true });
+//
+// ⚠️ En NEUTRO, todo (visto en pantalla el 02-12): con un objetivo grande salían doce líneas y dos
+// cifras en ámbar, y cuando todo es ámbar nada lo es. No es un problema de su red: es la lista de lo
+// que pediría un objetivo que él ha escrito. En Sostenido solo quedan en ámbar las franjas de
+// hangares. Y «a las que tienes les falta insumo» sonaba a avería cuando en su red es lo normal (el
+// extractor da para el 60 % de sus fábricas; en Producción eso va en neutro): ahora dice cuánto.
+export function montarPartes(f: FilaSostenido): string[] {
+  if (!f.montar) return f.faltaHora > 0 ? [`+${restaTexto(f.pideHora, f.tienesHora)}/h ${tr("de extracción")}`] : [tr("Cubierto")];
+  if (f.montar.cubierto) return [tr("Cubierto")];
+  const partes: string[] = [];
+  if (f.montar.anadir > 0 && f.clase) partes.push(`+${fabricasTexto(f.montar.anadir, f.clase)}`);
+  if (f.montar.frenadas && f.capacidadHora > 0)
+    partes.push(`${tr("las que tienes van al")} ${fmtPct(f.ritmoHora / f.capacidadHora)}`);
   return partes;
+}
+
+/** El redondeo de `fmtCant`, sin formatear. */
+const redondeoCant = (x: number) => (x >= 10 ? Math.round(x) : Math.round(x * 10) / 10);
+
+/** «pide − tienes» con el MISMO redondeo que las dos cifras que se enseñan al lado: redondeadas
+ *  por separado, la resta de la pantalla no casaba con la falta (visto el 02-12: 63.220 donde la
+ *  resta daba otra cosa). Si redondeado no queda nada pero algo falta, la falta tal cual
+ *  (menos de una unidad, con su decimal). */
+export function restaTexto(pide: number, tienes: number): string {
+  const r = Math.max(0, redondeoCant(pide) - redondeoCant(tienes));
+  return r > 0 ? fmtSp(Math.round(r * 10) / 10) : fmtCant(Math.max(0, pide - tienes));
 }
 
 /** Las fábricas de cada clase que ya hay en la vista (el valor de partida de las casillas). */
@@ -553,11 +568,10 @@ function Sostenido(p: Props & { objetivo: number; nombrePj: (id: number) => stri
       <div className="kpis">
         <Kpi label={tr("Objetivo")} value={`${fmtCant(x.cifras.objetivoHora * H)} ${u}`} />
         <Kpi label={tr("Ya produces")} value={`${fmtCant(x.cifras.tienesHora * H)} ${u}`} pie={fmtPct(objetivoFila.cubierto)} />
-        <Kpi label={tr("Te falta")} value={`${fmtCant(x.cifras.faltaHora * H)} ${u}`} tone={x.cifras.faltaHora > 0 ? "ojo" : undefined} />
+        <Kpi label={tr("Te falta")} value={`${x.cifras.faltaHora > 0 ? restaTexto(x.cifras.objetivoHora * H, x.cifras.tienesHora * H) : "0"} ${u}`} />
         <Kpi
           label={tr("Fábricas que añadir")}
           value={fmtSp(totalAnadir)}
-          tone={totalAnadir > 0 ? "ojo" : undefined}
           pie={
             totalAnadir === 0
               ? tr("ninguna")
@@ -654,12 +668,7 @@ function FilaSostVista({ f, esObjetivo, ...p }: Props & { f: FilaSostenido; esOb
       <div className="ko-rejilla-valor">{fmtPct(f.cubierto)}</div>
       <div>
         <div className="ko-rejilla-valor">
-          {partes.map((x, i) => (
-            <span key={i} className={x.ojo ? "ko-ojo" : undefined}>
-              {i > 0 ? " · " : ""}
-              {x.texto}
-            </span>
-          ))}
+          {partes.join(" · ")}
         </div>
         {f.pista && f.faltaHora > 0 && f.pista.colonias.length > 0 && (
           <div className="ko-rejilla-nota">

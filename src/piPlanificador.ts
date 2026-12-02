@@ -343,7 +343,7 @@ export type EntradaSostenido = {
 export type MontarS4 = {
   /** «+N fábricas <clase>»: 0 si no falta capacidad. */
   anadir: number;
-  /** «a las que tienes les falta insumo»: solo si van frenadas Y `tienes < pide`. */
+  /** «las que tienes van al N %» (antes «a las que tienes les falta insumo»): solo si van frenadas Y `tienes < pide`. */
   frenadas: boolean;
   /** Ni lo uno ni lo otro, y `tienes >= pide`. */
   cubierto: boolean;

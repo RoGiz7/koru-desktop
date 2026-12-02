@@ -575,7 +575,7 @@ const EN: Record<string, string> = {
   "Sostenido": "Sustained",
   "Trabajo": "Work",
   "Ya produces": "You already make",
-  "a las que tienes les falta insumo": "the ones you have are short of input",
+  "las que tienes van al": "the ones you have run at",
   "alta tecnología": "high-tech",
   "avanzada": "advanced",
   "avanzadas": "advanced",
