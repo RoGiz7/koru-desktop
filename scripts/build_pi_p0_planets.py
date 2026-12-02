@@ -13,9 +13,18 @@
 #
 # Uso:  python3 scripts/build_pi_p0_planets.py
 # (Idempotente; lee public/market_types.json para resolver typeIDs por nombre.)
+#
+# Nombre en ESPAÑOL (campo `es`, 02-12): sale de `types.jsonl` del SDE (el build más alto de
+# ../documentacion/sde-source/, como los extractores). Antes solo había `en`, y en la pantalla
+# convivían «Carbon Compounds» y «Biocombustible». Si el SDE no trae el nombre en español de alguno
+# de los 15, o su nombre inglés no es el de market_types.json, FALLA: no se escribe una tabla a
+# medias. ⚠️ sde_check.py solo descubre `extract_*.py`: este no sale en su lista, así que con un SDE
+# nuevo hay que lanzarlo a mano (está en el orden de regeneración de CLAUDE.md).
 
+import glob
 import json
 import sys
+import zipfile
 from pathlib import Path
 
 # --- Tabla VERIFICADA contra EVE University (P0 -> tipos de planeta) ---
@@ -57,6 +66,25 @@ def main() -> int:
             print(f"ERROR: P0 '{name}' no está en market_types.json", file=sys.stderr)
             return 1
         p0[str(tid)] = {"en": name, "planets": planets}
+
+    # Nombre en español, del SDE. Mismo glob que los extractores: sorted()[-1], no glob()[0].
+    zips = sorted(glob.glob(str(root / ".." / "documentacion" / "sde-source" / "*jsonl.zip")))
+    if not zips:
+        print("ERROR: no encuentro el SDE en ../documentacion/sde-source/*jsonl.zip", file=sys.stderr)
+        return 1
+    nombres = {}
+    with zipfile.ZipFile(zips[-1]) as z, z.open("types.jsonl") as f:
+        for line in f:
+            t = json.loads(line)
+            if str(t["_key"]) in p0:
+                nombres[str(t["_key"])] = t.get("name") or {}
+    for tid, rec in p0.items():
+        n = nombres.get(tid, {})
+        if n.get("en") != rec["en"] or not n.get("es"):
+            print(f"ERROR: el SDE da para {tid} en={n.get('en')!r} es={n.get('es')!r} "
+                  f"(market_types.json dice {rec['en']!r})", file=sys.stderr)
+            return 1
+        p0[tid] = {"en": rec["en"], "es": n["es"], "planets": rec["planets"]}
 
     # Inversa planeta -> [typeIDs de P0].
     planets = {k: {"en": v, "p0": []} for k, v in PLANET_NAMES_EN.items()}

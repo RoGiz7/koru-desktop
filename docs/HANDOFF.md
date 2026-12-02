@@ -54,10 +54,9 @@ materia prima en «te falta», sin columnas P2 a P4).
 5. **Quedan con hexadecimales o emoji, fuera de este paso:** la tabla del planificador inverso y las
    fichas del explorador de cadenas (van «tal cual»), y el panel de PI del mapa (`map.tsx`, con 🪐,
    🏭 y `piHealthColor`).
-6. **Los P0 solo tienen nombre en inglés** (`pi_p0_planets.json`), también en castellano.
-7. **Al cambiar de pestaña, la pestaña se vuelve a montar**: se recargan los avisos, se cierra la
+6. **Al cambiar de pestaña, la pestaña se vuelve a montar**: se recargan los avisos, se cierra la
    fila abierta y el planificador olvida su objetivo.
-8. **Las fases siguientes** («Posible» y «Planificador», pantallas C y D del boceto) tienen sus notas
+7. **Las fases siguientes** («Posible» y «Planificador», pantallas C y D del boceto) tienen sus notas
    en la sección 7 del brief: contar el P1 acumulado en hangares, un modo por tandas y combinar
    personajes.
 

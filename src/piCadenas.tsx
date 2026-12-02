@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { tr, getLang } from "./i18n";
 import { fmtSp, typeIcon } from "./format";
 import type { PiSchematic } from "./types";
-import { buildOutIndex, p0Footprint, tierOf, type P0Planets, type PiMio } from "./piComun";
+import { buildOutIndex, nombreP0, p0Footprint, tierOf, type P0Planets, type PiMio } from "./piComun";
 
 /** La pestaña Cadenas: el explorador y el planificador inverso, tal cual estaban. El objetivo del
  *  planificador vive aquí porque lo comparten los dos (pulsar un producto en el explorador lo
@@ -72,7 +72,7 @@ function ChainsExplorer({
         : info.planets.some((pk) => mine.planetTypes.has(pk))
           ? "amber" // tienes el tipo de planeta, podrías poner el extractor
           : "gray";
-      out[0].nodes.push({ tid, name: info.en, state });
+      out[0].nodes.push({ tid, name: nombreP0(info), state });
     }
     for (const v of Object.values(schematics)) {
       const tid = v.out[0];
@@ -169,7 +169,7 @@ function InversePlanner({
         return {
           tid,
           qty,
-          name: info?.en ?? `#${tid}`,
+          name: info ? nombreP0(info) : `#${tid}`,
           planets,
           haveP0: mine.p0.has(tid),
           havePlanet: planets.some((pk) => mine.planetTypes.has(pk)),

@@ -112,7 +112,9 @@ python scripts/sde_check.py      # ¿nos importa esta release? qué tablas y qu�
    `extract_ships` → `extract_neweden` → `extract_industry_sde` → `extract_bp_tree` →
    `extract_industry_rigs` → `extract_rig_targets` → `extract_places_i18n` /
    `extract_ship_names_i18n` / `extract_ship_cargo` → el resto (entre ellos `extract_planet_index`,
-   que no depende de ningún otro: el nombre de cada colonia en Planetología).
+   que no depende de ningún otro: el nombre de cada colonia en Planetología). Y al final
+   `build_pi_p0_planets.py`, que lee `market_types.json` y el SDE (el nombre en español de los P0):
+   `sde_check.py` no lo descubre, porque solo mira `extract_*.py`.
    Solo `bp_tree`, `industry_rigs` e `industry_sde` reciben `<zip> <public>`; los demás, nada.
 4. **LA PRUEBA DE ORO para cualquier cambio en un generador**: ejecútalo con el SDE **ANTERIOR** y
    exige que reproduzca **byte a byte** el fichero que ya existía. Si no lo reproduce, el que está

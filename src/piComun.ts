@@ -76,7 +76,9 @@ export function fmtHours(h: number): string {
 
 /** public/pi_p0_planets.json: P0 (materia prima) ↔ tipos de planeta que la producen. */
 export type P0Planets = {
-  p0: Record<string, { en: string; planets: string[] }>;
+  /** `es` desde el 02-12 (lo saca build_pi_p0_planets.py del SDE). Opcional: un fichero viejo en
+   *  caché no lo trae, y entonces sale el inglés. */
+  p0: Record<string, { en: string; es?: string; planets: string[] }>;
   planets: Record<string, { en: string; p0: number[] }>;
 };
 
@@ -137,8 +139,8 @@ export function p0Footprint(
 /** Lo que TÚ tienes hoy: tipos de planeta, P0 que extraes y productos que fabricas. */
 export type PiMio = { planetTypes: Set<string>; p0: Set<number>; outputs: Set<number> };
 
-/** Nombre de un producto de PI. Los fabricados salen del esquema (con traducción); los 15 P0 solo
- *  tienen nombre inglés en nuestros datos — fleco conocido, no un fallo de aquí. */
+/** Nombre de un producto de PI, en el idioma de la app. Los fabricados salen del esquema; los 15 P0,
+ *  de pi_p0_planets.json (los dos del SDE). */
 export function nombrePi(
   tid: number,
   schematics: SchemRec,
@@ -150,5 +152,11 @@ export function nombrePi(
     const v = schematics[sid];
     return getLang() === "es" ? v.n.es : v.n.en;
   }
-  return p0table?.p0[String(tid)]?.en ?? String(tid);
+  const p0 = p0table?.p0[String(tid)];
+  return p0 ? nombreP0(p0) : String(tid);
+}
+
+/** El nombre de un P0 de pi_p0_planets.json en el idioma de la app (sin `es`, el inglés). */
+export function nombreP0(p0: { en: string; es?: string }): string {
+  return getLang() === "es" ? (p0.es ?? p0.en) : p0.en;
 }
