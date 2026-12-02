@@ -339,7 +339,11 @@ function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (i
         </div>
       )}
       <p className="muted small">
-        {x.pedida == null ? tr("La cadena para lo máximo") : `${tr("La cadena para")} ${fmtSp(x.cantidad)}`} ·{" "}
+        {/* Que se vea qué es el máximo y qué es lo pedido (visto en pantalla el 02-12). */}
+        {x.pedida == null
+          ? `${tr("La cadena para el máximo:")} ${fmtSp(x.maximo.total)}`
+          : `${tr("La cadena para")} ${fmtSp(x.cantidad)}, ${tr("de un máximo de")} ${fmtSp(x.maximo.total)}`}{" "}
+        ·{" "}
         {tr("el tiempo, como mínimo: no cuenta mover material ni el orden de los escalones.")}
       </p>
       {p.vista === "tablas" ? (
