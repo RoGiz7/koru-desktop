@@ -22,7 +22,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { calcularPiFlujo, mediaExtractor, tiersPi } from "../src/piFlujo.ts";
+import { calcularPiFlujo, cicloExtractor, mediaExtractor, tiersPi } from "../src/piFlujo.ts";
 import { descodificarIndicePlanetas, nombrePlaneta, romano } from "../src/planetas.ts";
 
 let fallos = 0;
@@ -644,6 +644,27 @@ console.log("El ritmo del extractor: la fórmula del juego (ciclos de 15 min)");
   ok(mal.length === 0, `los cuatro casos, a la unidad (total y media por hora)${mal.length ? `; fallan ${mal.join(", ")}` : ""}`);
   const vieja = (base, ct) => ({ mediaHora: (base * 3600) / ct, total: ((base * 3600) / ct) * 24, ciclos: 96, aprox: false });
   ok(casos(vieja).length === 4, "la cuenta vieja (base × 3600 / cycle_time) falla los cuatro");
+  // Los cinco de CICLO (02-12, programas ya en marcha): base → lo que da el ciclo de índice 5, la
+  // «Producción del ciclo actual» de la ventana del juego a 1 h 34 min de iniciar (el juego enseña
+  // el ciclo floor(transcurrido / cycle_time) − 1). Una segunda cifra, independiente de la media.
+  const CICLOS = [
+    [6772, 6352],
+    [7142, 6699],
+    [9138, 8572],
+    [7152, 6709],
+    [7280, 6829],
+  ];
+  const malCiclo = CICLOS.filter(([base, v]) => cicloExtractor(base, 900, 5) !== v).map(([b]) => b);
+  ok(malCiclo.length === 0, `los cinco ciclos de índice 5, a la unidad${malCiclo.length ? `; fallan ${malCiclo.join(", ")}` : ""}`);
+  // Controles: la base sola (lo que se creía que salía por ciclo) y el ciclo de índice 6 (sin el
+  // «− 1» del juego) TIENEN que fallarlos los cinco.
+  ok(CICLOS.every(([base, v]) => base !== v), "la base sola (qty_per_cycle) falla los cinco");
+  ok(CICLOS.every(([base, v]) => cicloExtractor(base, 900, 6) !== v), "el ciclo de índice 6 falla los cinco");
+  // Una sola fórmula: la media es la suma de los ciclos.
+  ok(
+    CASOS.every(([base, total]) => Array.from({ length: 96 }, (_, i) => cicloExtractor(base, 900, i)).reduce((a, b) => a + b, 0) === total),
+    "la suma de los 96 ciclos es el total de cada caso fijo",
+  );
   const sin = mediaExtractor(7211, 900, null, FIN);
   const sinFin = mediaExtractor(7211, 900, INI, null);
   ok(sin.aprox && sinFin.aprox && sin.mediaHora === 7211 * 4 && sin.total === null, "sin install_time o sin caducidad: la base por hora, marcada aprox");

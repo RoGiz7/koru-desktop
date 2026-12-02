@@ -4,15 +4,25 @@
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (02-12, tarde) · Planetología 1: en local, SIN push. Vista en pantalla hasta `35faacb`
+## ▶ RETOMAR AQUÍ (02-12, tarde) · Planetología 1: CERRADA con datos reales, en local y SIN push
 
-**Estado:** 23 commits encima de `8256668` (de `1099ce1` a este HANDOFF), en local. Nada subido.
-RoGiz7 compiló hasta `35faacb` y lo vio en pantalla (aspecto BIEN: las tres pestañas, Visual, el
-detalle, otro tema y el Cazador). Con sus capturas del juego salió la sección 12 del brief: un
-fallo de cuenta (el extractor) y cinco retoques, hechos en `cc939fa` a `1d9ae04`, **sin ver en
-pantalla todavía**. **El changelog NO se escribe hasta que lo haya visto.** El brief
+**Estado:** 25 commits encima de `8256668` (de `1099ce1` a este HANDOFF), en local. Nada subido.
+RoGiz7 lo ha visto todo en pantalla: hasta `35faacb` (aspecto BIEN: las tres pestañas, Visual, el
+detalle, otro tema y el Cazador), y después las secciones 12 (`cc939fa` a `1d9ae04`) y 13
+(`6a71ba8`, Tablas) con sus cinco programas reales en marcha: **vistas y comprobadas con datos
+reales** (brief, 14). Falta el changelog, que se escribe ahora que está visto. El brief
 (`documentacion/brief-planetologia-1-flujo-y-produccion.md`, que no sube) manda: sus secciones
 numeradas del final corrigen a las de arriba.
+
+**La comprobación con datos reales (02-12, 15:30):** cinco extractores iniciados hoy, todos de
+900 s y 24 h, con `qty_per_cycle` 6772, 7142, 9138, 7152 y 7280 (leídos en una copia de la BD).
+La ventana del juego con el programa en marcha no da la media: da la «Producción del ciclo actual».
+La fórmula da esa cifra a la unidad en los cinco (son los casos fijos de CICLO de
+`verificar_pi.mjs`), y el ritmo de P1 y el valor del día cuadran con la cuenta.
+⚠️ **La convención del «ciclo actual»**, por si un día se enseña: el cliente enseña el ciclo
+`floor(transcurrido / cycle_time) − 1` (la de la documentación oficial). A 1 h 34 min de iniciar
+es el de índice 5, no el 6. A la media no le afecta. `cicloExtractor(base, cycle_time, i)`
+(`piFlujo.ts`) da un ciclo suelto, y `mediaExtractor` es la suma de esos: una sola fórmula.
 
 **Sección 12 (02-12, tarde), un commit por punto:**
 - **12.1 El ritmo del extractor** (`cc939fa`): `qty_per_cycle` de ESI es la BASE de la fórmula del
@@ -22,9 +32,10 @@ numeradas del final corrigen a las de arriba.
   Sin `install_time`: la base, marcada `ritmoAprox` y con «≈» (en la copia de la BD del 02-12 no
   pasaba en ninguno de los 320 programas). Las constantes (atributos 1683 y 1687 del SDE) las vigila
   `extract_industry_sde.py`: si cambian, falla sin escribir.
-  ⚠️ **Comprobado solo con ciclos de 15 min** (cuatro programas de un día, a la unidad, que son los
-  casos fijos de `verificar_pi.mjs`). **Con ciclos más largos, sin comprobar con datos reales**: nos
-  fiamos de la documentación oficial. Los 320 programas guardados el 02-12 son todos de 900 s y 24 h.
+  ⚠️ **Comprobado solo con ciclos de 15 min**: cuatro totales de un día (la ventana antes de
+  iniciar) y cinco ciclos de programas en marcha, todos a la unidad. **Con ciclos más largos, sin
+  comprobar con datos reales**: nos fiamos de la documentación oficial. Todos los programas
+  guardados el 02-12 son de 900 s y 24 h.
 - **12.2 «Te falta» es lo de fuera** (`7c5cd15`): el P0 que le falta a una colonia con extractor no
   cuenta (lo explica su fila: «Extractor parado», «No extraes X aquí» o, en neutro, «El extractor da
   para el N % de las fábricas»). El de un planeta sin extractor, sí. Del P1 en adelante, igual.
@@ -36,9 +47,12 @@ numeradas del final corrigen a las de arriba.
   `build_pi_p0_planets.py` (que `sde_check.py` no descubre: va a mano, al final del orden).
 - **12.6 El detalle** (`1d9ae04`): fábricas agrupadas, el extractor parado sin ritmo, y los
   almacenes con nombre. De paso, `fmtHours` ya no dice «21h 60m».
+- **13 Tablas** (`6a71ba8`): el P0 de una colonia con extractor ya no sale como neto negativo
+  («Produces 21.624 · Gastas 21.624 · Neto −345.023» parecía un error). Va a 0, y el texto dice
+  «Las fábricas piden N/h: el extractor da para el P %». Lo de fuera sigue en negativo y en ámbar.
 
 **Qué hay:**
-- **La cuenta** (`src/piFlujo.ts`, pura, probada por `scripts/verificar_pi.mjs`, 130/130): lo que
+- **La cuenta** (`src/piFlujo.ts`, pura, probada por `scripts/verificar_pi.mjs`, 134/134): lo que
   SALE de la red y lo que FALTA, mirando las rutas. Una fábrica cuenta solo si tiene ruta de
   entrada para cada insumo. El P0 se cuadra POR COLONIA (no viaja); del P1 en adelante, en toda la
   red. El ritmo de cada fábrica sale de un **llenado progresivo exacto** (cumple las propiedades 1
@@ -61,20 +75,18 @@ numeradas del final corrigen a las de arriba.
 - `usePref` salió de `cazador.tsx` a `src/usePref.ts`, con la clave entera (las del Cazador, las
   mismas de siempre).
 
-**Lo que RoGiz7 mirará ahora** (brief, 12.8): con los programas ya iniciados, reabrir en el juego
-la ventana de cada extractor y comparar su «Promedio por hora» con la media de Koru tras sincronizar
-(a la unidad, redondeo aparte). En pantalla: cada fila con «El extractor da para el N % de las
-fábricas» en neutro, «Te falta» a 0 sin color, «Extractores parados» a 0 y «Caducan en menos de 8 h»
-a 0 hasta que falten 8 h. Orden de magnitud con la estimación previa: 136-197 de P1 por hora y
-planeta (57-82 % de las fábricas). Con datos inventados de base 7211 y seis fábricas, Koru da 62 %.
+**Visto en pantalla el 02-12** (brief, 13 y 14): cada fila con «El extractor da para el N % de las
+fábricas» en neutro, «Te falta» y «Caducan en menos de 8 h» a 0 y sin color, los P0 en español, el
+detalle agrupado, y en Tablas el neto a 0 con la frase del porcentaje.
 
 ⏳ **PENDIENTE de Planetología** (apuntado, sin hacer):
 1. **`src/pedidosObtencion.tsx:161-210` lleva otra copia de la regla vieja** (capacidad) para
    estimar plazos de PI. Pasará a `piFlujo.ts` cuando se rehaga «Plan de producción».
 2. **`pi_program` guarda duplicados** (mismo pin, `install_time` a 1 s): «Programas registrados»
    del Histórico sale de más. El arreglo es en Rust; brief aparte.
-3. **La regla de la ruta de entrada** solo está comprobada con fábricas básicas de un insumo (30 de
-   30). Con P2 o más y con transferencia exprés, sin comprobar: lo validará el piloto que hace la
+3. **Las fábricas de dos o tres insumos, sin comprobar con datos reales.** La regla de la ruta de
+   entrada solo está comprobada con fábricas básicas de un insumo (30 de 30), y la red de RoGiz7 es
+   P0 → P1. Con P2 o más y con transferencia exprés, sin comprobar: lo validará el piloto que hace la
    cadena entera.
 4. **El ritmo del extractor con ciclos de más de 15 min**: sin comprobar con datos reales (12.1).
    Y Koru no puede predecir el programa SIGUIENTE: la riqueza del planeta y su agotamiento no están

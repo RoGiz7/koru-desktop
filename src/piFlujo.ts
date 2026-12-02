@@ -290,16 +290,25 @@ export function mediaExtractor(
   const fin = expiryIso ? Date.parse(expiryIso) : NaN;
   const n = Math.round((fin - ini) / 1000 / cycleTime);
   if (!(n >= 1)) return { mediaHora: (base * 3600) / cycleTime, total: null, ciclos: null, aprox: true };
+  let total = 0;
+  for (let i = 0; i < n; i++) total += cicloExtractor(base, cycleTime, i);
+  return { mediaHora: total / ((n * cycleTime) / 3600), total, ciclos: n, aprox: false };
+}
+
+/**
+ * Lo que da el ciclo `i` (desde 0) de un programa: LA fórmula, la única. `mediaExtractor` suma
+ * estos; no hay otra copia de la cuenta.
+ * Comprobado a la unidad contra la «Producción del ciclo actual» de la ventana del juego (cinco
+ * programas, 02-12). ⚠️ El juego enseña como «actual» el ciclo `floor(transcurrido / cycle_time) − 1`
+ * (convención de la documentación oficial): a 1 h 34 min de iniciar, el de índice 5, no el 6.
+ */
+export function cicloExtractor(base: number, cycleTime: number, i: number): number {
   const ancho = cycleTime / 900;
   const fase = Math.pow(base, 0.7);
-  let total = 0;
-  for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) * ancho;
-    const decae = base / (1 + t * ECU_DECAY);
-    const ruido = Math.max((Math.cos(fase + t / 12) + Math.cos(fase / 2 + t / 5) + Math.cos(t / 2)) / 3, 0);
-    total += Math.floor(ancho * decae * (1 + ECU_RUIDO * ruido));
-  }
-  return { mediaHora: total / ((n * cycleTime) / 3600), total, ciclos: n, aprox: false };
+  const t = (i + 0.5) * ancho;
+  const decae = base / (1 + t * ECU_DECAY);
+  const ruido = Math.max((Math.cos(fase + t / 12) + Math.cos(fase / 2 + t / 5) + Math.cos(t / 2)) / 3, 0);
+  return Math.floor(ancho * decae * (1 + ECU_RUIDO * ruido));
 }
 
 /** ¿Es un resto de coma flotante frente a `escala`? (1e-9 relativo, con suelo de 1). */
