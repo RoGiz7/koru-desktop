@@ -21,6 +21,27 @@ export function healthClass(h: number | null): string {
   return "pi-ok";
 }
 
+/** typeID de cada tipo de planeta de ESI (grupo 7 del SDE, comprobado en el build 3766037: los
+ *  ocho «Planet (…)» de siempre). El servidor de imágenes de EVE sirve su icono por la misma vía
+ *  que `typeIcon()`. ⚠️ El SDE trae otra tanda con los mismos nombres (56018…56024, 30889, 73911)
+ *  que no son los de las colonias: no se usan. */
+const PLANETA_TYPEID: Record<string, number> = {
+  temperate: 11,
+  ice: 12,
+  gas: 13,
+  oceanic: 2014,
+  lava: 2015,
+  barren: 2016,
+  storm: 2017,
+  plasma: 2063,
+};
+
+/** El typeID del icono de un tipo de planeta, o null si no está en la tabla: la pantalla pone un
+ *  hueco neutro, nunca un icono roto. */
+export function planetaTypeId(tipo: string | null | undefined): number | null {
+  return (tipo && PLANETA_TYPEID[tipo.toLowerCase()]) || null;
+}
+
 export function fmtHours(h: number): string {
   if (h <= 0) return tr("parado");
   if (h < 1) return `${Math.max(1, Math.round(h * 60))}m`;
