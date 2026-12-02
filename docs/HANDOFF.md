@@ -4,28 +4,55 @@
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (02-12) · Planetología 1: en local, SIN push y SIN ver en pantalla
+## ▶ RETOMAR AQUÍ (02-12, tarde) · Planetología 1: en local, SIN push. Vista en pantalla hasta `35faacb`
 
-**Estado:** 13 commits encima de `8256668`, de `1099ce1` a `2eb0832`, en local. Nada subido. RoGiz7
-compila y lo mira todo junto en la build de release (Gallente y otro tema). **El changelog NO se
-escribe hasta que lo haya visto.** El brief (`documentacion/brief-planetologia-1-flujo-y-produccion.md`,
-que no sube) manda: sus secciones numeradas del final corrigen a las de arriba.
+**Estado:** 23 commits encima de `8256668` (de `1099ce1` a este HANDOFF), en local. Nada subido.
+RoGiz7 compiló hasta `35faacb` y lo vio en pantalla (aspecto BIEN: las tres pestañas, Visual, el
+detalle, otro tema y el Cazador). Con sus capturas del juego salió la sección 12 del brief: un
+fallo de cuenta (el extractor) y cinco retoques, hechos en `cc939fa` a `1d9ae04`, **sin ver en
+pantalla todavía**. **El changelog NO se escribe hasta que lo haya visto.** El brief
+(`documentacion/brief-planetologia-1-flujo-y-produccion.md`, que no sube) manda: sus secciones
+numeradas del final corrigen a las de arriba.
+
+**Sección 12 (02-12, tarde), un commit por punto:**
+- **12.1 El ritmo del extractor** (`cc939fa`): `qty_per_cycle` de ESI es la BASE de la fórmula del
+  cliente, no lo que sale por ciclo; `qty_per_cycle × 3600 / cycle_time` daba un 28-35 % de más en
+  programas de un día. `mediaExtractor` (`piFlujo.ts`) cuenta los n ciclos como el juego y da la
+  media del programa entero (su «Promedio por hora»). La usan el motor, el detalle y el Histórico.
+  Sin `install_time`: la base, marcada `ritmoAprox` y con «≈» (en la copia de la BD del 02-12 no
+  pasaba en ninguno de los 320 programas). Las constantes (atributos 1683 y 1687 del SDE) las vigila
+  `extract_industry_sde.py`: si cambian, falla sin escribir.
+  ⚠️ **Comprobado solo con ciclos de 15 min** (cuatro programas de un día, a la unidad, que son los
+  casos fijos de `verificar_pi.mjs`). **Con ciclos más largos, sin comprobar con datos reales**: nos
+  fiamos de la documentación oficial. Los 320 programas guardados el 02-12 son todos de 900 s y 24 h.
+- **12.2 «Te falta» es lo de fuera** (`7c5cd15`): el P0 que le falta a una colonia con extractor no
+  cuenta (lo explica su fila: «Extractor parado», «No extraes X aquí» o, en neutro, «El extractor da
+  para el N % de las fábricas»). El de un planeta sin extractor, sí. Del P1 en adelante, igual.
+- **12.3 «Caducan pronto»** (`df14163`): a la mayor de las horas de aviso (hoy 8), no a 24 h fijas;
+  el motor lo recibe como parámetro. Las horas de aviso viven ahora en `planetologia.tsx`.
+- **12.4 Las migajas** (`c4c44b8`): lo guardado que no llega a un ciclo de una fábrica de la
+  colonia no cuenta ni deja nota.
+- **12.5 Los P0 en español** (`f5c5123`): campo `es` en `pi_p0_planets.json`, del SDE, desde
+  `build_pi_p0_planets.py` (que `sde_check.py` no descubre: va a mano, al final del orden).
+- **12.6 El detalle** (`1d9ae04`): fábricas agrupadas, el extractor parado sin ritmo, y los
+  almacenes con nombre. De paso, `fmtHours` ya no dice «21h 60m».
 
 **Qué hay:**
-- **La cuenta** (`src/piFlujo.ts`, pura, probada por `scripts/verificar_pi.mjs`, 107/107): lo que
+- **La cuenta** (`src/piFlujo.ts`, pura, probada por `scripts/verificar_pi.mjs`, 130/130): lo que
   SALE de la red y lo que FALTA, mirando las rutas. Una fábrica cuenta solo si tiene ruta de
   entrada para cada insumo. El P0 se cuadra POR COLONIA (no viaja); del P1 en adelante, en toda la
   red. El ritmo de cada fábrica sale de un **llenado progresivo exacto** (cumple las propiedades 1
   y 2 del brief en 1500 redes al azar con semilla fija). Dos pasadas: «sostenido» (lo que la red
   aguanta sola) y «ahora» (contando lo guardado EN la colonia mientras dure). «Te falta» es por
   fábrica, marcado de raíz o arrastrado. La batería falla con la regla vieja, con el P0 en toda la
-  red, sin lo guardado y con el reparto a pleno ritmo de `4e165df`.
+  red, sin lo guardado, con el reparto a pleno ritmo de `4e165df`, con toda la falta contada como de
+  fuera y con las migajas de `df14163` (estas dos últimas, sacadas de git: necesita la historia).
 - **La pantalla**, en pestañas (`.tabs.bp-subtabs`, recordada en `koru-pi-pestana`): Producción
   (por defecto), Cadenas (explorador y planificador inverso, tal cual) e Histórico (tal cual).
   Ficheros: `planetologia.tsx` (armazón y carga), `piComun.ts`, `piProduccion.tsx` (vista Visual),
   `piProduccionTablas.tsx` (vista Tablas), `piCadenas.tsx`, `piHistorico.tsx`, `planetas.ts`.
 - **Producción**: franja (Sale de tu red · Ahora, con lo guardado si da otra cosa · Colonias ·
-  Extractores parados · Caducan en menos de 24 h · Fábricas sin ruta · Te falta), avisos, y debajo
+  Extractores parados · Caducan en menos de 8 h · Fábricas sin ruta · Te falta), avisos, y debajo
   Visual (`.ko-rejilla`, una fila por colonia) o Tablas (por producto y por colonia), con el
   selector recordado en `koru-pi-vista`. Fuera la «capacidad bruta» y las tarjetas.
 - **El nombre del planeta** («Jita IV»): `scripts/extract_planet_index.py` → `public/planet_index.json`
@@ -34,12 +61,12 @@ que no sube) manda: sus secciones numeradas del final corrigen a las de arriba.
 - `usePref` salió de `cazador.tsx` a `src/usePref.ts`, con la clave entera (las del Cazador, las
   mismas de siempre).
 
-**Lo que RoGiz7 mirará** (brief, «Lo que RoGiz7 mirará en pantalla»): una cadena, que el total
-que sale sea solo lo último; quitar una ruta en el juego y que la fábrica salga a 0 y en ámbar; Global
-con dos personajes y vista de uno; Visual / Tablas y las tres pestañas, y que se recuerden; los
-iconos de planeta con su nombre; el detalle de pines, los avisos y el histórico donde estaban. Y su
-caso de hoy: cinco colonias P0 → P1 con los extractores caducados (todo a 0, parados en rojo, la
-materia prima en «te falta», sin columnas P2 a P4).
+**Lo que RoGiz7 mirará ahora** (brief, 12.8): con los programas ya iniciados, reabrir en el juego
+la ventana de cada extractor y comparar su «Promedio por hora» con la media de Koru tras sincronizar
+(a la unidad, redondeo aparte). En pantalla: cada fila con «El extractor da para el N % de las
+fábricas» en neutro, «Te falta» a 0 sin color, «Extractores parados» a 0 y «Caducan en menos de 8 h»
+a 0 hasta que falten 8 h. Orden de magnitud con la estimación previa: 136-197 de P1 por hora y
+planeta (57-82 % de las fábricas). Con datos inventados de base 7211 y seis fábricas, Koru da 62 %.
 
 ⏳ **PENDIENTE de Planetología** (apuntado, sin hacer):
 1. **`src/pedidosObtencion.tsx:161-210` lleva otra copia de la regla vieja** (capacidad) para
@@ -49,14 +76,17 @@ materia prima en «te falta», sin columnas P2 a P4).
 3. **La regla de la ruta de entrada** solo está comprobada con fábricas básicas de un insumo (30 de
    30). Con P2 o más y con transferencia exprés, sin comprobar: lo validará el piloto que hace la
    cadena entera.
-4. **El ritmo del extractor**: RoGiz7 apuntará el total que da el juego al instalar un programa,
-   para compararlo con `qty_per_cycle × nº de ciclos`. Hasta entonces la fórmula no se toca.
+4. **El ritmo del extractor con ciclos de más de 15 min**: sin comprobar con datos reales (12.1).
+   Y Koru no puede predecir el programa SIGUIENTE: la riqueza del planeta y su agotamiento no están
+   en el SDE ni en ESI, llegan ya resueltos dentro de `qty_per_cycle`.
 5. **Quedan con hexadecimales o emoji, fuera de este paso:** la tabla del planificador inverso y las
    fichas del explorador de cadenas (van «tal cual»), y el panel de PI del mapa (`map.tsx`, con 🪐,
    🏭 y `piHealthColor`).
-6. **Al cambiar de pestaña, la pestaña se vuelve a montar**: se recargan los avisos, se cierra la
-   fila abierta y el planificador olvida su objetivo.
-7. **Las fases siguientes** («Posible» y «Planificador», pantallas C y D del boceto) tienen sus notas
+6. **Al cambiar de pestaña, la pestaña se vuelve a montar**: se recarga el interruptor de avisos,
+   se cierra la fila abierta y el planificador olvida su objetivo.
+7. **El desplegable nativo del planificador inverso** sale claro sobre el tema oscuro: se va entero
+   con la fase 3 (brief, 12.7).
+8. **Las fases siguientes** («Posible» y «Planificador», pantallas C y D del boceto) tienen sus notas
    en la sección 7 del brief: contar el P1 acumulado en hangares, un modo por tandas y combinar
    personajes.
 
