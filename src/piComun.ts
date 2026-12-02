@@ -10,11 +10,13 @@ export function hoursUntil(iso: string | null): number | null {
   return Number.isNaN(ms) ? null : ms / 3_600_000;
 }
 
-/** Clase de salud según horas restantes del peor extractor. */
+/** Clase de salud según horas restantes del peor extractor. Tres juicios, los del tema: parado
+ *  (rojo, se pierde), menos de un día (ámbar, ojo) y bien. Había un cuarto, «crítico» a menos de
+ *  6 h, en naranja escrito a mano: el naranja no es ningún juicio del tema y entre ámbar y naranja
+ *  no se distinguía nada. Se junta con «ojo». */
 export function healthClass(h: number | null): string {
   if (h == null) return "";
   if (h <= 0) return "pi-dead";
-  if (h <= 6) return "pi-crit";
   if (h <= 24) return "pi-warn";
   return "pi-ok";
 }

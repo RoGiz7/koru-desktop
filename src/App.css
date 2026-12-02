@@ -8421,10 +8421,9 @@ button.cz-calor-h:hover,
   flex-direction: column;
   gap: 0.35rem;
 }
-.pi-card.pi-ok { border-left-color: #3fb950; }
-.pi-card.pi-warn { border-left-color: #d29922; }
-.pi-card.pi-crit { border-left-color: #f0883e; }
-.pi-card.pi-dead { border-left-color: #e5534b; }
+.pi-card.pi-ok { border-left-color: var(--ok); }
+.pi-card.pi-warn { border-left-color: var(--warn); }
+.pi-card.pi-dead { border-left-color: var(--danger-text); }
 .pi-card-head {
   display: flex;
   align-items: center;
@@ -8432,10 +8431,10 @@ button.cz-calor-h:hover,
   flex-wrap: wrap;
 }
 .pi-expiry { margin-left: auto; font-variant-numeric: tabular-nums; }
-.pi-expiry.pi-ok { color: #3fb950; }
-.pi-expiry.pi-warn { color: #d29922; }
-.pi-expiry.pi-crit { color: #f0883e; }
-.pi-expiry.pi-dead { color: #e5534b; font-weight: 700; }
+/* La salud del extractor, con los juicios del tema (antes, cuatro hexadecimales a mano). */
+.pi-expiry.pi-ok { color: var(--ok); }
+.pi-expiry.pi-warn { color: var(--warn); }
+.pi-expiry.pi-dead { color: var(--danger-text); font-weight: 700; }
 .pi-row {
   display: flex;
   align-items: center;
@@ -8448,7 +8447,7 @@ button.cz-calor-h:hover,
   gap: 0.25rem;
   font-variant-numeric: tabular-nums;
 }
-.pi-dead-txt { color: #e5534b; }
+.pi-dead-txt { color: var(--danger-text); }
 .pi-pins {
   border-top: 1px solid #2b3138;
   margin-top: 0.3rem;
