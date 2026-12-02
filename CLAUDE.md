@@ -78,7 +78,7 @@ node scripts/verificar_posiciones.mjs    # si tocaste src/posiciones.ts
 node scripts/verificar_wallet.mjs        # si tocaste src/walletTotales.ts
 node scripts/verificar_pi.mjs            # si tocaste src/piFlujo.ts, src/planetas.ts o public/planet_index.json
 node scripts/verificar_pi_posible.mjs    # si tocaste src/piPosible.ts o src/piPrecios.ts (o piFlujo.ts: Posible sale de su cuenta)
-node scripts/verificar_pi_planificador.mjs  # si tocaste src/piPlanificador.ts (o piFlujo.ts / piPosible.ts: el sostenido cuenta con calcularPiFlujo y la pista sale de Posible)
+node scripts/verificar_pi_planificador.mjs  # si tocaste src/piPlanificador.ts o src/piCasilla.ts (o piFlujo.ts / piPosible.ts: el sostenido cuenta con calcularPiFlujo y la pista sale de Posible)
 node scripts/verificar_estilo.mjs        # si tocaste src/App.css: esquinas rectas fuera de su lista blanca
 ```
 

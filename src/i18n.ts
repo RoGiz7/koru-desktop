@@ -531,6 +531,7 @@ const EN: Record<string, string> = {
   "Nada que traer de fuera": "Nothing to bring in",
   "Posible": "Possible",
   "Sin precio": "No price",
+  "Números enteros: el punto, la coma y el espacio separan miles": "Whole numbers: dots, commas and spaces separate thousands",
   "Capacidad libre": "Free capacity",
   "En hangares": "In hangars",
   "En planetas": "On planets",

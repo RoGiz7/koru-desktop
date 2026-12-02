@@ -12,6 +12,7 @@ import { nombrePlaneta } from "./planetas";
 import type { Character, PiSchematic } from "./types";
 import { Kpi } from "./charts";
 import { usePref } from "./usePref";
+import { enteroCasilla } from "./piCasilla";
 import { fmtCant, fmtPct, nombreTipoPlaneta, type P0Planets } from "./piComun";
 import { tiersPi, type PiColoniaEntrada, type PiFlujo } from "./piFlujo";
 import {
@@ -41,12 +42,22 @@ const esTexto = (v: unknown): v is string => typeof v === "string";
  *  esa clase en la vista (brief: «si no tiene ninguna, la casilla vacía; no inventamos un número»). */
 const AUTO = "auto";
 
-/** Un entero ≥ 0 de una casilla; null si está vacía o no es un número. */
-function entero(s: string): number | null {
-  const t = s.trim();
-  if (t === "") return null;
-  const n = Number(t);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+/** De lo escrito solo cuentan los dígitos (src/piCasilla.ts: «87.929» es 87929, no 87). */
+const entero = enteroCasilla;
+
+/** Las casillas son de TEXTO con teclado numérico: `type="number"` lee el punto de los miles como
+ *  decimal. El title dice que son enteros (por qué «12,5» da 125). */
+function Casilla({ valor, onCambio, placeholder }: { valor: string; onCambio: (v: string) => void; placeholder?: string }) {
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      value={valor}
+      placeholder={placeholder}
+      title={tr("Números enteros: el punto, la coma y el espacio separan miles")}
+      onChange={(e) => onCambio(e.target.value)}
+    />
+  );
 }
 
 /** «4 fábricas básicas», «1 fábrica avanzada», «2 de alta tecnología». */
@@ -271,16 +282,16 @@ function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (i
     <div className="pi-plan-casillas">
       <label>
         <span className="ko-etiqueta">{tr("Cantidad")}</span>
-        <input type="number" min={0} value={cantidadTxt} placeholder={tr("lo máximo")} onChange={(e) => setCantidad(e.target.value)} />
+        <Casilla valor={cantidadTxt} placeholder={tr("lo máximo")} onCambio={setCantidad} />
       </label>
       <label>
         <span className="ko-etiqueta">{tr("Fábricas avanzadas")}</span>
-        <input type="number" min={0} value={av} onChange={(e) => setAv(e.target.value)} />
+        <Casilla valor={av} onCambio={setAv} />
       </label>
       {esP4 && (
         <label>
           <span className="ko-etiqueta">{tr("Fábricas de alta tecnología")}</span>
-          <input type="number" min={0} value={alta} onChange={(e) => setAlta(e.target.value)} />
+          <Casilla valor={alta} onCambio={setAlta} />
         </label>
       )}
     </div>
@@ -415,8 +426,9 @@ function FilaLotesVista({ f, x, ...p }: Props & { f: FilaLotes; x: ResultadoLote
 function Sostenido(p: Props & { objetivo: number; nombrePj: (id: number) => string; vista: VistaPi }) {
   const [ritmoTxt, setRitmo] = usePref<string>("koru-pi-plan-ritmo", "", esTexto);
   const [unidad, setUnidad] = usePref<UnidadRitmo>("koru-pi-plan-unidad", "dia", esUnidad);
-  const ritmoN = Number(ritmoTxt.trim().replace(",", "."));
-  const ritmo = ritmoTxt.trim() !== "" && Number.isFinite(ritmoN) && ritmoN > 0 ? ritmoN : null;
+  // Entero también aquí: para ritmos pequeños están «por día» y «por semana». 0 = sin ritmo.
+  const ritmoN = entero(ritmoTxt);
+  const ritmo = ritmoN != null && ritmoN > 0 ? ritmoN : null;
   const r = useMemo((): { ok: ResultadoSostenido } | { error: string } | null => {
     if (ritmo == null) return null;
     try {
@@ -441,7 +453,7 @@ function Sostenido(p: Props & { objetivo: number; nombrePj: (id: number) => stri
     <div className="pi-plan-casillas">
       <label>
         <span className="ko-etiqueta">{tr("Cantidad")}</span>
-        <input type="number" min={0} value={ritmoTxt} onChange={(e) => setRitmo(e.target.value)} />
+        <Casilla valor={ritmoTxt} onCambio={setRitmo} />
       </label>
       <div className="seg seg-sm">
         {(["hora", "dia", "semana"] as const).map((u) => (

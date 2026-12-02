@@ -16,6 +16,7 @@ import { readFileSync } from "node:fs";
 import { calcularLotes, calcularSostenido, clasesFabrica, pasadaLotes } from "../src/piPlanificador.ts";
 import { calcularPosible } from "../src/piPosible.ts";
 import { calcularPiFlujo, tiersPi } from "../src/piFlujo.ts";
+import { enteroCasilla } from "../src/piCasilla.ts";
 
 let fallos = 0;
 let cuenta = 0;
@@ -472,6 +473,30 @@ console.log("Sostenido: la invariante de S4, sobre redes al azar con semilla fij
   }
   ok(malas === 0, `${REDES} redes, ${filasP1} filas P1+: nunca «ni falta capacidad ni van frenadas» con tienes < pide (${malas})`);
   ok(conFuera > 0 && frenadasYFalta > 0, `y la prueba no es trivial: ${conFuera} filas con otra cadena gastando, ${frenadasYFalta} con «+N · les falta insumo»`);
+}
+
+// ---------------------------------------------------------------------------------------------
+console.log("Las casillas: solo cuentan los dígitos (visto en pantalla el 02-12: «87.929» salía 87)");
+{
+  const casos = [
+    ["87.929", 87929],
+    ["1 008", 1008],
+    ["12,5", 125],
+    ["", null],
+    ["   ", null],
+    ["abc", null],
+    ["144", 144],
+    ["1.234.567", 1234567],
+  ];
+  for (const [s, esperado] of casos) ok(enteroCasilla(s) === esperado, `«${s}» → ${esperado ?? "vacío"} (sale ${enteroCasilla(s)})`);
+  // El control: la lectura de antes (type="number" + Number + floor) TIENE que fallar «87.929».
+  const antes = (s) => {
+    const t = s.trim();
+    if (t === "") return null;
+    const n = Number(t.replace(",", "."));
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+  };
+  ok(antes("87.929") !== 87929 && antes("87.929") === 87, `control: la lectura de antes da ${antes("87.929")} con «87.929», no 87929`);
 }
 
 console.log(`\n${cuenta - fallos}/${cuenta} ${fallos === 0 ? "bien" : "MAL"}`);
