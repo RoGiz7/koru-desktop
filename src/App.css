@@ -8410,26 +8410,7 @@ button.cz-calor-h:hover,
   padding: 0.2rem 0.4rem 0.2rem 0.25rem;
 }
 
-/* ---- Planetología R1a: dashboard de colonias (SPEC_PLANETOLOGIA.md §2) ---- */
-.pi-card {
-  background: var(--panel, #161b22);
-  border: 1px solid #2b3138;
-  border-left: 3px solid #2b3138;
-  padding: 0.6rem 0.7rem;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-.pi-card.pi-ok { border-left-color: var(--ok); }
-.pi-card.pi-warn { border-left-color: var(--warn); }
-.pi-card.pi-dead { border-left-color: var(--danger-text); }
-.pi-card-head {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
-}
+/* ---- Planetología: la salud del extractor y el detalle de pines ---- */
 .pi-expiry { margin-left: auto; font-variant-numeric: tabular-nums; }
 /* La salud del extractor, con los juicios del tema (antes, cuatro hexadecimales a mano). */
 .pi-expiry.pi-ok { color: var(--ok); }
@@ -8449,7 +8430,7 @@ button.cz-calor-h:hover,
 }
 .pi-dead-txt { color: var(--danger-text); }
 .pi-pins {
-  border-top: 1px solid #2b3138;
+  border-top: 1px solid var(--border);
   margin-top: 0.3rem;
   padding-top: 0.4rem;
   display: flex;
@@ -12161,6 +12142,40 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .plan-intel-aviso { display: flex; align-items: center; gap: 0.35rem; white-space: normal; }
 /* Icono de línea de la interfaz: sin color propio, toma el de su texto. */
 .ko-ico { flex: none; }
+/* ---- .ko-rejilla: una fila por elemento y una columna por etapa (Planetología · Producción) ----
+   Las columnas cambian con los datos (P2 a P4 solo si alguien los fabrica), así que el
+   `grid-template-columns` lo pone el componente en cada fila; aquí va todo lo demás.
+   El marco lleva la facción (cabecera teñida con `--bg-tint`, línea de arriba en `--accent-border`);
+   dentro, todo neutro y el color solo en las notas que juzgan (`.ko-ojo` / `.ko-mal`). */
+.ko-rejilla { border: 1px solid var(--border); border-top-color: var(--accent-border); overflow-x: auto; margin: 0.8rem 0; }
+.ko-rejilla-fila { display: grid; min-width: 62rem; border-top: 1px solid var(--border); }
+.ko-rejilla-fila > * { padding: 0.55rem 0.75rem; min-width: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+.ko-rejilla-fila > * + * { border-left: 1px solid var(--border); }
+.ko-rejilla-fila.cab { border-top: 0; background: var(--bg-tint); }
+.ko-rejilla-fila.cab > * { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+.ko-rejilla-fila.pulsable { cursor: pointer; }
+.ko-rejilla-fila.pulsable:hover,
+.ko-rejilla-fila.abierta { background: var(--bg-panel-accent); }
+.ko-rejilla-grupo { display: flex; align-items: center; gap: 0.6rem; min-width: 62rem; padding: 0.4rem 0.75rem; border-top: 1px solid var(--border); background: var(--bg-panel-accent); font-family: var(--font-display); }
+.ko-rejilla-detalle { min-width: 62rem; padding: 0 0.75rem 0.6rem; background: var(--bg-panel-accent); cursor: default; }
+.ko-rejilla-cosa { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
+.ko-rejilla-cosa > div { min-width: 0; }
+/* La tesela del planeta: cuadrada, 48 px (hielo, tormenta y océano se parecen en pequeño), y el
+   hueco del mismo tamaño cuando el tipo no está en la tabla: nunca un icono roto. */
+.ko-rejilla-tesela { flex: none; width: 48px; height: 48px; display: block; background: var(--bg-control); }
+.ko-rejilla-hueco { flex: none; width: 28px; height: 28px; background: var(--bg-control); }
+.ko-rejilla-titulo { font-family: var(--font-display); font-size: 1.1rem; font-weight: 700; line-height: 1.1; color: var(--fg); }
+.ko-rejilla-nombre { font-size: 0.82rem; font-weight: 600; line-height: 1.25; color: var(--fg); overflow-wrap: anywhere; }
+.ko-rejilla-valor { font-family: var(--font-display); font-size: 1rem; font-weight: 700; line-height: 1.15; color: var(--fg); font-variant-numeric: tabular-nums; }
+.ko-rejilla-unidad { font-size: 0.75rem; font-weight: 600; color: var(--fg-muted-2); }
+.ko-rejilla-nota { font-size: 0.75rem; color: var(--fg-muted-2); }
+/* El juicio tiene que ganar a la regla de la nota (ver «El color de un dato» en ESTILO). */
+.ko-rejilla-nota.ko-ojo { color: var(--warn); }
+.ko-rejilla-nota.ko-mal { color: var(--danger-text); }
+.ko-rejilla-va { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--fg-muted-2); }
+.ko-rejilla-total { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-width: 62rem; border-top: 1px solid var(--accent-border); background: var(--bg-tint); }
+.ko-rejilla-total > div { padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.55rem; }
+.ko-rejilla-total > div + div { border-left: 1px solid var(--border); }
 .plan-intel-resumen { display: flex; align-items: center; gap: 0.5rem 0.8rem; flex-wrap: wrap; margin-top: 0.15rem; color: var(--fg); }
 /* Lo que está EN el camino manda; lo que está a varios saltos se lee, pero no compite. */
 .plan-intel-linea.en-camino { font-weight: 600; }

@@ -1,7 +1,7 @@
 // Planetología: lo que comparten las pestañas (horas, salud del extractor, árbol de esquemas,
 // nombres). Sin pintar nada.
 import { tr, getLang } from "./i18n";
-import type { Planet, PlanetDetail, PiSchematic } from "./types";
+import type { PiSchematic } from "./types";
 
 /** Horas hasta una fecha ISO (negativo = pasado). null si no hay fecha. */
 export function hoursUntil(iso: string | null): number | null {
@@ -112,17 +112,6 @@ export function p0Footprint(
   need(targetTid, s[sid].out[1]);
   return acc;
 }
-
-export type ColonyCalc = {
-  key: string;
-  planet: Planet;
-  detail: PlanetDetail | null;
-  worst: number | null; // horas del peor extractor (null = sin extractores o sin detalle)
-  extraction: { tid: number; perHour: number; dead: boolean }[];
-  factories: { tid: number; perHour: number; name: string }[];
-  valuePerDay: number; // capacidad/día valorada (fábricas si hay; si no, extracción)
-  priced: boolean;
-};
 
 /** Lo que TÚ tienes hoy: tipos de planeta, P0 que extraes y productos que fabricas. */
 export type PiMio = { planetTypes: Set<string>; p0: Set<number>; outputs: Set<number> };

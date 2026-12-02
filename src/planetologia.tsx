@@ -4,11 +4,12 @@
 // La pestaña elegida se recuerda (`koru-pi-pestana`).
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { tr, getLang } from "./i18n";
-import type { Planet, PlanetDetail, PiSchematic } from "./types";
+import { tr } from "./i18n";
+import type { Character, Planet, PlanetDetail, PiSchematic } from "./types";
 import { loadJson } from "./staticJson";
 import { usePref } from "./usePref";
-import { hoursUntil, type ColonyCalc, type P0Planets, type PiMio } from "./piComun";
+import type { P0Planets, PiMio } from "./piComun";
+import { calcularPiFlujo, type PiFlujo } from "./piFlujo";
 import { PiProduccion } from "./piProduccion";
 import { PiCadenas } from "./piCadenas";
 import { PiHistorico } from "./piHistorico";
@@ -26,6 +27,7 @@ export function PlanetologiaView({
   busy,
   syncTick,
   subject,
+  characters,
 }: {
   planets: Planet[] | null;
   busy: boolean;
@@ -34,9 +36,12 @@ export function PlanetologiaView({
   /// Personaje activo o "global". El histórico se pide por personaje; las colonias ya vienen
   /// filtradas de App, pero `get_pi_history` necesita saberlo explícitamente.
   subject?: number | "global";
+  /** Los personajes, para el nombre de cada grupo de colonias en Global. */
+  characters: Character[];
 }) {
   const [details, setDetails] = useState<Map<string, PlanetDetail>>(new Map());
-  const [schematics, setSchematics] = useState<Record<string, PiSchematic>>({});
+  /** null = aún cargando; {} = la lectura falló (loadJson devuelve el vacío): no son lo mismo. */
+  const [schematics, setSchematics] = useState<Record<string, PiSchematic> | null>(null);
   const [prices, setPrices] = useState<Map<number, number>>(new Map());
   /** La carga de precios FALLÓ (no es lo mismo que «aún sin precio»: eso es que el mercado no se ha
    *  sincronizado). Antes un `.catch(() => {})` lo tragaba, y el valor salía como si no hubiera
@@ -88,8 +93,12 @@ export function PlanetologiaView({
     for (const d of details.values()) {
       for (const pin of d.pins) {
         if (pin.extractor?.product_type_id) ids.add(pin.extractor.product_type_id);
-        const sch = pin.schematic_id != null ? schematics[String(pin.schematic_id)] : undefined;
-        if (sch) ids.add(sch.out[0]);
+        const sch = pin.schematic_id != null ? schematics?.[String(pin.schematic_id)] : undefined;
+        // También los insumos: un P0 que falta y nadie extrae necesita precio para «si lo compras».
+        if (sch) {
+          ids.add(sch.out[0]);
+          for (const [i] of sch.in) ids.add(i);
+        }
       }
     }
     if (ids.size === 0) return;
@@ -101,80 +110,37 @@ export function PlanetologiaView({
       .catch((e) => setPreciosError(String(e)));
   }, [details, schematics]);
 
-  const colonies: ColonyCalc[] = useMemo(() => {
-    if (!planets) return [];
-    return planets.map((p) => {
-      const key = `${p.character_id}:${p.planet_id}`;
-      const detail = details.get(key) ?? null;
-      const extraction = new Map<number, { perHour: number; dead: boolean }>();
-      const factories = new Map<number, { perHour: number; name: string }>();
-      let worst: number | null = null;
-      if (detail) {
-        for (const pin of detail.pins) {
-          const ex = pin.extractor;
-          // Un pin CON extractor_details es un extractor, tenga programa o no. ESI deja todos
-          // sus campos opcionales: sin programa (o caducado hace tiempo) viene sin producto ni
-          // ritmo — y eso ES un extractor parado, no algo que esconder (nos pasó en vivo:
-          // colonia con extractor sin programa parecía "solo fábricas").
-          if (ex) {
-            const h = hoursUntil(pin.expiry_time);
-            const programmed = !!(ex.product_type_id && ex.qty_per_cycle && ex.cycle_time);
-            // Sin programa y sin fecha = parado a todos los efectos (peor caso: 0h).
-            const eff = h ?? (programmed ? null : 0);
-            if (eff != null && (worst == null || eff < worst)) worst = eff;
-            if (programmed) {
-              const dead = eff != null && eff <= 0;
-              const rate = dead ? 0 : (ex.qty_per_cycle! * 3600) / ex.cycle_time!;
-              const e = extraction.get(ex.product_type_id!) ?? { perHour: 0, dead: true };
-              extraction.set(ex.product_type_id!, {
-                perHour: e.perHour + rate,
-                dead: e.dead && dead,
-              });
-            } else {
-              // Chip "sin programa" con clave 0: visible, honesto, y cuenta como parado.
-              const e = extraction.get(0) ?? { perHour: 0, dead: true };
-              extraction.set(0, { perHour: e.perHour, dead: true });
-            }
-          }
-          const sch = pin.schematic_id != null ? schematics[String(pin.schematic_id)] : undefined;
-          if (sch && sch.t > 0) {
-            const [tid, qty] = sch.out;
-            const f = factories.get(tid) ?? { perHour: 0, name: "" };
-            factories.set(tid, {
-              perHour: f.perHour + (qty * 3600) / sch.t,
-              name: getLang() === "es" ? sch.n.es : sch.n.en,
-            });
-          }
-        }
-      }
-      const fList = [...factories.entries()].map(([tid, f]) => ({ tid, ...f }));
-      const eList = [...extraction.entries()].map(([tid, e]) => ({ tid, ...e }));
-      // Valor/día: fábricas si las hay (sumar extracción contaría el P0 dos veces).
-      const base = fList.length > 0 ? fList : eList.map((e) => ({ tid: e.tid, perHour: e.perHour }));
-      let priced = base.length > 0;
-      let valuePerDay = 0;
-      for (const b of base) {
-        const pr = prices.get(b.tid);
-        if (pr == null) priced = false;
-        valuePerDay += b.perHour * 24 * (pr ?? 0);
-      }
-      return { key, planet: p, detail, worst, extraction: eList, factories: fList, valuePerDay, priced };
-    });
+  /** La cuenta de la red (src/piFlujo.ts). Si lanza (un ciclo en los esquemas: dato roto), se
+   *  ENSEÑA el error: una pestaña en blanco o a ceros diría que no produces nada. */
+  const flujo = useMemo((): { ok: PiFlujo } | { error: string } | null => {
+    if (!planets || !schematics) return null;
+    try {
+      const entrada = planets.map((p) => ({
+        planet: p,
+        detalle: details.get(`${p.character_id}:${p.planet_id}`) ?? null,
+      }));
+      return { ok: calcularPiFlujo(entrada, schematics, prices, Date.now()) };
+    } catch (e) {
+      return { error: String(e) };
+    }
   }, [planets, details, schematics, prices]);
 
   // Lo que TÚ tienes hoy: tipos de planeta, P0 que extraes, productos que fabricas.
   // Alimenta el diff del planificador inverso ("te falta X").
+  // Sale de la misma cuenta que Producción: P0 = el de cualquier extractor con programa (también
+  // caducado, como antes); productos = los de cualquier fábrica con esquema conocido, tenga ruta o no.
   const mine: PiMio = useMemo(() => {
     const planetTypes = new Set<string>();
     const p0 = new Set<number>();
     const outputs = new Set<number>();
-    for (const c of colonies) {
-      if (c.planet.planet_type) planetTypes.add(c.planet.planet_type);
-      for (const e of c.extraction) if (e.tid > 0) p0.add(e.tid);
-      for (const f of c.factories) outputs.add(f.tid);
-    }
+    for (const p of planets ?? []) if (p.planet_type) planetTypes.add(p.planet_type);
+    if (flujo && "ok" in flujo)
+      for (const c of flujo.ok.colonias) {
+        for (const e of c.extraccion) if (e.tipo != null) p0.add(e.tipo);
+        for (const g of c.grupos) outputs.add(g.producto);
+      }
     return { planetTypes, p0, outputs };
-  }, [colonies]);
+  }, [planets, flujo]);
 
   if (!planets) return <p className="muted">{busy ? tr("Cargando colonias…") : tr("Sin datos.")}</p>;
   if (planets.length === 0)
@@ -190,20 +156,29 @@ export function PlanetologiaView({
         ))}
       </div>
 
-      {pestana === "produccion" && (
-        <PiProduccion
-          planets={planets}
-          colonies={colonies}
-          schematics={schematics}
-          preciosError={preciosError}
-        />
-      )}
-      {pestana === "cadenas" && <PiCadenas schematics={schematics} p0table={p0table} mine={mine} />}
+      {pestana === "produccion" &&
+        (schematics == null || flujo == null ? (
+          <p className="muted">{tr("Cargando colonias…")}</p>
+        ) : Object.keys(schematics).length === 0 ? (
+          <div className="ko-franja ojo">{tr("No se pudieron leer los esquemas de PI (pi_schematics.json).")}</div>
+        ) : "error" in flujo ? (
+          <div className="ko-franja ojo">{flujo.error}</div>
+        ) : (
+          <PiProduccion
+            flujo={flujo.ok}
+            detalles={details}
+            schematics={schematics}
+            p0table={p0table}
+            characters={characters}
+            preciosError={preciosError}
+          />
+        ))}
+      {pestana === "cadenas" && <PiCadenas schematics={schematics ?? {}} p0table={p0table} mine={mine} />}
       {pestana === "historico" && (
         <PiHistorico
           subject={subject}
           planets={planets}
-          schematics={schematics}
+          schematics={schematics ?? {}}
           p0table={p0table}
         />
       )}

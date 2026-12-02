@@ -4002,6 +4002,7 @@ function App() {
               busy={sectionBusy}
               syncTick={syncTick}
               subject={subject}
+              characters={characters}
             />
           )}
           {tab === "bitacora" && (
