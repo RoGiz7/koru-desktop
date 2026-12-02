@@ -26,10 +26,13 @@ export function PiProduccion({
   planets,
   colonies,
   schematics,
+  preciosError,
 }: {
   planets: Planet[];
   colonies: ColonyCalc[];
   schematics: Record<string, PiSchematic>;
+  /** La carga de precios falló: se dice, y no se confunde con «sin precio». */
+  preciosError: string | null;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [alertHours, setAlertHours] = useState<number[] | null>(null); // umbrales de alarma (horas)
@@ -73,8 +76,13 @@ export function PiProduccion({
         {tr(
           "Capacidad bruta = lo que tus esquemas pueden producir a ciclo lleno, valorado a precio medio de mercado. Suma la salida de todas las fábricas, también la de los productos intermedios que luego consumes tú, así que no es lo que ganas. Y una fábrica cuenta aunque no le lleguen los insumos.",
         )}
-        {!allPriced && ` ${tr("* Algún producto sin precio de mercado aún: sincroniza y vuelve.")}`}
+        {!allPriced && !preciosError && ` ${tr("* Algún producto sin precio de mercado aún: sincroniza y vuelve.")}`}
       </p>
+      {preciosError && (
+        <div className="ko-franja ojo">
+          {tr("No se pudieron cargar los precios")}: {preciosError}
+        </div>
+      )}
 
       <div className="pi-alert-cfg small">
         {/* Interruptor MAESTRO (feedback de un jugador sin PI al que le saltaba «PARADOS»):

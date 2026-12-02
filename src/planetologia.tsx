@@ -38,6 +38,10 @@ export function PlanetologiaView({
   const [details, setDetails] = useState<Map<string, PlanetDetail>>(new Map());
   const [schematics, setSchematics] = useState<Record<string, PiSchematic>>({});
   const [prices, setPrices] = useState<Map<number, number>>(new Map());
+  /** La carga de precios FALLÓ (no es lo mismo que «aún sin precio»: eso es que el mercado no se ha
+   *  sincronizado). Antes un `.catch(() => {})` lo tragaba, y el valor salía como si no hubiera
+   *  precio, mandando a sincronizar a quien ya había sincronizado. */
+  const [preciosError, setPreciosError] = useState<string | null>(null);
   const [p0table, setP0table] = useState<P0Planets | null>(null);
   const [pestana, setPestana] = usePref<PestanaPi>("koru-pi-pestana", "produccion", esPestana);
 
@@ -90,8 +94,11 @@ export function PlanetologiaView({
     }
     if (ids.size === 0) return;
     invoke<Record<number, number>>("get_type_prices", { ids: [...ids] })
-      .then((r) => setPrices(new Map(Object.entries(r).map(([k, v]) => [Number(k), v]))))
-      .catch(() => {});
+      .then((r) => {
+        setPrices(new Map(Object.entries(r).map(([k, v]) => [Number(k), v])));
+        setPreciosError(null);
+      })
+      .catch((e) => setPreciosError(String(e)));
   }, [details, schematics]);
 
   const colonies: ColonyCalc[] = useMemo(() => {
@@ -184,7 +191,12 @@ export function PlanetologiaView({
       </div>
 
       {pestana === "produccion" && (
-        <PiProduccion planets={planets} colonies={colonies} schematics={schematics} />
+        <PiProduccion
+          planets={planets}
+          colonies={colonies}
+          schematics={schematics}
+          preciosError={preciosError}
+        />
       )}
       {pestana === "cadenas" && <PiCadenas schematics={schematics} p0table={p0table} mine={mine} />}
       {pestana === "historico" && (

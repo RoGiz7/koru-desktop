@@ -510,6 +510,7 @@ const EN: Record<string, string> = {
   "Cadenas P0→P4": "P0→P4 chains",
   // Pestaña de Planetología («Producción» e «Histórico» ya estaban)
   "Cadenas": "Chains",
+  "No se pudieron cargar los precios": "Couldn't load prices",
   "Lo que produces (verde), lo que podrías hacer con tus insumos (ámbar) y lo que te falta (gris).":
     "What you produce (green), what you could make from your inputs (amber), and what you're missing (gray).",
   // Tipos de planeta (ESI planet_type, en minúsculas)
