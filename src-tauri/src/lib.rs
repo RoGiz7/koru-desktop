@@ -231,6 +231,7 @@ pub fn run() {
             commands::get_standings,
             commands::get_assets,
             commands::get_assets_detail,
+            commands::get_pi_hangar_stock,
             commands::get_assets_detail_global,
             commands::get_market_orders,
             commands::get_market_orders_global,

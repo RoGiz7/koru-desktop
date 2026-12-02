@@ -7343,6 +7343,84 @@ async fn resolve_asset_detail(
         .collect())
 }
 
+/// Lo que tiene un personaje en sus assets (hangar, bodega, contenedor: donde sea) de cada tipo
+/// PEDIDO, y si la foto está COMPLETA. Para Planetología · Posible («con lo que tienes guardado»).
+#[derive(Debug, Serialize)]
+pub struct PiHangarStock {
+    pub unidades: HashMap<i64, i64>,
+    /// `false` = alguna página de assets se perdió: lo leído se cuenta, pero puede faltar.
+    pub completa: bool,
+}
+
+/// Suma `quantity` por `type_id`, solo de los tipos pedidos. Sin cantidad (objeto montado) cuenta 1,
+/// como en `assets::detail`.
+fn sumar_por_tipo(items: &[assets::AssetItem], ids: &HashSet<i64>) -> HashMap<i64, i64> {
+    let mut m: HashMap<i64, i64> = HashMap::new();
+    for it in items.iter().filter(|it| ids.contains(&it.type_id)) {
+        *m.entry(it.type_id).or_insert(0) += it.quantity.max(1);
+    }
+    m
+}
+
+/// Planetología · Posible: el PI que un personaje tiene en sus assets.
+///
+/// ⚠️ NO usa `assets::detail` a propósito (02-12): ese tira el indicador de «foto completa», y con
+/// una página perdida devuelve Ok a medias (o vacío), así que «no tienes nada» y «no se pudo leer»
+/// eran lo mismo. Aquí la foto incompleta vuelve como `completa: false` y la pantalla lo dice.
+/// Tampoco resuelve nombres de estructura, contenedor ni sistema (lo lento de `detail`): Posible no
+/// los enseña. No escribe nada en la BD; usa la caché de ESI de siempre.
+#[tauri::command]
+pub async fn get_pi_hangar_stock(
+    character_id: i64,
+    ids: Vec<i64>,
+    state: State<'_, AppState>,
+) -> AppResult<PiHangarStock> {
+    let token = token_with_scope(
+        &state,
+        character_id,
+        "esi-assets.read_assets.v1",
+        "Assets / industria",
+    )
+    .await?;
+    let (items, completa) =
+        assets::fetch_all_assets_checked(&state.esi, &state.db, character_id, &token).await;
+    let ids: HashSet<i64> = ids.into_iter().collect();
+    Ok(PiHangarStock {
+        unidades: sumar_por_tipo(&items, &ids),
+        completa,
+    })
+}
+
+#[cfg(test)]
+mod tests_pi_hangar_stock {
+    use super::*;
+
+    fn item(type_id: i64, quantity: i64) -> assets::AssetItem {
+        serde_json::from_value(serde_json::json!({
+            "type_id": type_id, "item_id": 1, "quantity": quantity, "location_id": 2
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn suma_solo_los_tipos_pedidos_esten_donde_esten() {
+        // Dos montones del mismo tipo (hangar y bodega, p. ej.), uno de un tipo no pedido.
+        let items = vec![item(2393, 500), item(2393, 120), item(34, 9999), item(2390, 410)];
+        let ids: HashSet<i64> = [2393, 2390, 2329].into_iter().collect();
+        let m = sumar_por_tipo(&items, &ids);
+        assert_eq!(m.get(&2393), Some(&620));
+        assert_eq!(m.get(&2390), Some(&410));
+        assert_eq!(m.get(&34), None, "un tipo no pedido no sale");
+        assert_eq!(m.get(&2329), None, "un tipo pedido que no tienes no sale como 0");
+    }
+
+    #[test]
+    fn sin_cantidad_cuenta_uno() {
+        let ids: HashSet<i64> = [2393].into_iter().collect();
+        assert_eq!(sumar_por_tipo(&[item(2393, 0)], &ids).get(&2393), Some(&1));
+    }
+}
+
 /// Lista detallada de assets de un personaje (para el buscador).
 #[tauri::command]
 pub async fn get_assets_detail(
