@@ -97,6 +97,22 @@ export type PistaA =
   | { clase: "fabrica"; /** P2+: con qué se fabrica. */ insumos: number[] }
   | { clase: "gastas"; /** «lo gastas todo»: en qué. */ en: number[] };
 
+/** La pista de un P1 que no produces: de qué P0 sale, en qué tipos de planeta, y tus colonias de
+ *  la vista en esos tipos. La usan Posible (A7) y el Planificador por lotes (L7): una sola. */
+export function pistaP0(
+  p0: number,
+  p0table: TablaP0,
+  colonias: readonly PiColoniaEntrada[],
+): Extract<PistaA, { clase: "p0" }> {
+  const tiposPlaneta = [...(p0table?.p0[String(p0)]?.planets ?? [])];
+  return {
+    clase: "p0",
+    p0,
+    tiposPlaneta,
+    colonias: colonias.map((c) => c.planet).filter((pl) => tiposPlaneta.includes(pl.planet_type)),
+  };
+}
+
 export type GrupoFaltaUno = {
   /** El insumo que falta y que abriría los productos del grupo. */
   insumo: number;
@@ -248,16 +264,7 @@ export function calcularPosible(e: EntradaPosible): ResultadoPosible {
   function pista(t: number, estado: EstadoInsumo): PistaA {
     if (estado === "gastasTodo") return { clase: "gastas", en: [...(prod.get(t)?.seGastaEn ?? [])] };
     const s = fabricaDe.get(t);
-    if (tierDe(t) === 1 && s) {
-      const p0 = s.in[0][0];
-      const tiposPlaneta = [...(e.p0table?.p0[String(p0)]?.planets ?? [])];
-      return {
-        clase: "p0",
-        p0,
-        tiposPlaneta,
-        colonias: e.colonias.map((c) => c.planet).filter((pl) => tiposPlaneta.includes(pl.planet_type)),
-      };
-    }
+    if (tierDe(t) === 1 && s) return pistaP0(s.in[0][0], e.p0table, e.colonias);
     return { clase: "fabrica", insumos: s ? s.in.map(([i]) => i) : [] };
   }
 
