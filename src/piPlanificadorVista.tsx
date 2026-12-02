@@ -28,8 +28,11 @@ import {
   type UnidadRitmo,
 } from "./piPlanificador";
 import { avisosHangares, duracionTexto, partido, pistaTexto, valorTexto } from "./piPosibleVista";
+import { TablaGuardados, TablaLotes, TablaSostenido } from "./piPlanificadorTablas";
 
 type Modo = "lotes" | "sostenido";
+type VistaPi = "visual" | "tablas";
+const esVista = (v: unknown): v is VistaPi => v === "visual" || v === "tablas";
 const esModo = (v: unknown): v is Modo => v === "lotes" || v === "sostenido";
 const esUnidad = (v: unknown): v is UnidadRitmo => v === "hora" || v === "dia" || v === "semana";
 const esNumero = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -124,11 +127,23 @@ export function PiPlanificadorVista(p: Props) {
   const [objetivoPref, setObjetivo] = usePref<number>("koru-pi-plan-objetivo", 0, esNumero);
   const objetivo = (tiers.get(objetivoPref) ?? 0) >= 1 ? objetivoPref : 0;
   const [modo, setModo] = usePref<Modo>("koru-pi-plan-modo", "lotes", esModo);
+  // La MISMA clave que Producción y Posible: quien elige Tablas, la ve en todas.
+  const [vista, setVista] = usePref<VistaPi>("koru-pi-vista", "visual", esVista);
   const nombres = new Map(p.characters.map((c) => [c.character_id, c.name]));
   const nombrePj = (id: number) => nombres.get(id) ?? `#${id}`;
 
   return (
     <>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
+        <div className="seg">
+          <button className={vista === "visual" ? "active" : ""} onClick={() => setVista("visual")}>
+            {tr("Visual")}
+          </button>
+          <button className={vista === "tablas" ? "active" : ""} onClick={() => setVista("tablas")}>
+            {tr("Tablas")}
+          </button>
+        </div>
+      </div>
       <Selector esquemas={p.esquemas} tiers={tiers} objetivo={objetivo} onElegir={setObjetivo} nombre={p.nombre} />
       {objetivo === 0 ? (
         <p className="muted">{tr("Elige qué quieres conseguir: Koru calcula la cadena entera y la compara con lo tuyo.")}</p>
@@ -143,9 +158,9 @@ export function PiPlanificadorVista(p: Props) {
             </button>
           </div>
           {modo === "lotes" ? (
-            <Lotes {...p} objetivo={objetivo} tierObjetivo={tiers.get(objetivo) ?? 0} nombrePj={nombrePj} />
+            <Lotes {...p} objetivo={objetivo} tierObjetivo={tiers.get(objetivo) ?? 0} nombrePj={nombrePj} vista={vista} />
           ) : (
-            <Sostenido {...p} objetivo={objetivo} nombrePj={nombrePj} />
+            <Sostenido {...p} objetivo={objetivo} nombrePj={nombrePj} vista={vista} />
           )}
         </>
       )}
@@ -220,7 +235,7 @@ function Selector({
   );
 }
 
-function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (id: number) => string }) {
+function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (id: number) => string; vista: VistaPi }) {
   const [cantidadTxt, setCantidad] = usePref<string>("koru-pi-plan-cantidad", "", esTexto);
   const [avTxt, setAv] = usePref<string>("koru-pi-plan-fab-avanzada", AUTO, esTexto);
   const [altaTxt, setAlta] = usePref<string>("koru-pi-plan-fab-alta", AUTO, esTexto);
@@ -315,6 +330,9 @@ function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (i
         {x.pedida == null ? tr("La cadena para lo máximo") : `${tr("La cadena para")} ${fmtSp(x.cantidad)}`} ·{" "}
         {tr("el tiempo, como mínimo: no cuenta mover material ni el orden de los escalones.")}
       </p>
+      {p.vista === "tablas" ? (
+        <TablaLotes x={x} nombre={p.nombre} indicePlanetas={p.indicePlanetas} p0table={p.p0table} />
+      ) : (
       <div className="ko-rejilla">
         <div className="ko-rejilla-fila cab" style={{ gridTemplateColumns: COL_LOTES }}>
           <span className="ko-etiqueta">{tr("Producto")}</span>
@@ -327,6 +345,7 @@ function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (i
           <FilaLotesVista key={f.tipo} f={f} x={x} {...p} />
         ))}
       </div>
+      )}
     </>
   );
 }
@@ -393,7 +412,7 @@ function FilaLotesVista({ f, x, ...p }: Props & { f: FilaLotes; x: ResultadoLote
   );
 }
 
-function Sostenido(p: Props & { objetivo: number; nombrePj: (id: number) => string }) {
+function Sostenido(p: Props & { objetivo: number; nombrePj: (id: number) => string; vista: VistaPi }) {
   const [ritmoTxt, setRitmo] = usePref<string>("koru-pi-plan-ritmo", "", esTexto);
   const [unidad, setUnidad] = usePref<UnidadRitmo>("koru-pi-plan-unidad", "dia", esUnidad);
   const ritmoN = Number(ritmoTxt.trim().replace(",", "."));
@@ -474,6 +493,9 @@ function Sostenido(p: Props & { objetivo: number; nombrePj: (id: number) => stri
       </div>
       <h4 className="ko-etiqueta">{tr("Cómo tendría que ser tu producción")}</h4>
       <p className="muted small">{tr("Lo que tienes sale de las colonias de la vista, menos lo que gastan tus fábricas de otras cadenas.")}</p>
+      {p.vista === "tablas" ? (
+        <TablaSostenido x={x} nombre={p.nombre} indicePlanetas={p.indicePlanetas} p0table={p.p0table} />
+      ) : (
       <div className="ko-rejilla">
         <div className="ko-rejilla-fila cab" style={{ gridTemplateColumns: COL_SOST }}>
           <span className="ko-etiqueta">{tr("Producto")}</span>
@@ -486,10 +508,13 @@ function Sostenido(p: Props & { objetivo: number; nombrePj: (id: number) => stri
           <FilaSostVista key={f.tipo} f={f} esObjetivo={f.tipo === x.objetivo} {...p} />
         ))}
       </div>
+      )}
       <h4 className="ko-etiqueta">{tr("Ya lo tienes hecho")}</h4>
       {avisosHangares(x, p.nombrePj)}
       {x.guardados.length === 0 ? (
         <p className="muted">{tr("Nada guardado de esta cadena")}</p>
+      ) : p.vista === "tablas" ? (
+        <TablaGuardados x={x} nombre={p.nombre} indicePlanetas={p.indicePlanetas} p0table={p.p0table} />
       ) : (
         <div className="ko-rejilla">
           {x.guardados.map((g) => (
