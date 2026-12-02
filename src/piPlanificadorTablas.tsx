@@ -7,7 +7,7 @@ import { fmtSp, typeIcon } from "./format";
 import { fmtCant, fmtPct, nombreTipoPlaneta, type P0Planets } from "./piComun";
 import type { ResultadoLotes, ResultadoSostenido } from "./piPlanificador";
 import { duracionTexto } from "./piPosibleVista";
-import { claseTexto, fabricasTexto, lineaFaltaP1, montarPartes } from "./piPlanificadorVista";
+import { claseTexto, fabricasTexto, filasLotesVisibles, lineaFaltaP1, montarPartes } from "./piPlanificadorVista";
 
 type Comun = {
   nombre: (t: number) => string;
@@ -45,7 +45,7 @@ export function TablaLotes({ x, nombre, indicePlanetas, p0table }: Comun & { x: 
           </tr>
         </thead>
         <tbody>
-          {x.filas.map((f) => {
+          {filasLotesVisibles(x).map((f) => {
             const falta = x.faltan.find((y) => y.tipo === f.tipo);
             return (
               <tr key={f.tipo}>

@@ -352,13 +352,21 @@ function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (i
           <span className="ko-etiqueta">{tr("A fabricar")}</span>
           <span className="ko-etiqueta">{tr("Queda")}</span>
         </div>
-        {x.filas.map((f) => (
+        {filasLotesVisibles(x).map((f) => (
           <FilaLotesVista key={f.tipo} f={f} x={x} {...p} />
         ))}
       </div>
       )}
     </>
   );
+}
+
+/** La cadena que se ENSEÑA: solo los productos a los que esta cantidad les pide algo (visto en
+ *  pantalla el 02-12: la mitad de la tabla eran P1 sin tocar, todo ceros). El objetivo se queda
+ *  siempre, aunque pida 0 (máximo 0 y casilla vacía): sin él la tabla saldría vacía. La cuenta
+ *  no cambia: `x.filas` sigue entera. */
+export function filasLotesVisibles(x: ResultadoLotes): FilaLotes[] {
+  return x.filas.filter((f) => f.pide > 0 || f.tipo === x.objetivo);
 }
 
 const COL_LOTES = "minmax(14rem, 1.4fr) minmax(6rem, 0.6fr) minmax(12rem, 1fr) minmax(14rem, 1.3fr) minmax(6rem, 0.6fr)";
