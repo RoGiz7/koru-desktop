@@ -610,7 +610,7 @@ export function PiProduccion({
                     </div>
                     {abierta && det && (
                       <div className="ko-rejilla-detalle">
-                        <ColonyPins pins={det.pins} schematics={schematics} umbralHoras={t.umbralCaducaHoras} />
+                        <ColonyPins pins={det.pins} schematics={schematics} umbralHoras={t.umbralCaducaHoras} nombre={nombre} />
                       </div>
                     )}
                   </Fragment>
@@ -674,17 +674,25 @@ function ColonyPins({
   pins,
   schematics,
   umbralHoras,
+  nombre,
 }: {
   pins: PlanetPin[];
   schematics: Record<string, PiSchematic>;
   /** El de «caducan pronto» (12.3), el mismo que la cifra de arriba. */
   umbralHoras: number;
+  /** El nombre de un producto de PI en el idioma de la app (nombrePi). */
+  nombre: (t: number) => string;
 }) {
   const extractors = pins.filter((p) => p.extractor != null);
-  const factories = pins.filter((p) => p.extractor == null && p.schematic_id != null);
   const storages = pins.filter(
     (p) => p.extractor == null && p.schematic_id == null && p.contents.length > 0,
   );
+  // Las fábricas iguales, juntas (brief, 12.6): «6 × Biocombustible · 20 cada 30 min», no seis
+  // renglones idénticos. En el orden en que aparecen.
+  const fabricas = new Map<number, number>();
+  for (const p of pins)
+    if (p.extractor == null && p.schematic_id != null)
+      fabricas.set(p.schematic_id, (fabricas.get(p.schematic_id) ?? 0) + 1);
   return (
     <div className="pi-pins" onClick={(e) => e.stopPropagation()}>
       {extractors.length > 0 && (
@@ -694,40 +702,57 @@ function ColonyPins({
             const h = hoursUntil(p.expiry_time);
             const ex = p.extractor!;
             const programmed = !!(ex.product_type_id && ex.qty_per_cycle && ex.cycle_time);
-            const cls = healthClass(programmed ? h : 0, umbralHoras);
+            // ⚠️ Un extractor parado NO enseña ritmo: «26.812/h … parado» se leía como si
+            //    extrajera. Solo el producto y «parado». En marcha: la media del programa (12.1)
+            //    y lo que le queda.
+            const parado = !programmed || (h != null && h <= 0);
+            const cls = healthClass(parado ? 0 : h, umbralHoras);
             return (
               <div key={p.pin_id} className={`pi-pin ${cls}`}>
-                {programmed ? (
+                {!programmed ? (
+                  <span className="pi-dead-txt">{tr("sin programa")}</span>
+                ) : (
                   <>
                     <img src={typeIcon(ex.product_type_id!, 32) ?? undefined} alt="" width={18} height={18} />
-                    <span>{ritmoTexto(mediaExtractor(ex.qty_per_cycle!, ex.cycle_time!, p.install_time, p.expiry_time))}</span>
-                    <span className={`pi-expiry ${cls}`}>{h != null ? fmtHours(h) : "—"}</span>
+                    <span>{nombre(ex.product_type_id!)}</span>
+                    {parado ? (
+                      <span className="pi-dead-txt">{tr("parado")}</span>
+                    ) : (
+                      <>
+                        <span>{ritmoTexto(mediaExtractor(ex.qty_per_cycle!, ex.cycle_time!, p.install_time, p.expiry_time))}</span>
+                        <span className={`pi-expiry ${cls}`}>
+                          {h != null ? `${tr("quedan")} ${fmtHours(h)}` : "—"}
+                        </span>
+                      </>
+                    )}
                   </>
-                ) : (
-                  <span className="pi-dead-txt">{tr("sin programa")}</span>
                 )}
               </div>
             );
           })}
         </div>
       )}
-      {factories.length > 0 && (
+      {fabricas.size > 0 && (
         <div className="pi-pin-group small">
           <strong>{tr("Fábricas")}</strong>
-          {factories.map((p) => {
-            const sch = schematics[String(p.schematic_id)];
+          {[...fabricas].map(([id, n]) => {
+            const sch = schematics[String(id)];
             return (
-              <div key={p.pin_id} className="pi-pin">
+              <div key={id} className="pi-pin">
                 {sch ? (
                   <>
                     <img src={typeIcon(sch.out[0], 32) ?? undefined} alt="" width={18} height={18} />
-                    <span>{getLang() === "es" ? sch.n.es : sch.n.en}</span>
+                    <span>
+                      {fmtSp(n)} × {getLang() === "es" ? sch.n.es : sch.n.en}
+                    </span>
                     <span className="muted">
-                      {sch.out[1]}/{Math.round(sch.t / 60)}min
+                      · {fmtSp(sch.out[1])} {tr("cada")} {fmtSp(Math.round(sch.t / 60))} min
                     </span>
                   </>
                 ) : (
-                  <span className="muted">#{p.schematic_id}</span>
+                  <span className="muted">
+                    {fmtSp(n)} × #{id}
+                  </span>
                 )}
               </div>
             );
@@ -739,13 +764,13 @@ function ColonyPins({
           <strong>{tr("Almacenes y launchpads")}</strong>
           {storages.map((p) => (
             <div key={p.pin_id} className="pi-pin">
-              {p.contents.slice(0, 6).map((c) => (
-                <span key={c.type_id} className="pi-prod" title={`${c.amount}`}>
+              {/* Cada cantidad con su nombre (12.6): el icono solo no se distingue entre P0. */}
+              {p.contents.map((c) => (
+                <span key={c.type_id} className="pi-prod">
                   <img src={typeIcon(c.type_id, 32) ?? undefined} alt="" width={16} height={16} />
-                  {fmtSp(c.amount)}
+                  {nombre(c.type_id)} {fmtSp(c.amount)}
                 </span>
               ))}
-              {p.contents.length > 6 && <span className="muted">+{p.contents.length - 6}</span>}
             </div>
           ))}
         </div>

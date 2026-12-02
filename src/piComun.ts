@@ -66,7 +66,12 @@ export function ritmoTexto(r: { mediaHora: number; aprox: boolean }): string {
 export function fmtHours(h: number): string {
   if (h <= 0) return tr("parado");
   if (h < 1) return `${Math.max(1, Math.round(h * 60))}m`;
-  if (h < 48) return `${Math.floor(h)}h ${Math.round((h % 1) * 60)}m`;
+  // ⚠️ Se redondea a minutos ANTES de partir: con horas y minutos por separado, 21,9999 h salía
+  //    «21h 60m» (visto en el detalle del extractor, 02-12).
+  if (h < 48) {
+    const min = Math.round(h * 60);
+    return `${Math.floor(min / 60)}h ${min % 60}m`;
+  }
   return `${Math.floor(h / 24)}d ${Math.floor(h % 24)}h`;
 }
 

@@ -275,6 +275,7 @@ const EN: Record<string, string> = {
   // --- Planetología R1a (dashboard de colonias) ---
   parado: "stopped",
   "sin programa": "no program",
+  "cada": "every",
   nivel: "level",
   pins: "pins",
   rutas: "routes",
