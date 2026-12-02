@@ -185,6 +185,22 @@ function sinGuardado(entrada, esquemas, precios, ahora) {
   return calcularPiFlujo(vacia, esquemas, precios, ahora);
 }
 
+// ---------- «Te falta» como antes del 02-12, 14:00: toda la falta de raíz cuenta ----------
+// La cuenta de verdad, pero con la falta de fuera igual a la falta entera: el P0 de una colonia con
+// extractor vuelve a encender «Te falta». Los casos TF1, TF3 y TF5 TIENEN que fallar así.
+function todaFaltaDeFuera(entrada, esquemas, precios, ahora) {
+  const r = calcularPiFlujo(entrada, esquemas, precios, ahora);
+  for (const p of r.productos) {
+    p.faltaFueraHora = p.faltaHora;
+    p.faltaFueraArrastrada = p.faltaArrastrada;
+    p.valorFaltaFueraDia = p.valorFaltaDia;
+    p.guardadoFueraFalta = p.guardado;
+  }
+  r.totales.productosQueFaltanFuera = r.totales.productosQueFaltanRaiz;
+  r.totales.faltaFueraValorDia = r.totales.faltaValorDia;
+  return r;
+}
+
 // ---------- La batería ----------
 const P = (r, t) =>
   r.productos.find((p) => p.tipo === t) ??
@@ -412,6 +428,36 @@ function bateria(calc, informar) {
     chk(cerca(G(r, 2, 301)?.rendimientoAhora ?? -1, 0.25), "A7. y la otra sigue al 25 %: la primera no le quita su parte del flujo");
   }
 
+  // TF. «Te falta» es lo que hay que traer de fuera (brief, 12.2). El P0 que le falta a una
+  //     colonia CON extractor no cuenta (lo explica su extractor); el motor lo sigue calculando igual.
+  {
+    // TF1. Extractor en marcha (4.000/h) y dos fábricas que piden 12.000/h: lo habitual.
+    const r = run([col(1, 60, { ext: [[100, 1000, 900, VIVO]], fab: [[1, 2]] })]);
+    const p = P(r, 100);
+    chk(p && cerca(p.faltaHora, 8000) && p.faltaFueraHora === 0, "TF1. con extractor: la falta sigue (8.000/h) pero no es de fuera");
+    chk(r.totales.productosQueFaltanFuera === 0 && r.totales.productosQueFaltanRaiz === 1, "TF1. «Te falta» a 0; el total viejo sigue contándola");
+    chk(p && p.valorFaltaFueraDia === 0 && r.totales.faltaFueraValorDia === 0, "TF1. y no se valora");
+    const e = r.colonias?.[0]?.extraccion?.find((x) => x.tipo === 100);
+    chk(e && cerca(e.pideHora, 12000) && cerca(e.porHora, 4000), "TF1. el extractor sabe lo que piden sus fábricas: 4.000 de 12.000/h");
+    // TF2. Planeta de fábricas, sin ningún extractor: el P0 que le falta sí es de fuera.
+    const r2 = run([col(1, 61, { fab: [[1, 1]] })]);
+    const p2 = P(r2, 100);
+    chk(p2 && cerca(p2.faltaFueraHora, 6000) && r2.totales.productosQueFaltanFuera === 1, "TF2. sin extractor: falta de fuera, 6.000/h, y cuenta");
+    chk(p2 && cerca(p2.valorFaltaFueraDia, 6000 * 24), "TF2. y se valora");
+    // TF3. Extractor parado: tampoco es de fuera (basta reprogramarlo).
+    const r3 = run([col(1, 62, { ext: [[100, 1000, 900, CADUCADO]], fab: [[1, 1]] })]);
+    chk(P(r3, 100)?.faltaFueraHora === 0 && r3.totales.productosQueFaltanFuera === 0, "TF3. extractor parado: no es de fuera");
+    // TF4. Del P1 en adelante no cambia nada, aunque la colonia tenga extractor (de otra cosa).
+    const r4 = run([col(1, 63, { ext: [[101, 1000, 900, VIVO]], fab: [[5, 1]] })]);
+    const p4 = P(r4, 200);
+    chk(p4 && cerca(p4.faltaHora, 80) && cerca(p4.faltaFueraHora, 80) && r4.totales.productosQueFaltanFuera === 1, "TF4. el P1 que falta es de fuera, con extractor o sin él");
+    // TF5. El mismo P0 en dos colonias: una con extractor corto y otra sin extractor. Solo la segunda.
+    const r5 = run([col(1, 64, { ext: [[100, 1000, 900, VIVO]], fab: [[1, 2]], guardado: [[100, 500]] }), col(1, 65, { fab: [[1, 1]], guardado: [[100, 700]] })]);
+    const p5 = P(r5, 100);
+    chk(p5 && cerca(p5.faltaHora, 8000 + 6000) && cerca(p5.faltaFueraHora, 6000), "TF5. dos colonias: falta 14.000/h, de fuera solo los 6.000 de la que no extrae");
+    chk(p5 && p5.guardadoFueraFalta === 700 && p5.guardado === 1200, "TF5. lo guardado de fuera es solo el de esa colonia (700)");
+  }
+
   // E1. El extractor con su programa entero: la media de la fórmula del juego, no la base × 4.
   //     Base 7211, ciclos de 900 s, 24 h → 538.693 en total (caso fijo de abajo) → 22.445,54/h.
   {
@@ -505,6 +551,13 @@ const casosA = new Set(malSinG.filter((m) => m.startsWith("A")).map((m) => m.sli
 ok(
   ["A1", "A4", "A5", "A6"].every((c) => casosA.has(c)),
   `sin contar lo guardado fallan los casos que tiran de él: ${[...casosA].sort().join(", ")}`,
+);
+
+const malTF = bateria(todaFaltaDeFuera, false);
+const casosTF = new Set(malTF.filter((m) => m.startsWith("TF")).map((m) => m.slice(0, 3)));
+ok(
+  ["TF1", "TF3", "TF5"].every((c) => casosTF.has(c)) && !casosTF.has("TF2") && !casosTF.has("TF4"),
+  `con toda la falta como de fuera fallan los casos del P0 con extractor: ${[...casosTF].sort().join(", ")}`,
 );
 
 // ---------- El reparto a pleno ritmo de 4e165df ----------

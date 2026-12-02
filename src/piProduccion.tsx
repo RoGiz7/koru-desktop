@@ -226,6 +226,20 @@ export function PiProduccion({
       // ⚠️ Un P0 con su extractor CADUCADO tiene oferta 0, pero «no lo produce tu red» sería
       //    mentira: el extractor está ahí y basta reprogramarlo. Se dice lo que pasa de verdad.
       const extParado = tierDe(f) === 0 && c.extraccion.some((e) => e.tipo === f && e.parado);
+      // Colonia CON extractor y le falta P0 (brief, 12.2): no es cosa de fuera, lo explica el
+      // extractor. En marcha y dando menos que lo que piden las fábricas es el diseño HABITUAL
+      // (con la media buena, ~22.000/h contra ~36.000/h): va en neutro, no es una alarma.
+      if (tierDe(f) === 0 && c.extractores > 0 && !extParado) {
+        const e = c.extraccion.find((x) => x.tipo === f && !x.parado);
+        n.push(
+          e && e.pideHora > 0
+            ? {
+                texto: `${tr("El extractor da para el")} ${fmtPct(Math.min(1, e.porHora / e.pideHora))} ${tr("de las fábricas")}`,
+              }
+            : { texto: `${tr("No extraes")} ${nombre(f)} ${tr("aquí")}`, cls: "ko-ojo" },
+        );
+        return n;
+      }
       n.push({
         texto: extParado
           ? `${tr("Extractor parado")}: ${nombre(f)}`
@@ -261,11 +275,14 @@ export function PiProduccion({
   const sale = flujo.productos
     .filter((p) => p.netoHora > 0)
     .sort((a, b) => (b.valorDia ?? -1) - (a.valorDia ?? -1) || a.tipo - b.tipo);
-  const faltaRaiz = flujo.productos.filter((p) => p.faltaHora > 0 && !p.faltaArrastrada);
+  /** Lo que hay que traer de fuera (12.2): el P0 que le falta a una colonia con extractor no, eso lo
+   *  explica su fila. */
+  const faltaFuera = flujo.productos.filter((p) => p.faltaFueraHora > 0 && !p.faltaFueraArrastrada);
   /** Dónde están las fábricas a las que les falta: «cada uno con su colonia» (un mismo P0 puede
-   *  sobrar en una y faltar en otra, y no viaja). */
+   *  sobrar en una y faltar en otra, y no viaja). Un P0, solo en las colonias sin extractor. */
   const dondeFalta = (tipo: number) =>
     flujo.colonias
+      .filter((c) => tierDe(tipo) > 0 || c.extractores === 0)
       .filter((c) => c.grupos.some((g) => g.frenadoPor === tipo && g.rendimiento < 1 && g.conRuta > 0))
       .map((c) => c.clave);
 
@@ -329,9 +346,15 @@ export function PiProduccion({
         />
         <Kpi
           label={tr("Te falta")}
-          value={fmtSp(t.productosQueFaltanRaiz)}
-          tone={t.productosQueFaltanRaiz > 0 ? "ojo" : undefined}
-          pie={t.productosQueFaltanRaiz === 1 ? tr("producto") : tr("productos")}
+          value={fmtSp(t.productosQueFaltanFuera)}
+          tone={t.productosQueFaltanFuera > 0 ? "ojo" : undefined}
+          pie={
+            t.productosQueFaltanFuera === 0
+              ? tr("Nada que traer de fuera")
+              : t.productosQueFaltanFuera === 1
+                ? tr("producto")
+                : tr("productos")
+          }
         />
       </div>
 
@@ -604,22 +627,22 @@ export function PiProduccion({
             </div>
             <div>
               <span className="ko-etiqueta">{tr("Te falta")}</span>
-              {faltaRaiz.length === 0 ? (
-                <div className="ko-rejilla-nota">{tr("No te falta nada.")}</div>
+              {faltaFuera.length === 0 ? (
+                <div className="ko-rejilla-nota">{tr("Nada que traer de fuera")}</div>
               ) : (
-                faltaRaiz.map((p) => {
+                faltaFuera.map((p) => {
                   const notas: Nota[] = [];
                   const donde = dondeFalta(p.tipo);
                   if (donde.length > 0) notas.push({ texto: `${tr("En")} ${nombresColonias(donde)}` });
-                  if (p.guardado > 0) notas.push({ texto: `${tr("Guardado")}: ${fmtSp(p.guardado)}` });
-                  if (!preciosError && p.valorFaltaDia != null && p.valorFaltaDia > 0)
-                    notas.push({ texto: `${tr("Unos")} ${fmtIsk(p.valorFaltaDia)} ISK/${tr("día")} ${tr("si lo compras")}` });
+                  if (p.guardadoFueraFalta > 0) notas.push({ texto: `${tr("Guardado")}: ${fmtSp(p.guardadoFueraFalta)}` });
+                  if (!preciosError && p.valorFaltaFueraDia != null && p.valorFaltaFueraDia > 0)
+                    notas.push({ texto: `${tr("Unos")} ${fmtIsk(p.valorFaltaFueraDia)} ISK/${tr("día")} ${tr("si lo compras")}` });
                   return (
                     <Cosa
                       key={p.tipo}
                       tid={p.tipo}
                       nombre={nombre(p.tipo)}
-                      valor={fmtCant(p.faltaHora * 24)}
+                      valor={fmtCant(p.faltaFueraHora * 24)}
                       unidad={`/${tr("día")}`}
                       notas={notas}
                     />

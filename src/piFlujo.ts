@@ -76,6 +76,9 @@ export type PiExtraccion = {
   /** Algún extractor sin `install_time` (o sin caducidad): su ritmo es la base de ESI, no la media
    *  del programa, y va de más. La pantalla lo pone con «≈». */
   ritmoAprox: boolean;
+  /** Lo que pedirían a pleno ritmo las fábricas de ESTA colonia que cuentan (0 si nadie lo gasta
+   *  aquí). Con `porHora`: «El extractor da para el N % de las fábricas». */
+  pideHora: number;
 };
 
 /** Las fábricas de una colonia que tienen el mismo esquema. */
@@ -171,6 +174,19 @@ export type PiProducto = {
   /** La falta viene de más abajo: el nodo tiene productores y alguno va frenado (falta el P1 porque
    *  falta el P0). La pantalla enseña en «Te falta» solo las de raíz. */
   faltaArrastrada: boolean;
+  /** La parte de `faltaHora` que hay que TRAER DE FUERA: todo, salvo el P0 que le falta a una
+   *  colonia CON algún extractor (brief, 12.2). Ese no se compra: lo explica su extractor, en su
+   *  fila. Con la media buena del extractor (12.1) es lo normal en una red sana que el extractor dé
+   *  menos de lo que piden sus fábricas, y contarlo aquí encendería «Te falta» para siempre.
+   *  Del P1 en adelante, igual que `faltaHora`. */
+  faltaFueraHora: number;
+  /** Como `faltaArrastrada`, contando solo la parte de fuera. */
+  faltaFueraArrastrada: boolean;
+  /** faltaFueraHora × 24 × precio; null si falta de fuera y no hay precio. */
+  valorFaltaFueraDia: number | null;
+  /** Como `guardado`, pero de las colonias a las que les falta de fuera (en un P0, las que no
+   *  tienen extractor; del P1 en adelante, igual que `guardado`). */
+  guardadoFueraFalta: number;
   /** Unidades guardadas (último vistazo en el juego). Si falta y es P0: solo las de las colonias a
    *  las que les falta. Si no: las de todas las colonias de la vista. */
   guardado: number;
@@ -199,8 +215,13 @@ export type PiTotales = {
   faltaTodoConPrecio: boolean;
   /** Nº de productos con falta > 0. */
   productosQueFaltan: number;
-  /** Nº de productos con falta DE RAÍZ (la cifra «Te falta» de la pantalla). */
+  /** Nº de productos con falta de raíz, contando el P0 de las colonias con extractor. */
   productosQueFaltanRaiz: number;
+  /** Nº de productos con falta de raíz QUE HAY QUE TRAER DE FUERA: la cifra «Te falta» (12.2). */
+  productosQueFaltanFuera: number;
+  /** ISK/día de lo que falta de fuera (solo lo que tiene precio). */
+  faltaFueraValorDia: number;
+  faltaFueraTodoConPrecio: boolean;
   extractores: number;
   extractoresParados: number;
   caducanPronto: number;
@@ -400,7 +421,7 @@ export function calcularPiFlujo(
           ? null
           : mediaExtractor(ex.qty_per_cycle!, ex.cycle_time!, pin.install_time, pin.expiry_time);
         const ritmo = r?.mediaHora ?? 0;
-        const e = ext.get(tipo) ?? { tipo, extractores: 0, porHora: 0, parado: true, ritmoAprox: false };
+        const e = ext.get(tipo) ?? { tipo, extractores: 0, porHora: 0, parado: true, ritmoAprox: false, pideHora: 0 };
         e.extractores++;
         e.porHora += ritmo;
         e.parado = e.parado && parado;
@@ -724,6 +745,12 @@ export function calcularPiFlujo(
   const arrastrada = (n: number) => productores[n].some((p) => sost.r[p] < 1 - 1e-12);
   const demandaPlena = new Array<number>(N).fill(0);
   for (const u of unidades) for (const c of u.ins) demandaPlena[c.nodo] += c.pide;
+  colonias.forEach((col, ci) => {
+    for (const e of col.extraccion) {
+      const n = e.tipo == null ? undefined : indice.get(nodo(ci, e.tipo));
+      if (n != null) e.pideHora = demandaPlena[n];
+    }
+  });
 
   // 6) El balance por producto: la suma de sus nodos. ⚠️ Lo que sale y lo que falta se suman
   //    POR SEPARADO y no se compensan: el P0 que le sobra a una colonia no tapa el que le falta a
@@ -743,7 +770,10 @@ export function calcularPiFlujo(
     let netoHora = 0;
     let faltaHora = 0;
     let faltaArrastrada = true;
+    let faltaFueraHora = 0;
+    let faltaFueraArrastrada = true;
     let guardadoFalta = 0;
+    let guardadoFueraFalta = 0;
     let netoAhoraHora = 0;
     for (const n of porTipo.get(t) ?? []) {
       const netoA = ahora.oferta[n] - ahora.gasto[n];
@@ -757,7 +787,13 @@ export function calcularPiFlujo(
         faltaHora += falta[n];
         if (!arrastrada(n)) faltaArrastrada = false;
         const ci = coloniaDe(claves[n]);
-        guardadoFalta += ci == null ? guardadoTotal(t) : (guardadoAqui[ci].get(t) ?? 0);
+        if (ci == null || colonias[ci].extractores === 0) {
+          faltaFueraHora += falta[n];
+          if (!arrastrada(n)) faltaFueraArrastrada = false;
+        }
+        const g = ci == null ? guardadoTotal(t) : (guardadoAqui[ci].get(t) ?? 0);
+        guardadoFalta += g;
+        if (ci == null || colonias[ci].extractores === 0) guardadoFueraFalta += g;
       }
     }
     const precio = precios.get(t) ?? null;
@@ -770,6 +806,10 @@ export function calcularPiFlujo(
       netoHora,
       faltaHora,
       faltaArrastrada: faltaHora > 0 && faltaArrastrada,
+      faltaFueraHora,
+      faltaFueraArrastrada: faltaFueraHora > 0 && faltaFueraArrastrada,
+      guardadoFueraFalta: faltaFueraHora > 0 ? guardadoFueraFalta : guardadoTotal(t),
+      valorFaltaFueraDia: faltaFueraHora === 0 ? 0 : precio == null ? null : faltaFueraHora * 24 * precio,
       // Con un P0 que falta, lo guardado que lo acompaña es el de las colonias a las que les falta:
       // lo de otra colonia no les sirve, por lo mismo que su extracción.
       guardado: faltaHora > 0 ? guardadoFalta : guardadoTotal(t),
@@ -812,6 +852,9 @@ export function calcularPiFlujo(
     faltaTodoConPrecio: true,
     productosQueFaltan: 0,
     productosQueFaltanRaiz: 0,
+    productosQueFaltanFuera: 0,
+    faltaFueraValorDia: 0,
+    faltaFueraTodoConPrecio: true,
     extractores: 0,
     extractoresParados: 0,
     caducanPronto: 0,
@@ -830,6 +873,9 @@ export function calcularPiFlujo(
     else totales.saleValorDia += p.valorDia;
     if (p.faltaHora > 0) totales.productosQueFaltan++;
     if (p.faltaHora > 0 && !p.faltaArrastrada) totales.productosQueFaltanRaiz++;
+    if (p.faltaFueraHora > 0 && !p.faltaFueraArrastrada) totales.productosQueFaltanFuera++;
+    if (p.valorFaltaFueraDia == null) totales.faltaFueraTodoConPrecio = false;
+    else totales.faltaFueraValorDia += p.valorFaltaFueraDia;
     if (p.valorFaltaDia == null) totales.faltaTodoConPrecio = false;
     else totales.faltaValorDia += p.valorFaltaDia;
   }
