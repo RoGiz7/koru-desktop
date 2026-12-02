@@ -125,7 +125,7 @@ Genéricas a propósito, para no inventar otras en el siguiente panel:
 | `.panel` | El marco: 1 px de `--border` y esquinas rectas. Solo el de fuera (`.stage > .panel`) lleva la línea de arriba en `--accent-border`; los paneles de dentro se quedan en neutro, para no poner un marco de facción dentro de otro. |
 
 **El tono «ojo» de la franja** (02-12): ámbar para lo que hay que mirar pero todavía no se pierde
-(«Caducan en menos de 24 h», «Fábricas sin ruta», «Te falta»). Va con DOS clases,
+(«Caducan en menos de 8 h», «Fábricas sin ruta», «Te falta»). Va con DOS clases,
 `.ko-cifra-valor.ko-ojo`, porque `.ko-ojo` sola pesa lo mismo que `.ko-cifra-valor` y ganaría o
 perdería según el orden de `App.css`. Rojo sigue siendo solo «se pierde» («Extractores parados»), y a
 0 todas neutras.

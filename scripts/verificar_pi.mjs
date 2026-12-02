@@ -66,6 +66,8 @@ const PRECIOS = new Map([
 const AHORA = Date.parse("2026-01-01T00:00:00Z");
 const VIVO = "2026-01-03T00:00:00Z";
 const CADUCADO = "2025-12-31T12:00:00Z";
+/** «Caducan pronto» a menos de 8 h: la mayor de las horas de aviso por defecto (8, 1). */
+const UMBRAL = 8;
 
 // ---------- Constructor de colonias ----------
 /**
@@ -162,7 +164,7 @@ function reglaVieja(entrada, esquemas, precios, ahora) {
 // Sin copiar la regla: se juntan todas las colonias en UNA (pines y rutas renumerados) y se pasa a
 // la cuenta de verdad. Dentro de una colonia el P0 se reparte entero, así que esto es exactamente
 // repartirlo en toda la red. El caso 11 TIENE que fallar así.
-function p0EnTodaLaRed(entrada, esquemas, precios, ahora) {
+function p0EnTodaLaRed(entrada, esquemas, precios, ahora, umbral) {
   const pins = [];
   const routes = [];
   entrada.forEach(({ detalle }, j) => {
@@ -171,25 +173,25 @@ function p0EnTodaLaRed(entrada, esquemas, precios, ahora) {
     for (const r of detalle.routes)
       routes.push({ ...r, source_pin_id: r.source_pin_id + off, destination_pin_id: r.destination_pin_id + off });
   });
-  return calcularPiFlujo([{ planet: entrada[0].planet, detalle: { pins, routes } }], esquemas, precios, ahora);
+  return calcularPiFlujo([{ planet: entrada[0].planet, detalle: { pins, routes } }], esquemas, precios, ahora, umbral);
 }
 
 // ---------- Sin lo guardado («ahora» = «sostenido», la cuenta antes del 02-12, 11:55) ----------
 // Se vacían los `contents` de todos los pines y se pasa a la cuenta de verdad: sin nada guardado no
 // hay nada de lo que tirar. Los casos A TIENEN que fallar así.
-function sinGuardado(entrada, esquemas, precios, ahora) {
+function sinGuardado(entrada, esquemas, precios, ahora, umbral) {
   const vacia = entrada.map(({ planet, detalle }) => ({
     planet,
     detalle: { ...detalle, pins: detalle.pins.map((p) => ({ ...p, contents: [] })) },
   }));
-  return calcularPiFlujo(vacia, esquemas, precios, ahora);
+  return calcularPiFlujo(vacia, esquemas, precios, ahora, umbral);
 }
 
 // ---------- «Te falta» como antes del 02-12, 14:00: toda la falta de raíz cuenta ----------
 // La cuenta de verdad, pero con la falta de fuera igual a la falta entera: el P0 de una colonia con
 // extractor vuelve a encender «Te falta». Los casos TF1, TF3 y TF5 TIENEN que fallar así.
-function todaFaltaDeFuera(entrada, esquemas, precios, ahora) {
-  const r = calcularPiFlujo(entrada, esquemas, precios, ahora);
+function todaFaltaDeFuera(entrada, esquemas, precios, ahora, umbral) {
+  const r = calcularPiFlujo(entrada, esquemas, precios, ahora, umbral);
   for (const p of r.productos) {
     p.faltaFueraHora = p.faltaHora;
     p.faltaFueraArrastrada = p.faltaArrastrada;
@@ -216,7 +218,7 @@ function bateria(calc, informar) {
     if (!c) mal.push(m);
     if (informar) ok(c, m);
   };
-  const run = (colonias, precios = PRECIOS) => calc(colonias, ESQ, precios, AHORA);
+  const run = (colonias, precios = PRECIOS, umbral = UMBRAL) => calc(colonias, ESQ, precios, AHORA, umbral);
 
   // 1. Cadena P1 → P4 completa y bien alimentada.
   const cadena = col(1, 1, {
@@ -426,6 +428,17 @@ function bateria(calc, informar) {
     chk(cerca(G(r, 1, 301)?.rendimiento ?? -1, 0.25) && cerca(G(r, 2, 301)?.rendimiento ?? -1, 0.25), "A7. sostenido: las dos al 25 % (40 de 160)");
     chk(G(r, 1, 301)?.rendimientoAhora === 1, "A7. ahora: la que tiene guardado, a pleno");
     chk(cerca(G(r, 2, 301)?.rendimientoAhora ?? -1, 0.25), "A7. y la otra sigue al 25 %: la primera no le quita su parte del flujo");
+  }
+
+  // U. «Caducan pronto» usa el umbral que se le pasa (la mayor hora de aviso), no 24 h fijas (12.3).
+  {
+    const en = (h) => new Date(AHORA + h * 3_600_000).toISOString();
+    const red = [col(1, 70, { ext: [[100, 1000, 900, en(20)], [101, 1000, 900, en(6)], [102, 1000, 900, en(0.5)]] })];
+    const r8 = run(red);
+    chk(r8.totales?.caducanPronto === 2 && r8.colonias?.[0]?.caducanPronto === 2, "U. con umbral 8 h: caducan pronto 2 de 3 (6 h y 0,5 h; no la de 20 h)");
+    chk(r8.totales?.umbralCaducaHoras === 8, "U. el umbral sale en los totales, para el rótulo");
+    const r24 = run(red, PRECIOS, 24);
+    chk(r24.totales?.caducanPronto === 3, "U. con umbral 24 h: las tres");
   }
 
   // TF. «Te falta» es lo que hay que traer de fuera (brief, 12.2). El P0 que le falta a una
@@ -699,7 +712,7 @@ console.log("Estrés: las propiedades 1 y 2 del llenado, sobre redes al azar con
     });
     let r;
     try {
-      r = calcularPiFlujo(entrada, ESQV, new Map(), AHORA);
+      r = calcularPiFlujo(entrada, ESQV, new Map(), AHORA, UMBRAL);
     } catch (e) {
       revientan++;
       if (revientan <= 3) console.log("  ✗ red", k, "revienta:", e.message);

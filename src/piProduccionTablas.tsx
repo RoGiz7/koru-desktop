@@ -115,7 +115,7 @@ export function PiProduccionTablas({
     if (!c.conDetalle || c.extractores === 0 || c.peorHoras == null) return <span className="muted">—</span>;
     const h = c.peorHoras;
     return (
-      <span className={`pi-expiry ${healthClass(h)}`}>
+      <span className={`pi-expiry ${healthClass(h, flujo.totales.umbralCaducaHoras)}`}>
         {h <= 0 ? `${tr("Parados")}: ${fmtSp(c.extractoresParados)} / ${fmtSp(c.extractores)}` : fmtHours(h)}
       </span>
     );

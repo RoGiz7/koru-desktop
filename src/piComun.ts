@@ -12,14 +12,23 @@ export function hoursUntil(iso: string | null): number | null {
 }
 
 /** Clase de salud según horas restantes del peor extractor. Tres juicios, los del tema: parado
- *  (rojo, se pierde), menos de un día (ámbar, ojo) y bien. Había un cuarto, «crítico» a menos de
- *  6 h, en naranja escrito a mano: el naranja no es ningún juicio del tema y entre ámbar y naranja
- *  no se distinguía nada. Se junta con «ojo». */
-export function healthClass(h: number | null): string {
+ *  (rojo, se pierde), por debajo del umbral (ámbar, ojo) y bien. Había un cuarto, «crítico» a menos
+ *  de 6 h, en naranja escrito a mano: el naranja no es ningún juicio del tema y entre ámbar y
+ *  naranja no se distinguía nada. Se junta con «ojo».
+ *  ⚠️ El umbral es el de `umbralCaducidad`, el MISMO que la cifra «Caducan en menos de N h»: con 24 h
+ *  fijas, un programa de un día salía en ámbar desde el minuto uno. */
+export function healthClass(h: number | null, umbralHoras: number): string {
   if (h == null) return "";
   if (h <= 0) return "pi-dead";
-  if (h <= 24) return "pi-warn";
+  if (h <= umbralHoras) return "pi-warn";
   return "pi-ok";
+}
+
+/** El umbral de «caduca pronto»: la MAYOR de las horas de aviso que tiene puestas el usuario (hoy
+ *  «8, 1» → 8 h); sin avisos (o mientras se leen), 8. Brief, 12.3. */
+export function umbralCaducidad(horasAviso: readonly number[] | null): number {
+  const validas = (horasAviso ?? []).filter((h) => Number.isFinite(h) && h > 0);
+  return validas.length > 0 ? Math.max(...validas) : 8;
 }
 
 /** typeID de cada tipo de planeta de ESI (grupo 7 del SDE, comprobado en el build 3766037: los

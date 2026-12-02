@@ -116,6 +116,10 @@ export function PiProduccion({
   p0table,
   characters,
   preciosError,
+  alertHours,
+  setAlertHours,
+  avisosError,
+  setAvisosError,
 }: {
   /** planet_id → índice en su sistema (public/planet_index.json); null mientras carga o si falló. */
   indicePlanetas: ReadonlyMap<number, number> | null;
@@ -130,21 +134,23 @@ export function PiProduccion({
   characters: Character[];
   /** La carga de precios falló: se dice, y no se confunde con «sin precio». */
   preciosError: string | null;
+  /** Horas de aviso (las lee planetologia.tsx: la mayor es el umbral de la cuenta). */
+  alertHours: number[] | null;
+  setAlertHours: (h: number[]) => void;
+  /** No se pudieron leer o guardar: se cuenta con 8 h y se dice. */
+  avisosError: string | null;
+  setAvisosError: (e: string | null) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [vista, setVista] = usePref<VistaPi>("koru-pi-vista", "visual", esVista);
-  const [alertHours, setAlertHours] = useState<number[] | null>(null); // umbrales de alarma (horas)
   const [alertHoursText, setAlertHoursText] = useState("");
   /** Interruptor maestro de los avisos de PI (meta "pi_alerts_on"). ON por defecto. */
   const [alertsOn, setAlertsOn] = useState(true);
 
   useEffect(() => {
-    invoke<number[]>("get_pi_alert_hours")
-      .then((h) => {
-        setAlertHours(h);
-        setAlertHoursText(h.join(", "));
-      })
-      .catch(() => {});
+    if (alertHours) setAlertHoursText(alertHours.join(", "));
+  }, [alertHours]);
+  useEffect(() => {
     invoke<boolean>("get_pi_alerts_on").then(setAlertsOn).catch(() => {});
   }, []);
 
@@ -261,9 +267,9 @@ export function PiProduccion({
     if (h <= 0)
       return {
         texto: `${tr("Extractores parados")}: ${fmtSp(c.extractoresParados)} / ${fmtSp(c.extractores)}`,
-        cls: `pi-expiry ${healthClass(h)}`,
+        cls: `pi-expiry ${healthClass(h, t.umbralCaducaHoras)}`,
       };
-    return { texto: `${tr("Caduca en")} ${fmtHours(h)}`, cls: `pi-expiry ${healthClass(h)}` };
+    return { texto: `${tr("Caduca en")} ${fmtHours(h)}`, cls: `pi-expiry ${healthClass(h, t.umbralCaducaHoras)}` };
   };
 
   const valorDe = (tipo: number, porHora: number): string => {
@@ -335,7 +341,7 @@ export function PiProduccion({
           tone={t.extractoresParados > 0 ? "neg" : undefined}
         />
         <Kpi
-          label={tr("Caducan en menos de 24 h")}
+          label={`${tr("Caducan en menos de")} ${fmtSp(t.umbralCaducaHoras)} h`}
           value={fmtSp(t.caducanPronto)}
           tone={t.caducanPronto > 0 ? "ojo" : undefined}
         />
@@ -421,14 +427,20 @@ export function PiProduccion({
             try {
               const saved = await invoke<number[]>("set_pi_alert_hours", { hours: nums });
               setAlertHours(saved);
-              setAlertHoursText(saved.join(", "));
-            } catch {
-              /* saneo en backend; si falla, se queda como estaba */
+              setAvisosError(null);
+            } catch (e) {
+              // Antes era un catch vacío: el botón no hacía nada y no se sabía por qué.
+              setAvisosError(String(e));
             }
           }}
         >
           {tr("Guardar avisos")}
         </button>
+        {avisosError && (
+          <span className="ko-ojo">
+            {tr("No se pudieron leer o guardar las horas de aviso; se cuenta con 8 h")} ({avisosError})
+          </span>
+        )}
         {alertHours && alertHours.length > 0 && (
           <span className="muted">
             {tr("Avisará a")} {alertHours.map((h) => `${h}h`).join(" · ")} {tr("y al pararse.")}
@@ -598,7 +610,7 @@ export function PiProduccion({
                     </div>
                     {abierta && det && (
                       <div className="ko-rejilla-detalle">
-                        <ColonyPins pins={det.pins} schematics={schematics} />
+                        <ColonyPins pins={det.pins} schematics={schematics} umbralHoras={t.umbralCaducaHoras} />
                       </div>
                     )}
                   </Fragment>
@@ -661,9 +673,12 @@ export function PiProduccion({
 function ColonyPins({
   pins,
   schematics,
+  umbralHoras,
 }: {
   pins: PlanetPin[];
   schematics: Record<string, PiSchematic>;
+  /** El de «caducan pronto» (12.3), el mismo que la cifra de arriba. */
+  umbralHoras: number;
 }) {
   const extractors = pins.filter((p) => p.extractor != null);
   const factories = pins.filter((p) => p.extractor == null && p.schematic_id != null);
@@ -679,7 +694,7 @@ function ColonyPins({
             const h = hoursUntil(p.expiry_time);
             const ex = p.extractor!;
             const programmed = !!(ex.product_type_id && ex.qty_per_cycle && ex.cycle_time);
-            const cls = healthClass(programmed ? h : 0);
+            const cls = healthClass(programmed ? h : 0, umbralHoras);
             return (
               <div key={p.pin_id} className={`pi-pin ${cls}`}>
                 {programmed ? (

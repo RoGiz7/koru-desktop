@@ -8,7 +8,7 @@ import { tr } from "./i18n";
 import type { Character, Planet, PlanetDetail, PiSchematic } from "./types";
 import { loadJson } from "./staticJson";
 import { usePref } from "./usePref";
-import type { P0Planets, PiMio } from "./piComun";
+import { umbralCaducidad, type P0Planets, type PiMio } from "./piComun";
 import { calcularPiFlujo, type PiFlujo } from "./piFlujo";
 import { descodificarIndicePlanetas, type IndicePlanetasCrudo } from "./planetas";
 import { PiProduccion } from "./piProduccion";
@@ -54,8 +54,17 @@ export function PlanetologiaView({
   const [indicePlanetas, setIndicePlanetas] = useState<Map<number, number> | null>(null);
   const [indiceError, setIndiceError] = useState<string | null>(null);
   const [pestana, setPestana] = usePref<PestanaPi>("koru-pi-pestana", "produccion", esPestana);
+  /** Las horas de aviso de PI: la mayor es el umbral de «caducan pronto» (12.3). Viven aquí porque
+   *  la cuenta (`calcularPiFlujo`) las necesita; Producción las enseña y las cambia. */
+  const [alertHours, setAlertHours] = useState<number[] | null>(null);
+  const [avisosError, setAvisosError] = useState<string | null>(null);
+  const umbral = umbralCaducidad(alertHours);
 
   useEffect(() => {
+    // Si no se pueden leer, se cuenta con 8 h y se DICE (antes era un catch vacío).
+    invoke<number[]>("get_pi_alert_hours")
+      .then(setAlertHours)
+      .catch((e) => setAvisosError(String(e)));
     loadJson<Record<string, PiSchematic>>("/pi_schematics.json", {}).then(setSchematics);
     loadJson<P0Planets | null>("/pi_p0_planets.json", null).then(setP0table);
     // Si no se puede leer, las colonias salen como antes (sistema, tipo y nivel) y se DICE: sin el
@@ -134,11 +143,11 @@ export function PlanetologiaView({
         planet: p,
         detalle: details.get(`${p.character_id}:${p.planet_id}`) ?? null,
       }));
-      return { ok: calcularPiFlujo(entrada, schematics, prices, Date.now()) };
+      return { ok: calcularPiFlujo(entrada, schematics, prices, Date.now(), umbral) };
     } catch (e) {
       return { error: String(e) };
     }
-  }, [planets, details, schematics, prices]);
+  }, [planets, details, schematics, prices, umbral]);
 
   // Lo que TÚ tienes hoy: tipos de planeta, P0 que extraes, productos que fabricas.
   // Alimenta el diff del planificador inverso ("te falta X").
@@ -188,6 +197,10 @@ export function PlanetologiaView({
             p0table={p0table}
             characters={characters}
             preciosError={preciosError}
+            alertHours={alertHours}
+            setAlertHours={setAlertHours}
+            avisosError={avisosError}
+            setAvisosError={setAvisosError}
           />
         ))}
       {pestana === "cadenas" && <PiCadenas schematics={schematics ?? {}} p0table={p0table} mine={mine} />}

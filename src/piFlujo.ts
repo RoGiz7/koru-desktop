@@ -145,7 +145,7 @@ export type PiColonia = {
   peorHoras: number | null;
   extractores: number;
   extractoresParados: number;
-  /** Extractores con programa que caducan en (0, 24] horas. */
+  /** Extractores con programa que caducan en (0, umbral] horas. */
   caducanPronto: number;
   extraccion: PiExtraccion[];
   grupos: PiGrupoFabricas[];
@@ -225,6 +225,8 @@ export type PiTotales = {
   extractores: number;
   extractoresParados: number;
   caducanPronto: number;
+  /** El umbral de «caducan pronto» con el que se contó (horas): el rótulo lo dice. */
+  umbralCaducaHoras: number;
   /** Pins de fábrica sin alguna ruta de entrada. */
   fabricasSinRuta: number;
   fabricasEsquemaDesconocido: number;
@@ -358,6 +360,10 @@ export function calcularPiFlujo(
   esquemas: Readonly<Record<string, PiSchematic>>,
   precios: ReadonlyMap<number, number>,
   ahoraMs: number,
+  /** «Caducan pronto»: horas. Lo decide quien llama (la mayor de las horas de aviso del usuario,
+   *  brief 12.3); el motor no lo lee de ningún sitio. Con 24 h fijas, quien pone programas de un día
+   *  tenía todos «a menos de 24 h» desde el minuto uno: una alarma perpetua. */
+  umbralCaducaHoras: number,
 ): PiFlujo {
   const tiers = tiersPi(esquemas);
   const tierDe = (t: number) => tiers.get(t) ?? 0;
@@ -415,7 +421,7 @@ export function calcularPiFlujo(
         if (eff != null && (col.peorHoras == null || eff < col.peorHoras)) col.peorHoras = eff;
         const parado = !programado || (eff != null && eff <= 0);
         if (parado) col.extractoresParados++;
-        else if (eff != null && eff <= 24) col.caducanPronto++;
+        else if (eff != null && eff <= umbralCaducaHoras) col.caducanPronto++;
         const tipo = programado ? ex.product_type_id! : null;
         const r = parado
           ? null
@@ -858,6 +864,7 @@ export function calcularPiFlujo(
     extractores: 0,
     extractoresParados: 0,
     caducanPronto: 0,
+    umbralCaducaHoras,
     fabricasSinRuta: 0,
     fabricasEsquemaDesconocido: 0,
     ahoraValorDia: 0,
