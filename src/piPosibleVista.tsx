@@ -244,14 +244,19 @@ function LineaValor({
   );
 }
 
+/** La primera celda de una fila. ⚠️ Envuelta en un `<div>`: `.ko-rejilla-cosa` como hija DIRECTA
+ *  de `.ko-rejilla-fila` hereda el `flex-direction: column` de `.ko-rejilla-fila > *`, y salía el
+ *  icono encima, el texto centrado y cada fila empezando en una x distinta (visto el 02-12). */
 function Producto({ tid, nombre, tier, salida }: { tid: number; nombre: string; tier: number; salida: number }) {
   return (
-    <div className="ko-rejilla-cosa">
-      <Icono tid={tid} />
-      <div>
-        <div className="ko-rejilla-nombre">{nombre}</div>
-        <div className="ko-rejilla-nota">
-          P{tier} · {fmtSp(salida)} {tr("por ciclo")}
+    <div>
+      <div className="ko-rejilla-cosa">
+        <Icono tid={tid} />
+        <div>
+          <div className="ko-rejilla-nombre">{nombre}</div>
+          <div className="ko-rejilla-nota">
+            P{tier} · {fmtSp(salida)} {tr("por ciclo")}
+          </div>
         </div>
       </div>
     </div>
@@ -309,14 +314,17 @@ function FilaFaltaUno({
 }) {
   return (
     <div className="ko-rejilla-fila" style={{ gridTemplateColumns: "minmax(16rem, 1.2fr) minmax(16rem, 1.6fr)" }}>
-      <div className="ko-rejilla-cosa">
-        <Icono tid={g.insumo} />
-        <div>
-          <div className="ko-rejilla-nombre">
-            {tr("Con")} {nombre(g.insumo)} {tr("abrirías")} {fmtSp(g.productos.length)}
+      {/* En un <div>: ver la trampa en `Producto`. */}
+      <div>
+        <div className="ko-rejilla-cosa">
+          <Icono tid={g.insumo} />
+          <div>
+            <div className="ko-rejilla-nombre">
+              {tr("Con")} {nombre(g.insumo)} {tr("abrirías")} {fmtSp(g.productos.length)}
+            </div>
+            <div className="ko-rejilla-nota">{g.motivo === "gastasTodo" ? tr("Lo gastas todo") : tr("No lo produces")}</div>
+            <div className="ko-rejilla-nota">{pistaTexto(g.pista, nombre, indicePlanetas)}</div>
           </div>
-          <div className="ko-rejilla-nota">{g.motivo === "gastasTodo" ? tr("Lo gastas todo") : tr("No lo produces")}</div>
-          <div className="ko-rejilla-nota">{pistaTexto(g.pista, nombre, indicePlanetas)}</div>
         </div>
       </div>
       <div>
