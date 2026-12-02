@@ -1,0 +1,121 @@
+// Planetología: lo que comparten las pestañas (horas, salud del extractor, árbol de esquemas,
+// nombres). Sin pintar nada.
+import { tr, getLang } from "./i18n";
+import type { Planet, PlanetDetail, PiSchematic } from "./types";
+
+/** Horas hasta una fecha ISO (negativo = pasado). null si no hay fecha. */
+export function hoursUntil(iso: string | null): number | null {
+  if (!iso) return null;
+  const ms = Date.parse(iso) - Date.now();
+  return Number.isNaN(ms) ? null : ms / 3_600_000;
+}
+
+/** Clase de salud según horas restantes del peor extractor. */
+export function healthClass(h: number | null): string {
+  if (h == null) return "";
+  if (h <= 0) return "pi-dead";
+  if (h <= 6) return "pi-crit";
+  if (h <= 24) return "pi-warn";
+  return "pi-ok";
+}
+
+export function fmtHours(h: number): string {
+  if (h <= 0) return tr("parado");
+  if (h < 1) return `${Math.max(1, Math.round(h * 60))}m`;
+  if (h < 48) return `${Math.floor(h)}h ${Math.round((h % 1) * 60)}m`;
+  return `${Math.floor(h / 24)}d ${Math.floor(h % 24)}h`;
+}
+
+// --- R1b: planificador inverso (¿qué necesito para fabricar T?) ---
+// Datos: pi_schematics.json (árbol de insumos) + pi_p0_planets.json (P0 → tipos de planeta,
+// verificado contra EVE University). El árbol resuelve SIEMPRE a P0 (grafo comprobado sin huecos).
+
+/** public/pi_p0_planets.json: P0 (materia prima) ↔ tipos de planeta que la producen. */
+export type P0Planets = {
+  p0: Record<string, { en: string; planets: string[] }>;
+  planets: Record<string, { en: string; p0: number[] }>;
+};
+
+export type SchemRec = Record<string, PiSchematic>;
+
+/** Índice output typeID → id de esquema (cada producto lo fabrica un único esquema). */
+export function buildOutIndex(s: SchemRec): Map<number, string> {
+  const m = new Map<number, string>();
+  for (const [sid, v] of Object.entries(s)) m.set(v.out[0], sid);
+  return m;
+}
+
+/** Tier de un producto: P0 = 0; esquema = 1 + max(tier de sus insumos). Memoizado. */
+export function tierOf(
+  tid: number,
+  s: SchemRec,
+  out: Map<number, string>,
+  p0: Set<number>,
+  memo: Map<number, number>,
+): number {
+  if (p0.has(tid)) return 0;
+  const c = memo.get(tid);
+  if (c != null) return c;
+  const sid = out.get(tid);
+  if (sid == null) return 0;
+  let t = 0;
+  for (const [itid] of s[sid].in) t = Math.max(t, tierOf(itid, s, out, p0, memo));
+  const r = t + 1;
+  memo.set(tid, r);
+  return r;
+}
+
+/** Huella de P0 para un ciclo del objetivo: suma por ratios el árbol hasta las materias primas. */
+export function p0Footprint(
+  targetTid: number,
+  s: SchemRec,
+  out: Map<number, string>,
+  p0: Set<number>,
+): Map<number, number> {
+  const acc = new Map<number, number>();
+  const need = (tid: number, qty: number) => {
+    if (p0.has(tid)) {
+      acc.set(tid, (acc.get(tid) ?? 0) + qty);
+      return;
+    }
+    const sid = out.get(tid);
+    if (sid == null) return; // no debería: el grafo resuelve todo a P0
+    const sch = s[sid];
+    const cycles = qty / sch.out[1];
+    for (const [itid, iq] of sch.in) need(itid, iq * cycles);
+  };
+  const sid = out.get(targetTid);
+  if (sid == null) return acc;
+  need(targetTid, s[sid].out[1]);
+  return acc;
+}
+
+export type ColonyCalc = {
+  key: string;
+  planet: Planet;
+  detail: PlanetDetail | null;
+  worst: number | null; // horas del peor extractor (null = sin extractores o sin detalle)
+  extraction: { tid: number; perHour: number; dead: boolean }[];
+  factories: { tid: number; perHour: number; name: string }[];
+  valuePerDay: number; // capacidad/día valorada (fábricas si hay; si no, extracción)
+  priced: boolean;
+};
+
+/** Lo que TÚ tienes hoy: tipos de planeta, P0 que extraes y productos que fabricas. */
+export type PiMio = { planetTypes: Set<string>; p0: Set<number>; outputs: Set<number> };
+
+/** Nombre de un producto de PI. Los fabricados salen del esquema (con traducción); los 15 P0 solo
+ *  tienen nombre inglés en nuestros datos — fleco conocido, no un fallo de aquí. */
+export function nombrePi(
+  tid: number,
+  schematics: SchemRec,
+  outIdx: Map<number, string>,
+  p0table: P0Planets | null,
+): string {
+  const sid = outIdx.get(tid);
+  if (sid && schematics[sid]) {
+    const v = schematics[sid];
+    return getLang() === "es" ? v.n.es : v.n.en;
+  }
+  return p0table?.p0[String(tid)]?.en ?? String(tid);
+}

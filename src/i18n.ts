@@ -508,6 +508,8 @@ const EN: Record<string, string> = {
   "Mostrando los primeros": "Showing the first",
   "afina con las pestañas o el buscador.": "narrow it down with the tabs or the search box.",
   "Cadenas P0→P4": "P0→P4 chains",
+  // Pestaña de Planetología («Producción» e «Histórico» ya estaban)
+  "Cadenas": "Chains",
   "Lo que produces (verde), lo que podrías hacer con tus insumos (ámbar) y lo que te falta (gris).":
     "What you produce (green), what you could make from your inputs (amber), and what you're missing (gray).",
   // Tipos de planeta (ESI planet_type, en minúsculas)

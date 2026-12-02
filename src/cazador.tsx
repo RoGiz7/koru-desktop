@@ -7,6 +7,7 @@ import { loadNewEden } from "./neweden";
 import { openExternal } from "./openExternal";
 import { loadJson } from "./staticJson";
 import { PilotoNombre } from "./fichaPiloto";
+import { usePref } from "./usePref";
 
 /** ★ ICONOGRAFÍA EVE (regla suya, 2026-07-29): antes de poner un emoji, buscar el objeto de EVE
  *  que representa la cosa — y **reutilizar el typeID que la app ya usa para ese concepto**, para
@@ -563,30 +564,6 @@ function BloqueEnlazado({
   );
 }
 
-/** Una preferencia de vista que se recuerda entre sesiones (orden, ventana). Vive en el
- *  navegador de ESTE piloto: es comodidad de pantalla, no dato. Si el almacén falla o está
- *  vacío, el valor por defecto — nunca un error. */
-function usePref<T extends string | number>(clave: string, porDefecto: T, valida: (v: unknown) => v is T) {
-  const [v, setV] = useState<T>(() => {
-    try {
-      const raw = localStorage.getItem(`koru-cazador-${clave}`);
-      if (raw == null) return porDefecto;
-      const parsed: unknown = JSON.parse(raw);
-      return valida(parsed) ? parsed : porDefecto;
-    } catch {
-      return porDefecto;
-    }
-  });
-  const set = (n: T) => {
-    setV(n);
-    try {
-      localStorage.setItem(`koru-cazador-${clave}`, JSON.stringify(n));
-    } catch {
-      /* sin almacén: se queda en memoria */
-    }
-  };
-  return [v, set] as const;
-}
 const esVentana = (v: unknown): v is VentanaDias => v === 7 || v === 30 || v === 90 || v === 0;
 const esOrdenH = (v: unknown): v is OrdenHostiles => ["count", "recent", "name", "mentions"].includes(v as string);
 const esOrdenS = (v: unknown): v is OrdenSistemas => ["count", "hostiles", "recent", "name", "region", "sec"].includes(v as string);
@@ -1055,8 +1032,8 @@ export function CazadorView({
   /** ★ ÓRDENES A GUSTO DE CADA PILOTO (pedido el 2026-09-19). Uno por modo, porque las preguntas
    *  no son las mismas: a un hostil se le busca por cuánto se le ve, cuándo fue la última vez o
    *  por nombre; a un sistema, además, por cuánta gente distinta pasa o por su seguridad. */
-  const [sortH, setSortH] = usePref<OrdenHostiles>("orden-hostiles", "count", esOrdenH);
-  const [sortS, setSortS] = usePref<OrdenSistemas>("orden-sistemas", "count", esOrdenS);
+  const [sortH, setSortH] = usePref<OrdenHostiles>("koru-cazador-orden-hostiles", "count", esOrdenH);
+  const [sortS, setSortS] = usePref<OrdenSistemas>("koru-cazador-orden-sistemas", "count", esOrdenS);
   const [sel, setSel] = useState<string | null>(null);
   const [profile, setProfile] = useState<PilotProfile | null>(null);
   /** Menciones del hostil seleccionado. Sale de la lista que ya está en memoria, no de una llamada
@@ -1075,11 +1052,11 @@ export function CazadorView({
   const [sysList, setSysList] = useState<IntelSystemRow[] | null>(null);
   /** Ventana del RANKING de sistemas (la ficha tiene la suya). 30 días por defecto: «¿qué está
    *  caliente ahora?». El histórico entero ordena por seis años y no dice nada del momento. */
-  const [sysDias, setSysDias] = usePref<VentanaDias>("ventana-sistemas", 30, esVentana);
+  const [sysDias, setSysDias] = usePref<VentanaDias>("koru-cazador-ventana-sistemas", 30, esVentana);
   const [sysSel, setSysSel] = useState<number | null>(null);
   /** Ventana del bloque enlazado del HOSTIL. «Todo» por defecto: la lista de hostiles ordena por
    *  avistamientos de siempre, y así la ficha abre con la misma cifra. */
-  const [hostDias, setHostDias] = usePref<VentanaDias>("ventana-hostil", 0, esVentana);
+  const [hostDias, setHostDias] = usePref<VentanaDias>("koru-cazador-ventana-hostil", 0, esVentana);
 
   useEffect(() => {
     // Lo último conocido, al instante; se re-pide detrás. La consulta no lleva argumentos
