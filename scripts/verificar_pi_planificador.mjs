@@ -5,14 +5,17 @@
 // Con los esquemas REALES (public/pi_schematics.json) y guardado inventado; las colonias de prueba
 // son de Jita. Solo números y nombres de producto.
 //
+// ⚠️ S se prueba sobre redes contadas con la calcularPiFlujo de verdad, y su control (contar como
+//   «tienes» lo que gasta otra cadena) TIENE que fallar el caso (a). La invariante de S4 se mira en
+//   400 redes al azar con semilla fija.
 // ⚠️ La batería de L se pasa también a dos pasadas equivocadas que TIENEN que fallar: una que no
 //   suma la demanda compartida antes de mirar el almacén (cada consumidor redondea sus ciclos por
 //   su cuenta) y otra que fabrica sin gastar primero lo guardado del intermedio. Si no fallan, los
 //   casos no distinguen nada.
 import { readFileSync } from "node:fs";
-import { calcularLotes, clasesFabrica, pasadaLotes } from "../src/piPlanificador.ts";
+import { calcularLotes, calcularSostenido, clasesFabrica, pasadaLotes } from "../src/piPlanificador.ts";
 import { calcularPosible } from "../src/piPosible.ts";
-import { tiersPi } from "../src/piFlujo.ts";
+import { calcularPiFlujo, tiersPi } from "../src/piFlujo.ts";
 
 let fallos = 0;
 let cuenta = 0;
@@ -311,6 +314,164 @@ console.log("El comprobador salta sin sumar la demanda compartida y sin gastar l
   };
   const malB = bateria(sinGuardadoIntermedio, false);
   ok(malB.some((m) => m.includes("Superconductores")), `sin gastar lo guardado del intermedio falla el caso fijo (${malB.length} comprobaciones: ${malB.map((m) => m.split(".")[0]).join(", ")})`);
+}
+
+// ---------- S. Sostenido ----------
+// Las redes de prueba se cuentan con la calcularPiFlujo DE VERDAD (no un flujo escrito a mano):
+// así S2 y S4 se prueban sobre lo que de verdad le llega al Planificador.
+const AHORA = Date.parse("2026-01-01T00:00:00Z");
+const VIVO = "2026-01-03T00:00:00Z";
+const ESQ_ID = new Map(Object.entries(ESQ).map(([k, s]) => [s.out[0], Number(k)]));
+const P0_DE = (p1) => ESQ[ESQ_ID.get(p1)].in[0][0];
+/** Una colonia de Jita con almacén, extractores [[P0, porHora]] (ciclo de 900 s, sin install_time:
+ *  ritmo = base) y fábricas [[producto, cuántas]], todas con ruta desde y hacia el almacén. */
+function colonia(planeta, { ext = [], fab = [], guardado: g = [] } = {}) {
+  let pid = 1;
+  const ALM = pid++;
+  const pins = [{ pin_id: ALM, type_id: 1, schematic_id: null, expiry_time: null, install_time: null, last_cycle_start: null, extractor: null,
+    contents: g.map(([type_id, amount]) => ({ type_id, amount })) }];
+  const routes = [];
+  for (const [p0, porHora] of ext) {
+    const id = pid++;
+    pins.push({ pin_id: id, type_id: 2, schematic_id: null, expiry_time: VIVO, install_time: null, last_cycle_start: null, contents: [],
+      extractor: { product_type_id: p0, qty_per_cycle: porHora / 4, cycle_time: 900 } });
+    routes.push({ source_pin_id: id, destination_pin_id: ALM, content_type_id: p0, quantity: porHora / 4 });
+  }
+  for (const [producto, cuantas] of fab) {
+    const esq = ESQ_ID.get(producto);
+    for (let k = 0; k < cuantas; k++) {
+      const id = pid++;
+      pins.push({ pin_id: id, type_id: 3, schematic_id: esq, expiry_time: null, install_time: null, last_cycle_start: null, extractor: null, contents: [] });
+      for (const [i, q] of ESQ[esq].in) routes.push({ source_pin_id: ALM, destination_pin_id: id, content_type_id: i, quantity: q });
+      routes.push({ source_pin_id: id, destination_pin_id: ALM, content_type_id: producto, quantity: ESQ[esq].out[1] });
+    }
+  }
+  return { planet: { system_id: 30000142, system_name: "Jita", planet_id: planeta, character_id: 1, planet_type: "barren", upgrade_level: 4,
+    num_pins: pins.length, last_update: null }, detalle: { pins, routes } };
+}
+const REFRI = id("Refrigerante");
+const sost = (o, op) => {
+  const colonias = o.colonias ?? [];
+  const flujo = calcularPiFlujo(colonias, ESQ, new Map(), AHORA, 8);
+  return calcularSostenido({ objetivo: UKOMI, ritmo: 6, unidad: "hora", esquemas: ESQ, flujo, guardado: guardado({}), colonias, p0table: P0, ...o }, op);
+};
+const filaS = (r, t) => r.filas.find((f) => f.tipo === t);
+
+console.log("Sostenido: el caso fijo del brief (Superconductor Ukomi a 6/h, sin producir nada)");
+{
+  const r = sost({});
+  const f = (t) => filaS(r, t);
+  ok(f(UKOMI)?.fabricas === 2 && f(UKOMI)?.clase === "avanzada" && f(UKOMI)?.montar.anadir === 2, "S1. Ukomi: 2 fábricas avanzadas, +2");
+  ok([COMB, SUPER].every((t) => cerca(f(t)?.pideHora, 20) && f(t)?.fabricas === 4 && f(t)?.montar.anadir === 4), "S1. Combustible sintético y Superconductores: 20/h, 4 avanzadas cada uno");
+  ok([ELEC, OXI, PLASM, AGUA].every((t) => cerca(f(t)?.pideHora, 160) && f(t)?.fabricas === 4 && f(t)?.clase === "basica"), "S1. Electrolitos, Oxígeno, Plasmoide y Agua: 160/h, 4 básicas cada uno");
+  const p0s = [ELEC, OXI, PLASM, AGUA].map(P0_DE);
+  ok(p0s.every((t) => cerca(f(t)?.pideHora, 24000) && f(t)?.fabricas === null && cerca(f(t)?.faltaHora, 24000)), "S5. sus cuatro P0: 24.000/h cada uno, sin extractores");
+  ok(r.cifras.anadir.avanzada === 10 && r.cifras.anadir.basica === 16 && r.cifras.anadir.alta === 0, "S7. total: 10 avanzadas y 16 básicas");
+  ok(r.filas.at(-1).tier === 0 && r.filas[0].tipo === UKOMI && r.filas.length === 11, "por nivel, del objetivo al P0 (11 filas)");
+  ok(cerca(r.cifras.objetivoHora, 6) && r.cifras.tienesHora === 0 && cerca(r.cifras.faltaHora, 6), "S7. objetivo 6/h, ya produces 0, te falta 6/h");
+  const pE = f(P0_DE(ELEC)).pista;
+  ok(pE?.tiposPlaneta.join() === "gas,storm", "S5. la pista del P0: los tipos de planeta");
+  const d = sost({ ritmo: 144, unidad: "dia" });
+  const w = sost({ ritmo: 1008, unidad: "semana" });
+  ok([d, w].every((x) => cerca(x.cifras.objetivoHora, 6) && x.cifras.anadir.avanzada === 10 && x.cifras.anadir.basica === 16), "ritmo por día (144) y por semana (1.008): lo mismo que 6/h");
+}
+
+console.log("Sostenido: S2, S3 y S4 sobre redes contadas con calcularPiFlujo");
+{
+  // La mitad: Superconductores a 20/h piden 160 Agua/h; produces 80 (2 básicas a pleno).
+  const r = sost({ objetivo: SUPER, ritmo: 20, colonias: [colonia(1, { ext: [[P0_DE(AGUA), 12000]], fab: [[AGUA, 2]] })] });
+  const a = filaS(r, AGUA);
+  ok(cerca(a.tienesHora, 80) && a.cubierto === 0.5 && a.montar.anadir === 2 && !a.montar.frenadas, "S3. ya produce la mitad: 50 %, +2 básicas");
+}
+{
+  // (a) 4 básicas de Agua a pleno; otra cadena (Refrigerante) se lleva los 160/h.
+  const col = colonia(1, { ext: [[P0_DE(AGUA), 24000], [P0_DE(ELEC), 24000]], fab: [[AGUA, 4], [ELEC, 4], [REFRI, 4]] });
+  const r = sost({ colonias: [col] });
+  const a = filaS(r, AGUA);
+  ok(cerca(a.fueraHora, 160) && a.tienesHora === 0 && a.libreHora === 0, `S2. (a) otra cadena se lleva 160/h: tienes 0, libre 0 (fuera ${a.fueraHora})`);
+  ok(a.montar.anadir === 4 && !a.montar.frenadas && !a.montar.cubierto, "S4. (a) «+4 fábricas básicas», sin lo del insumo");
+  // El control: contar como «tienes» lo que gasta otra cadena.
+  const malo = sost({ colonias: [col] }, { contarFuera: false });
+  const am = filaS(malo, AGUA);
+  ok(am.tienesHora === 160 && am.montar.anadir !== 4 && am.montar.cubierto, "control: contando como tuyo lo que gasta la otra cadena, (a) falla: «Cubierto» en vez de «+4»");
+}
+{
+  // (b) 4 básicas frenadas a la mitad (dan 80); otra cadena se lleva 80.
+  const r = sost({ colonias: [colonia(1, { ext: [[P0_DE(AGUA), 12000], [P0_DE(ELEC), 24000]], fab: [[AGUA, 4], [ELEC, 4], [REFRI, 2]] })] });
+  const a = filaS(r, AGUA);
+  ok(a.tienesHora === 0 && cerca(a.libreHora, 80) && a.montar.anadir === 2 && a.montar.frenadas, `S4. (b) tienes 0, libre 80: «+2 fábricas básicas · a las que tienes les falta insumo» (libre ${a.libreHora})`);
+}
+{
+  // (c) 4 básicas frenadas a la mitad; nadie más gasta.
+  const r = sost({ colonias: [colonia(1, { ext: [[P0_DE(AGUA), 12000]], fab: [[AGUA, 4]] })] });
+  const a = filaS(r, AGUA);
+  ok(cerca(a.tienesHora, 80) && cerca(a.libreHora, 160) && a.montar.anadir === 0 && a.montar.frenadas, "S4. (c) tienes 80, libre 160: solo «a las que tienes les falta insumo»");
+}
+{
+  // Cubierto: 4 básicas a pleno y nadie más gasta.
+  const r = sost({ objetivo: SUPER, ritmo: 20, colonias: [colonia(1, { ext: [[P0_DE(AGUA), 24000]], fab: [[AGUA, 4]] })] });
+  const a = filaS(r, AGUA);
+  ok(a.cubierto === 1 && a.montar.cubierto && a.montar.anadir === 0 && !a.montar.frenadas, "S4. 4 a pleno para 160/h: «Cubierto»");
+  ok(filaS(r, P0_DE(AGUA)).tienesHora === 24000 && filaS(r, P0_DE(AGUA)).faltaHora === 0, "S5. el P0 extraído cuenta como «tienes»");
+}
+{
+  // S6: el guardado del objetivo y de la cadena, en días de lo que pide.
+  const r = sost({ guardado: guardado({ [UKOMI]: 310, [COMB]: 620, [AGUA]: 0 }) });
+  const gU = r.guardados.find((g) => g.tipo === UKOMI);
+  const gC = r.guardados.find((g) => g.tipo === COMB);
+  ok(gU?.unidades === 310 && cerca(gU.dias, 310 / 144) && cerca(r.cifras.diasGuardadoObjetivo, 310 / 144), "S6. Ukomi: 310 unidades, 2,2 días de 6/h");
+  ok(gC && cerca(gC.dias, 620 / 480) && r.guardados.length === 2, "S6. Combustible sintético: 620 de 20/h; los que no tienen nada no salen");
+}
+{
+  // Duda 1: «tienes» de un P0 descuenta lo de fuera, como S2. Con los esquemas de verdad no puede
+  // pasar: cada P0 lo gasta un solo P1, y la fábrica que gasta un P0 de la cadena fabrica un P1 de
+  // la cadena. Se comprueba, para que el día que cambie se vea.
+  const gastanP0 = new Map();
+  for (const s of Object.values(ESQ)) for (const [i] of s.in) if (!ESQ_ID.has(i)) gastanP0.set(i, (gastanP0.get(i) ?? 0) + 1);
+  ok(gastanP0.size === 15 && [...gastanP0.values()].every((n) => n === 1), "cada P0 lo gasta un solo esquema: «fuera» de un P0 es siempre 0");
+}
+
+// (d) La invariante de S4, en redes al azar (semilla fija): con tienes < pide, o falta capacidad o
+// van frenadas. Si no, la cuenta tiene un fallo.
+console.log("Sostenido: la invariante de S4, sobre redes al azar con semilla fija");
+{
+  let semilla = 20261202;
+  const azar = () => (semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const entre = (a, b) => a + Math.floor(azar() * (b - a + 1));
+  const productos = [...ESQ_ID.keys()];
+  const tiers = tiersPi(ESQ);
+  let filasP1 = 0;
+  let malas = 0;
+  let conFuera = 0;
+  let frenadasYFalta = 0;
+  const REDES = 400;
+  for (let k = 0; k < REDES; k++) {
+    const cols = [];
+    for (let c = entre(1, 4); c > 0; c--) {
+      const fab = [];
+      const ext = [];
+      for (let j = entre(1, 6); j > 0; j--) {
+        const p = productos[entre(0, productos.length - 1)];
+        fab.push([p, entre(1, 5)]);
+        if (tiers.get(p) === 1 && azar() < 0.8) ext.push([P0_DE(p), entre(1000, 30000)]);
+      }
+      cols.push(colonia(100 + c, { ext, fab }));
+    }
+    const objetivo = productos[entre(0, productos.length - 1)];
+    const r = sost({ objetivo, ritmo: entre(1, 200), unidad: "hora", colonias: cols });
+    for (const f of r.filas) {
+      if (!f.montar) continue;
+      filasP1++;
+      if (f.fueraHora > 0) conFuera++;
+      if (f.montar.anadir > 0 && f.montar.frenadas) frenadasYFalta++;
+      const falta = f.tienesHora < f.pideHora - 1e-9;
+      if (falta && f.montar.anadir === 0 && !f.montar.frenadas) malas++;
+      if (!falta && !f.montar.cubierto) malas++;
+      if (f.montar.cubierto && (f.montar.anadir > 0 || f.montar.frenadas)) malas++;
+    }
+  }
+  ok(malas === 0, `${REDES} redes, ${filasP1} filas P1+: nunca «ni falta capacidad ni van frenadas» con tienes < pide (${malas})`);
+  ok(conFuera > 0 && frenadasYFalta > 0, `y la prueba no es trivial: ${conFuera} filas con otra cadena gastando, ${frenadasYFalta} con «+N · les falta insumo»`);
 }
 
 console.log(`\n${cuenta - fallos}/${cuenta} ${fallos === 0 ? "bien" : "MAL"}`);

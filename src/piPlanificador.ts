@@ -11,7 +11,7 @@
 //   para las dos pestañas. Y la pista de un P1 que no produces es `pistaP0`, la de Posible.
 import type { PiSchematic } from "./types";
 // Con `.ts`: lo importa también Node, sin bundler, en scripts/verificar_pi_planificador.mjs.
-import { tiersPi, type PiColoniaEntrada, type PiProducto } from "./piFlujo.ts";
+import { tiersPi, type PiColoniaEntrada, type PiGrupoFabricas, type PiProducto } from "./piFlujo.ts";
 import { pistaP0, type FalloHangar, type PistaA } from "./piPosible.ts";
 
 type Esquemas = Readonly<Record<string, PiSchematic>>;
@@ -294,6 +294,207 @@ export function calcularLotes(e: EntradaLotes, pasadaFn: PasadaLotes = pasadaLot
     tiempoHoras,
     valorFabricado,
     valorGastado,
+    fallos: e.guardado.fallos,
+    hangaresCargando: e.guardado.hangaresCargando,
+  };
+}
+
+// ---------- S. Sostenido ----------
+
+export type UnidadRitmo = "hora" | "dia" | "semana";
+/** Horas de cada unidad del ritmo. */
+export const HORAS_UNIDAD: Record<UnidadRitmo, number> = { hora: 1, dia: 24, semana: 168 };
+
+export type EntradaSostenido = {
+  objetivo: number;
+  /** El ritmo que quiere, en `unidad`. */
+  ritmo: number;
+  unidad: UnidadRitmo;
+  esquemas: Esquemas;
+  /** De calcularPiFlujo: lo que produce la red y lo que hace cada grupo de fábricas. */
+  flujo: {
+    colonias: readonly { grupos: readonly PiGrupoFabricas[] }[];
+    productos: readonly PiProducto[];
+  };
+  guardado: GuardadoPlanificador;
+  colonias: readonly PiColoniaEntrada[];
+  p0table: TablaP0;
+};
+
+/** S4: qué te falta montar, de un producto P1+. */
+export type MontarS4 = {
+  /** «+N fábricas <clase>»: 0 si no falta capacidad. */
+  anadir: number;
+  /** «a las que tienes les falta insumo»: solo si van frenadas Y `tienes < pide`. */
+  frenadas: boolean;
+  /** Ni lo uno ni lo otro, y `tienes >= pide`. */
+  cubierto: boolean;
+};
+
+export type FilaSostenido = {
+  tipo: number;
+  tier: number;
+  /** null en el P0. */
+  clase: ClaseFabrica | null;
+  /** S1: lo que pide la cadena, por hora, sin redondear. */
+  pideHora: number;
+  /** S1: lo que da una fábrica por hora; null en el P0. */
+  porFabricaHora: number | null;
+  /** S1: fábricas que hacen falta para lo que pide; null en el P0 (no se dicen extractores). */
+  fabricas: number | null;
+  /** S2: lo que tu red produce de verdad (en un P0, lo extraído: la media) menos lo que gastan las
+   *  fábricas de fuera de la cadena. Nunca negativo. */
+  tienesHora: number;
+  /** Lo que gastan de él las fábricas cuyo producto NO está en la cadena. */
+  fueraHora: number;
+  /** S3: tienes / pide, tope 1. */
+  cubierto: number;
+  /** S4 (P1+): capacidad instalada con ruta, y la libre (menos lo de fuera, nunca negativa). */
+  capacidadHora: number;
+  libreHora: number;
+  montar: MontarS4 | null;
+  /** Lo que falta por hora (pide menos tienes, nunca negativo). */
+  faltaHora: number;
+  /** S5 (P0): tipos de planeta y tus colonias. */
+  pista: Extract<PistaA, { clase: "p0" }> | null;
+};
+
+export type ResultadoSostenido = {
+  objetivo: number;
+  tierObjetivo: number;
+  /** Por nivel, de arriba abajo hasta el P0; a igual nivel, por typeID. */
+  filas: FilaSostenido[];
+  /** S7, todo POR HORA (la pantalla lo pasa a la unidad elegida). */
+  cifras: {
+    objetivoHora: number;
+    tienesHora: number;
+    /** Lo que pide el objetivo menos lo que tienes de él, nunca negativo. */
+    faltaHora: number;
+    anadir: Record<ClaseFabrica, number>;
+    /** Lo guardado del objetivo, y cuántos días de lo que pide cubre. */
+    guardadoObjetivo: number;
+    diasGuardadoObjetivo: number | null;
+  };
+  /** S6: el objetivo y cada producto de la cadena que tenga algo guardado. */
+  guardados: { tipo: number; unidades: number; dias: number | null }[];
+  fallos: readonly FalloHangar[];
+  hangaresCargando: boolean;
+};
+
+/** Para no pedir una fábrica de más por coma flotante (160 / 40 = 4,000000001). */
+const ceilFino = (x: number) => Math.ceil(x - 1e-9);
+
+/** `contarFuera: false` es la S2 equivocada (contar como «tienes» lo que gasta otra cadena). SOLO
+ *  para el control de la prueba, que exige que falle. La pantalla no lo pasa nunca. */
+export type OpcionesSostenido = { contarFuera?: boolean };
+
+export function calcularSostenido(e: EntradaSostenido, op: OpcionesSostenido = {}): ResultadoSostenido {
+  const contarFuera = op.contarFuera ?? true;
+  const tiers = tiersPi(e.esquemas);
+  const tierDe = (t: number) => tiers.get(t) ?? 0;
+  const tierObjetivo = tierDe(e.objetivo);
+  if (tierObjetivo < 1) throw new Error(`Planificador: el objetivo ${e.objetivo} no es P1 o más`);
+  const fabricaDe = new Map<number, PiSchematic>();
+  for (const s of Object.values(e.esquemas)) fabricaDe.set(s.out[0], s);
+  const clases = clasesFabrica(e.esquemas);
+
+  // La cadena, ahora hasta el P0 (S1).
+  const cadena = new Set<number>();
+  const pila = [e.objetivo];
+  while (pila.length) {
+    const x = pila.pop()!;
+    if (cadena.has(x)) continue;
+    cadena.add(x);
+    const s = fabricaDe.get(x);
+    if (s) for (const [i] of s.in) pila.push(i);
+  }
+  const orden = [...cadena].sort((a, b) => tierDe(b) - tierDe(a) || a - b);
+
+  // S1: lo que pide cada producto por hora, en continuo (sin redondear ciclos).
+  const objetivoHora = e.ritmo / HORAS_UNIDAD[e.unidad];
+  const pide = new Map<number, number>([[e.objetivo, objetivoHora]]);
+  for (const t of orden) {
+    const s = fabricaDe.get(t);
+    if (!s) continue;
+    const ciclosHora = (pide.get(t) ?? 0) / s.out[1];
+    for (const [i, q] of s.in) pide.set(i, (pide.get(i) ?? 0) + ciclosHora * q);
+  }
+
+  // S2: lo que gastan DE VERDAD (con su rendimiento: ritmoHora) las fábricas de fuera de la
+  // cadena. S4: la capacidad con ruta y lo que sale de verdad, por producto.
+  const fuera = new Map<number, number>();
+  const capacidad = new Map<number, number>();
+  const ritmo = new Map<number, number>();
+  const sumar = (m: Map<number, number>, k: number, v: number) => m.set(k, (m.get(k) ?? 0) + v);
+  for (const c of e.flujo.colonias)
+    for (const g of c.grupos) {
+      sumar(capacidad, g.producto, g.capacidadHora);
+      sumar(ritmo, g.producto, g.ritmoHora);
+      if (cadena.has(g.producto)) continue;
+      const s = e.esquemas[String(g.esquemaId)];
+      if (!s) continue;
+      for (const [i, q] of s.in) if (cadena.has(i)) sumar(fuera, i, (g.ritmoHora / s.out[1]) * q);
+    }
+  const producido = new Map(e.flujo.productos.map((p) => [p.tipo, p.producidoHora]));
+
+  const anadir: Record<ClaseFabrica, number> = { basica: 0, avanzada: 0, alta: 0 };
+  const filas: FilaSostenido[] = orden.map((t) => {
+    const tier = tierDe(t);
+    const p = pide.get(t) ?? 0;
+    const fueraHora = contarFuera ? (fuera.get(t) ?? 0) : 0;
+    // S2 (y la duda 1: también el P0): lo de la red menos lo de fuera.
+    const tienesHora = Math.max(0, (producido.get(t) ?? 0) - fueraHora);
+    const cubierto = p > 0 ? Math.min(1, tienesHora / p) : 1;
+    const faltaHora = Math.max(0, p - tienesHora);
+    const s = fabricaDe.get(t);
+    if (!s) {
+      // S5: el P0. No se dicen extractores: lo que falta por hora y dónde se saca.
+      return {
+        tipo: t, tier, clase: null, pideHora: p, porFabricaHora: null, fabricas: null, tienesHora, fueraHora, cubierto,
+        capacidadHora: 0, libreHora: 0, montar: null, faltaHora, pista: pistaP0(t, e.p0table, e.colonias),
+      };
+    }
+    const clase = clases.get(t)!;
+    const porFabricaHora = (s.out[1] * 3600) / s.t;
+    const cap = capacidad.get(t) ?? 0;
+    // S4 (decisión tras el paso 1): contra la capacidad LIBRE, no la instalada. Antes comparaba
+    // contra la instalada, y con 4 fábricas a pleno cuya salida se llevaba otra cadena decía
+    // «les falta insumo» en vez de pedir las 4 que hacían falta.
+    const libreHora = Math.max(0, cap - fueraHora);
+    const n = libreHora < p - 1e-9 ? ceilFino((p - libreHora) / porFabricaHora) : 0;
+    const falta = tienesHora < p - 1e-9;
+    const frenadas = falta && (ritmo.get(t) ?? 0) < cap - 1e-9;
+    anadir[clase] += n;
+    return {
+      tipo: t, tier, clase, pideHora: p, porFabricaHora, fabricas: ceilFino(p / porFabricaHora), tienesHora, fueraHora, cubierto,
+      capacidadHora: cap, libreHora, montar: { anadir: n, frenadas, cubierto: n === 0 && !frenadas && !falta }, faltaHora, pista: null,
+    };
+  });
+
+  // S6: lo guardado del objetivo y de la cadena (del P1 en adelante: lo de Posible).
+  const hay = new Map(e.guardado.porTipo.map((g) => [g.tipo, g.enPlanetas + g.enHangares]));
+  const guardados = orden
+    .filter((t) => (hay.get(t) ?? 0) > 0)
+    .map((t) => {
+      const p = pide.get(t) ?? 0;
+      const u = hay.get(t)!;
+      return { tipo: t, unidades: u, dias: p > 0 ? u / (p * 24) : null };
+    });
+  const fObj = filas[0];
+  const gObj = hay.get(e.objetivo) ?? 0;
+  return {
+    objetivo: e.objetivo,
+    tierObjetivo,
+    filas,
+    cifras: {
+      objetivoHora,
+      tienesHora: fObj.tienesHora,
+      faltaHora: fObj.faltaHora,
+      anadir,
+      guardadoObjetivo: gObj,
+      diasGuardadoObjetivo: objetivoHora > 0 ? gObj / (objetivoHora * 24) : null,
+    },
+    guardados,
     fallos: e.guardado.fallos,
     hangaresCargando: e.guardado.hangaresCargando,
   };
