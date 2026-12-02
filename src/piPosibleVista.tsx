@@ -13,6 +13,11 @@ import { Kpi } from "./charts";
 import { fmtCant } from "./piComun";
 import { nombrePlaneta } from "./planetas";
 import type { CandidatoB, CompletoA, GrupoFaltaUno, PistaA, ResultadoPosible } from "./piPosible";
+import { usePref } from "./usePref";
+import { PiPosibleTablas } from "./piPosibleTablas";
+
+type VistaPi = "visual" | "tablas";
+const esVista = (v: unknown): v is VistaPi => v === "visual" || v === "tablas";
 
 /** Lo que se dice de un valor: ISK/día o ISK, «—» si falta un precio (nunca 0). */
 export function valorTexto(v: number | null, preciosError: string | null, unidad: string): string {
@@ -88,6 +93,8 @@ export function PiPosibleVista({
   indicePlanetas: ReadonlyMap<number, number> | null;
   preciosError: string | null;
 }) {
+  // La MISMA clave que Producción: quien elige Tablas, la ve en las dos pestañas.
+  const [vista, setVista] = usePref<VistaPi>("koru-pi-vista", "visual", esVista);
   const nombres = new Map(characters.map((c) => [c.character_id, c.name]));
   const nombrePj = (id: number) => nombres.get(id) ?? `#${id}`;
   const abreFaltaUno = r.faltaUno.reduce((s, g) => s + g.productos.length, 0);
@@ -96,6 +103,16 @@ export function PiPosibleVista({
 
   return (
     <>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "0.5rem" }}>
+        <div className="seg">
+          <button className={vista === "visual" ? "active" : ""} onClick={() => setVista("visual")}>
+            {tr("Visual")}
+          </button>
+          <button className={vista === "tablas" ? "active" : ""} onClick={() => setVista("tablas")}>
+            {tr("Tablas")}
+          </button>
+        </div>
+      </div>
       <div className="kpis">
         <Kpi
           label={tr("A tiro con lo que te sobra")}
@@ -125,7 +142,15 @@ export function PiPosibleVista({
         />
       </div>
 
-      {
+      {vista === "tablas" ? (
+        <PiPosibleTablas
+          r={r}
+          nombre={nombre}
+          nombrePj={nombrePj}
+          indicePlanetas={indicePlanetas}
+          preciosError={preciosError}
+        />
+      ) : (
         <>
           {/* ---- A ---- */}
           <h4 className="ko-etiqueta">{tr("Con lo que te sobra cada hora")}</h4>
@@ -188,7 +213,7 @@ export function PiPosibleVista({
             </div>
           )}
         </>
-      }
+      )}
     </>
   );
 }
