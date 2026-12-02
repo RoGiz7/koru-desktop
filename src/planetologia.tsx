@@ -15,6 +15,7 @@ import { descodificarIndicePlanetas, type IndicePlanetasCrudo } from "./planetas
 import { PiProduccion } from "./piProduccion";
 import { calcularPosible, type FalloHangar } from "./piPosible";
 import { PiPosibleVista } from "./piPosibleVista";
+import { tiposPiConPrecio } from "./piPrecios";
 import { esFaltaPermiso } from "./errores";
 import { PiCadenas } from "./piCadenas";
 import { PiHistorico } from "./piHistorico";
@@ -140,28 +141,20 @@ export function PlanetologiaView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planets, syncTick]);
 
-  // Precios de los productos visibles (extraídos + fabricados), del prices_map local.
+  // Precios de TODOS los tipos de PI (src/piPrecios.ts), del prices_map local. ⚠️ No solo los de
+  // tus pines: Posible enseña justo lo que aún no fabricas. Se repiden en cada auto-sync
+  // (`syncTick`), que es cuando el mercado puede haber cambiado.
   useEffect(() => {
-    const ids = new Set<number>();
-    for (const d of details.values()) {
-      for (const pin of d.pins) {
-        if (pin.extractor?.product_type_id) ids.add(pin.extractor.product_type_id);
-        const sch = pin.schematic_id != null ? schematics?.[String(pin.schematic_id)] : undefined;
-        // También los insumos: un P0 que falta y nadie extrae necesita precio para «si lo compras».
-        if (sch) {
-          ids.add(sch.out[0]);
-          for (const [i] of sch.in) ids.add(i);
-        }
-      }
-    }
-    if (ids.size === 0) return;
-    invoke<Record<number, number>>("get_type_prices", { ids: [...ids] })
+    if (!schematics) return;
+    const ids = tiposPiConPrecio(schematics, p0table);
+    if (ids.length === 0) return;
+    invoke<Record<number, number>>("get_type_prices", { ids })
       .then((r) => {
         setPrices(new Map(Object.entries(r).map(([k, v]) => [Number(k), v])));
         setPreciosError(null);
       })
       .catch((e) => setPreciosError(String(e)));
-  }, [details, schematics]);
+  }, [schematics, p0table, syncTick]);
 
   // Los hangares, SOLO al abrir Posible (Producción no los espera): personaje a personaje, para que
   // el que falla se sepa y no se cuente como «0 en hangares» (B7). Lo anterior se queda en pantalla
@@ -298,6 +291,7 @@ export function PlanetologiaView({
               nombre={posible.nombre}
               characters={characters}
               indicePlanetas={indicePlanetas}
+              precios={prices}
               preciosError={preciosError}
             />
           )

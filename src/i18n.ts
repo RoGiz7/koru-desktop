@@ -546,6 +546,7 @@ const EN: Record<string, string> = {
   "Nada que traer de fuera": "Nothing to bring in",
   "Posible": "Possible",
   "Sin precio": "No price",
+  "falta el precio de": "price missing for",
   "Insumos": "Inputs",
   "Salida": "Output",
   "Valores a precio medio.": "Values at average price.",

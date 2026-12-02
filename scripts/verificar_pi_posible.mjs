@@ -11,6 +11,7 @@
 //   por debajo de un ciclo (B2). Si no fallan, los casos no distinguen nada.
 import { readFileSync } from "node:fs";
 import { calcularPosible } from "../src/piPosible.ts";
+import { tiposPiConPrecio } from "../src/piPrecios.ts";
 
 let fallos = 0;
 let cuenta = 0;
@@ -213,6 +214,35 @@ console.log("Posible: los cinco excedentes de RoGiz7 (brief, «Lo que verá RoGi
   ok(mr === "Bloques de construcción, CPU refrigerada por agua, Nanobots", `Metales reactivos abre: ${mr}`);
   ok(r.faltaDosOMas === 2, `y 2 más a los que les faltan dos insumos (salen ${r.faltaDosOMas})`);
   ok(r.sobran.length === 5, "te sobran cinco P1");
+}
+
+// ---------- De qué tipos se piden precios (src/piPrecios.ts) ----------
+// El fallo visto en pantalla el 02-12: los precios se pedían solo de lo que había en los pines, y
+// Posible —que enseña lo que aún NO fabricas— salía casi entero «sin precio».
+console.log("Precios: se piden de todos los tipos de PI, no de los de tus pines");
+{
+  const esq = JSON.parse(readFileSync(new URL("../public/pi_schematics.json", import.meta.url), "utf8"));
+  const p0 = JSON.parse(readFileSync(new URL("../public/pi_p0_planets.json", import.meta.url), "utf8"));
+  const ids = new Set(tiposPiConPrecio(esq, p0));
+  const salidas = Object.values(esq).map((s) => s.out[0]);
+  const p0ids = Object.keys(p0.p0).map(Number);
+  ok(p0ids.length === 15 && p0ids.every((t) => ids.has(t)), "los 15 P0");
+  ok(salidas.every((t) => ids.has(t)) && Object.values(esq).every((s) => s.in.every(([t]) => ids.has(t))), `la entrada y la salida de los ${salidas.length} esquemas`);
+  ok(ids.size === new Set([...p0ids, ...salidas]).size, `${ids.size} tipos, ni uno de más`);
+  // Lo que nadie fabrica en un caso de prueba (una colonia con un extractor y una fábrica de P1)
+  // tiene que estar: es justo lo que enseña Posible.
+  const nombre = new Map(Object.values(esq).map((s) => [s.n.es, s.out[0]]));
+  ok(["Cultivos de prueba", "Bloques de construcción", "Nanobots"].every((n) => ids.has(nombre.get(n))), "productos que nadie fabrica (Cultivos de prueba, Bloques de construcción, Nanobots)");
+  ok(tiposPiConPrecio(esq, null).length === ids.size, "sin la tabla de P0 sale lo mismo: los P0 entran por los esquemas de P1");
+  // Control: la regla vieja (solo lo de tus pines) se deja fuera a los candidatos de Posible.
+  const pines = [{ extractor: { product_type_id: p0ids[0] }, schematic_id: null }, { extractor: null, schematic_id: Number(Object.keys(esq)[0]) }];
+  const vieja = new Set();
+  for (const pin of pines) {
+    if (pin.extractor?.product_type_id) vieja.add(pin.extractor.product_type_id);
+    const s = pin.schematic_id != null ? esq[String(pin.schematic_id)] : undefined;
+    if (s) { vieja.add(s.out[0]); for (const [t] of s.in) vieja.add(t); }
+  }
+  ok(!vieja.has(nombre.get("Cultivos de prueba")), "control: con la regla vieja, Cultivos de prueba se queda sin precio");
 }
 
 // ---------- Las cuentas equivocadas, que TIENEN que fallar ----------

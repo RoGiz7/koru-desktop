@@ -85,12 +85,15 @@ export function PiPosibleVista({
   nombre,
   characters,
   indicePlanetas,
+  precios,
   preciosError,
 }: {
   r: ResultadoPosible;
   nombre: (t: number) => string;
   characters: Character[];
   indicePlanetas: ReadonlyMap<number, number> | null;
+  /** Solo para decir de cuántos guardados falta el precio: la cuenta ya los tiene. */
+  precios: ReadonlyMap<number, number>;
   preciosError: string | null;
 }) {
   // La MISMA clave que Producción: quien elige Tablas, la ve en las dos pestañas.
@@ -99,6 +102,7 @@ export function PiPosibleVista({
   const nombrePj = (id: number) => nombres.get(id) ?? `#${id}`;
   const abreFaltaUno = r.faltaUno.reduce((s, g) => s + g.productos.length, 0);
   const g = r.guardado;
+  const sinPrecio = g.porTipo.filter((t) => !precios.has(t.tipo)).length;
   const columnas = "minmax(13rem, 1fr) minmax(14rem, 1.3fr) minmax(14rem, 1.3fr)";
 
   return (
@@ -137,7 +141,7 @@ export function PiPosibleVista({
           pie={
             preciosError
               ? tr("No se pudieron cargar los precios")
-              : `${fmtSp(g.porTipo.length)} ${g.porTipo.length === 1 ? tr("producto") : tr("productos")} · ${tr("planetas y hangares")} · ${tr("precio medio")}${g.todoConPrecio ? "" : ` · ${tr("algún producto sin precio")}`}`
+              : `${fmtSp(g.porTipo.length)} ${g.porTipo.length === 1 ? tr("producto") : tr("productos")} · ${tr("planetas y hangares")}${sinPrecio > 0 ? ` · ${tr("falta el precio de")} ${fmtSp(sinPrecio)}` : ""}`
           }
         />
       </div>
