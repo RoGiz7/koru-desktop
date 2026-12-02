@@ -130,7 +130,7 @@ export function PiPosibleTablas({
       <p className="muted small">
         {tr("Lo de cada planeta es de la última vez que abriste la colonia en el juego; lo de los hangares, de la última lectura de tus assets.")}
       </p>
-      {avisosHangares(r, nombrePj)}
+      {avisosHangares(r.guardado, nombrePj)}
       {g.candidatos.length === 0 ? (
         <p className="muted">{tr("Con lo guardado no llega a un ciclo de nada")}</p>
       ) : (

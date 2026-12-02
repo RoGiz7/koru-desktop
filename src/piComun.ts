@@ -115,54 +115,6 @@ export function buildOutIndex(s: SchemRec): Map<number, string> {
   return m;
 }
 
-/** Tier de un producto: P0 = 0; esquema = 1 + max(tier de sus insumos). Memoizado. */
-export function tierOf(
-  tid: number,
-  s: SchemRec,
-  out: Map<number, string>,
-  p0: Set<number>,
-  memo: Map<number, number>,
-): number {
-  if (p0.has(tid)) return 0;
-  const c = memo.get(tid);
-  if (c != null) return c;
-  const sid = out.get(tid);
-  if (sid == null) return 0;
-  let t = 0;
-  for (const [itid] of s[sid].in) t = Math.max(t, tierOf(itid, s, out, p0, memo));
-  const r = t + 1;
-  memo.set(tid, r);
-  return r;
-}
-
-/** Huella de P0 para un ciclo del objetivo: suma por ratios el árbol hasta las materias primas. */
-export function p0Footprint(
-  targetTid: number,
-  s: SchemRec,
-  out: Map<number, string>,
-  p0: Set<number>,
-): Map<number, number> {
-  const acc = new Map<number, number>();
-  const need = (tid: number, qty: number) => {
-    if (p0.has(tid)) {
-      acc.set(tid, (acc.get(tid) ?? 0) + qty);
-      return;
-    }
-    const sid = out.get(tid);
-    if (sid == null) return; // no debería: el grafo resuelve todo a P0
-    const sch = s[sid];
-    const cycles = qty / sch.out[1];
-    for (const [itid, iq] of sch.in) need(itid, iq * cycles);
-  };
-  const sid = out.get(targetTid);
-  if (sid == null) return acc;
-  need(targetTid, s[sid].out[1]);
-  return acc;
-}
-
-/** Lo que TÚ tienes hoy: tipos de planeta, P0 que extraes y productos que fabricas. */
-export type PiMio = { planetTypes: Set<string>; p0: Set<number>; outputs: Set<number> };
-
 /** Nombre de un producto de PI, en el idioma de la app. Los fabricados salen del esquema; los 15 P0,
  *  de pi_p0_planets.json (los dos del SDE). */
 export function nombrePi(

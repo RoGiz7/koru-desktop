@@ -1,0 +1,568 @@
+// Planetología · Planificador (tablero D del boceto): pinta lo que sale de `calcularLotes` y
+// `calcularSostenido` (src/piPlanificador.ts). No cuenta nada.
+//
+// Arriba, «Quiero conseguir»: la rejilla de productos por nivel que antes era la pestaña Cadenas, en
+// NEUTRO (antes iba coloreada por lo que producías: aquí solo se elige). Elegido uno, se pliega.
+// Debajo, el modo: «Por lotes» (lo guardado, una vez) o «Sostenido» (cómo tendría que ser tu
+// producción). Todo se recuerda con usePref.
+import { useMemo, useState } from "react";
+import { tr } from "./i18n";
+import { fmtSp, typeIcon } from "./format";
+import { nombrePlaneta } from "./planetas";
+import type { Character, PiSchematic } from "./types";
+import { Kpi } from "./charts";
+import { usePref } from "./usePref";
+import { fmtCant, fmtPct, nombreTipoPlaneta, type P0Planets } from "./piComun";
+import { tiersPi, type PiColoniaEntrada, type PiFlujo } from "./piFlujo";
+import {
+  calcularLotes,
+  calcularSostenido,
+  clasesFabrica,
+  HORAS_UNIDAD,
+  type ClaseFabrica,
+  type FilaLotes,
+  type FilaSostenido,
+  type GuardadoPlanificador,
+  type ResultadoLotes,
+  type ResultadoSostenido,
+  type UnidadRitmo,
+} from "./piPlanificador";
+import { avisosHangares, duracionTexto, partido, pistaTexto, valorTexto } from "./piPosibleVista";
+
+type Modo = "lotes" | "sostenido";
+const esModo = (v: unknown): v is Modo => v === "lotes" || v === "sostenido";
+const esUnidad = (v: unknown): v is UnidadRitmo => v === "hora" || v === "dia" || v === "semana";
+const esNumero = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const esTexto = (v: unknown): v is string => typeof v === "string";
+/** Las casillas de fábricas guardan «auto» hasta que él escribe: entonces valen las que ya tiene de
+ *  esa clase en la vista (brief: «si no tiene ninguna, la casilla vacía; no inventamos un número»). */
+const AUTO = "auto";
+
+/** Un entero ≥ 0 de una casilla; null si está vacía o no es un número. */
+function entero(s: string): number | null {
+  const t = s.trim();
+  if (t === "") return null;
+  const n = Number(t);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+}
+
+/** «4 fábricas básicas», «1 fábrica avanzada», «2 de alta tecnología». */
+export function fabricasTexto(n: number, c: ClaseFabrica): string {
+  const uno = n === 1;
+  const clase =
+    c === "basica"
+      ? uno ? tr("fábrica básica") : tr("fábricas básicas")
+      : c === "avanzada"
+        ? uno ? tr("fábrica avanzada") : tr("fábricas avanzadas")
+        : uno ? tr("fábrica de alta tecnología") : tr("fábricas de alta tecnología");
+  return `${fmtSp(n)} ${clase}`;
+}
+
+/** «/h», «/día», «/semana». */
+export function porUnidad(u: UnidadRitmo): string {
+  return u === "hora" ? "/h" : u === "dia" ? `/${tr("día")}` : `/${tr("semana")}`;
+}
+
+/** «Se acaba antes»: hasta dos nombres; con más, «N productos P1» (el detalle va en la tabla). */
+export function mandaTexto(manda: readonly number[], nombre: (t: number) => string): string {
+  if (manda.length === 0) return "—";
+  if (manda.length <= 2) return manda.map(nombre).join(` ${tr("y")} `);
+  return `${fmtSp(manda.length)} ${tr("productos P1")}`;
+}
+
+/** L7: la línea de un P1 que falta. */
+export function lineaFaltaP1(
+  f: ResultadoLotes["faltan"][number],
+  nombre: (t: number) => string,
+  indicePlanetas: ReadonlyMap<number, number> | null,
+  p0table: P0Planets | null,
+): string {
+  if (f.diasConSobra != null) return `${tr("Con lo que te sobra")}, ${duracionTexto(f.diasConSobra * 24)}`;
+  return f.pista ? pistaTexto(f.pista, nombre, indicePlanetas, p0table) : "";
+}
+
+/** S4/S5: «qué te falta montar», en partes (cada una con su juicio). */
+export function montarPartes(f: FilaSostenido): { texto: string; ojo: boolean }[] {
+  if (!f.montar) {
+    return f.faltaHora > 0
+      ? [{ texto: `+${fmtCant(f.faltaHora)}/h ${tr("de extracción")}`, ojo: true }]
+      : [{ texto: tr("Cubierto"), ojo: false }];
+  }
+  if (f.montar.cubierto) return [{ texto: tr("Cubierto"), ojo: false }];
+  const partes: { texto: string; ojo: boolean }[] = [];
+  if (f.montar.anadir > 0 && f.clase) partes.push({ texto: `+${fabricasTexto(f.montar.anadir, f.clase)}`, ojo: true });
+  if (f.montar.frenadas) partes.push({ texto: tr("a las que tienes les falta insumo"), ojo: true });
+  return partes;
+}
+
+/** Las fábricas de cada clase que ya hay en la vista (el valor de partida de las casillas). */
+export function fabricasInstaladas(flujo: PiFlujo, esquemas: Readonly<Record<string, PiSchematic>>): Record<ClaseFabrica, number> {
+  const clases = clasesFabrica(esquemas);
+  const n: Record<ClaseFabrica, number> = { basica: 0, avanzada: 0, alta: 0 };
+  for (const c of flujo.colonias) for (const g of c.grupos) {
+    const k = clases.get(g.producto);
+    if (k) n[k] += g.fabricas;
+  }
+  return n;
+}
+
+type Props = {
+  esquemas: Readonly<Record<string, PiSchematic>>;
+  p0table: P0Planets | null;
+  flujo: PiFlujo;
+  guardado: GuardadoPlanificador;
+  colonias: readonly PiColoniaEntrada[];
+  precios: ReadonlyMap<number, number>;
+  preciosError: string | null;
+  characters: Character[];
+  indicePlanetas: ReadonlyMap<number, number> | null;
+  nombre: (t: number) => string;
+};
+
+export function PiPlanificadorVista(p: Props) {
+  const tiers = useMemo(() => tiersPi(p.esquemas), [p.esquemas]);
+  const [objetivoPref, setObjetivo] = usePref<number>("koru-pi-plan-objetivo", 0, esNumero);
+  const objetivo = (tiers.get(objetivoPref) ?? 0) >= 1 ? objetivoPref : 0;
+  const [modo, setModo] = usePref<Modo>("koru-pi-plan-modo", "lotes", esModo);
+  const nombres = new Map(p.characters.map((c) => [c.character_id, c.name]));
+  const nombrePj = (id: number) => nombres.get(id) ?? `#${id}`;
+
+  return (
+    <>
+      <Selector esquemas={p.esquemas} tiers={tiers} objetivo={objetivo} onElegir={setObjetivo} nombre={p.nombre} />
+      {objetivo === 0 ? (
+        <p className="muted">{tr("Elige qué quieres conseguir: Koru calcula la cadena entera y la compara con lo tuyo.")}</p>
+      ) : (
+        <>
+          <div className="seg" style={{ display: "inline-flex", margin: "0.75rem 0" }}>
+            <button className={modo === "lotes" ? "active" : ""} onClick={() => setModo("lotes")}>
+              {tr("Por lotes")}
+            </button>
+            <button className={modo === "sostenido" ? "active" : ""} onClick={() => setModo("sostenido")}>
+              {tr("Sostenido")}
+            </button>
+          </div>
+          {modo === "lotes" ? (
+            <Lotes {...p} objetivo={objetivo} tierObjetivo={tiers.get(objetivo) ?? 0} nombrePj={nombrePj} />
+          ) : (
+            <Sostenido {...p} objetivo={objetivo} nombrePj={nombrePj} />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/** «Quiero conseguir»: la rejilla por nivel (P1 a P4; el P0 no se elige). En neutro. */
+function Selector({
+  esquemas,
+  tiers,
+  objetivo,
+  onElegir,
+  nombre,
+}: {
+  esquemas: Readonly<Record<string, PiSchematic>>;
+  tiers: ReadonlyMap<number, number>;
+  objetivo: number;
+  onElegir: (t: number) => void;
+  nombre: (t: number) => string;
+}) {
+  const [abierta, setAbierta] = useState(false);
+  const filas = useMemo(() => {
+    const out = [1, 2, 3, 4].map((tier) => ({ tier, tipos: [] as number[] }));
+    for (const s of Object.values(esquemas)) {
+      const t = tiers.get(s.out[0]) ?? 0;
+      if (t >= 1 && t <= 4) out[t - 1].tipos.push(s.out[0]);
+    }
+    for (const f of out) f.tipos.sort((a, b) => nombre(a).localeCompare(nombre(b)));
+    return out;
+  }, [esquemas, tiers, nombre]);
+
+  if (objetivo !== 0 && !abierta)
+    return (
+      <div className="pi-plan-elegido">
+        <span className="ko-etiqueta">{tr("Quiero conseguir")}</span>
+        <span className="ko-rejilla-cosa">
+          <img src={typeIcon(objetivo, 32)} alt="" width={28} height={28} />
+          <span className="ko-rejilla-nombre">{nombre(objetivo)}</span>
+          <span className="ko-insignia">P{tiers.get(objetivo)}</span>
+        </span>
+        <button className="small" onClick={() => setAbierta(true)}>
+          {tr("Cambiar")}
+        </button>
+      </div>
+    );
+  return (
+    <div className="pi-chains">
+      <h4 className="ko-etiqueta">{tr("Quiero conseguir")}</h4>
+      {filas.map((f) => (
+        <div key={f.tier} className="pi-chain-row">
+          <span className="pi-chain-label">{`P${f.tier}`}</span>
+          <div className="pi-chain-nodes">
+            {f.tipos.map((t) => (
+              <button
+                key={t}
+                className={`pi-chip pi-chip-click${t === objetivo ? " elegido" : ""}`}
+                title={nombre(t)}
+                onClick={() => {
+                  onElegir(t);
+                  setAbierta(false);
+                }}
+              >
+                <img src={typeIcon(t, 32)} alt="" width={16} height={16} />
+                {nombre(t)}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Lotes(p: Props & { objetivo: number; tierObjetivo: number; nombrePj: (id: number) => string }) {
+  const [cantidadTxt, setCantidad] = usePref<string>("koru-pi-plan-cantidad", "", esTexto);
+  const [avTxt, setAv] = usePref<string>("koru-pi-plan-fab-avanzada", AUTO, esTexto);
+  const [altaTxt, setAlta] = usePref<string>("koru-pi-plan-fab-alta", AUTO, esTexto);
+  const instaladas = useMemo(() => fabricasInstaladas(p.flujo, p.esquemas), [p.flujo, p.esquemas]);
+  const valorCasilla = (txt: string, c: "avanzada" | "alta") =>
+    txt === AUTO ? (instaladas[c] > 0 ? String(instaladas[c]) : "") : txt;
+  const av = valorCasilla(avTxt, "avanzada");
+  const alta = valorCasilla(altaTxt, "alta");
+  const esP4 = p.tierObjetivo === 4;
+
+  const r = useMemo((): { ok: ResultadoLotes } | { error: string } => {
+    try {
+      return {
+        ok: calcularLotes({
+          objetivo: p.objetivo,
+          cantidad: entero(cantidadTxt),
+          esquemas: p.esquemas,
+          guardado: p.guardado,
+          productos: p.flujo.productos,
+          colonias: p.colonias,
+          p0table: p.p0table,
+          precios: p.precios,
+          fabricas: { avanzada: entero(av), alta: esP4 ? entero(alta) : null },
+        }),
+      };
+    } catch (e) {
+      // Un esquema con una clase de fábrica que no es de las tres (clasesFabrica lanza): se ENSEÑA.
+      return { error: String(e) };
+    }
+  }, [p.objetivo, cantidadTxt, p.esquemas, p.guardado, p.flujo, p.colonias, p.p0table, p.precios, av, alta, esP4]);
+
+  const casillas = (
+    <div className="pi-plan-casillas">
+      <label>
+        <span className="ko-etiqueta">{tr("Cantidad")}</span>
+        <input type="number" min={0} value={cantidadTxt} placeholder={tr("lo máximo")} onChange={(e) => setCantidad(e.target.value)} />
+      </label>
+      <label>
+        <span className="ko-etiqueta">{tr("Fábricas avanzadas")}</span>
+        <input type="number" min={0} value={av} onChange={(e) => setAv(e.target.value)} />
+      </label>
+      {esP4 && (
+        <label>
+          <span className="ko-etiqueta">{tr("Fábricas de alta tecnología")}</span>
+          <input type="number" min={0} value={alta} onChange={(e) => setAlta(e.target.value)} />
+        </label>
+      )}
+    </div>
+  );
+  if ("error" in r) return (<>{casillas}<div className="ko-franja ojo">{r.error}</div></>);
+  const x = r.ok;
+  const horas = x.trabajo.avanzada + x.trabajo.alta;
+  const conF = [
+    x.trabajo.avanzada > 0 && entero(av) ? fabricasTexto(entero(av)!, "avanzada") : null,
+    x.trabajo.alta > 0 && entero(alta) ? fabricasTexto(entero(alta)!, "alta") : null,
+  ].filter(Boolean);
+  return (
+    <>
+      {casillas}
+      <div className="kpis">
+        <Kpi
+          label={tr("Te da para")}
+          value={`${fmtSp(x.maximo.total)} ${tr("unidades")}`}
+          pie={`${fmtSp(x.maximo.yaTienes)} ${tr("que ya tienes")} + ${fmtSp(x.maximo.porFabricar)} ${tr("por fabricar")}`}
+        />
+        <Kpi label={tr("Se acaba antes")} value={mandaTexto(x.manda, p.nombre)} pie={tr("el P1 que falta primero")} />
+        <Kpi
+          label={tr("Trabajo")}
+          value={`${fmtCant(horas)} h`}
+          pie={
+            horas === 0
+              ? tr("nada que fabricar")
+              : x.tiempoHoras != null
+                ? `${tr("como mínimo")} ${duracionTexto(x.tiempoHoras)} ${tr("con tus")} ${conF.join(` ${tr("y")} `)}`
+                : tr("horas de fábrica")
+          }
+        />
+        <Kpi
+          label={tr("Valdría")}
+          value={p.preciosError ? "—" : valorTexto(x.valorFabricado, null, "ISK")}
+          pie={p.preciosError ? tr("No se pudieron cargar los precios") : `${tr("gasta guardado por")} ${valorTexto(x.valorGastado, null, "ISK")} · ${tr("precio medio")}`}
+        />
+      </div>
+      {avisosHangares(x, p.nombrePj)}
+      {x.faltan.length > 0 && (
+        <div className="ko-franja ojo">
+          {tr("Para")} {fmtSp(x.cantidad)} {tr("no llega lo guardado: te faltan")}{" "}
+          {x.faltan.map((f) => `${fmtSp(f.falta)} ${tr("de")} ${p.nombre(f.tipo)}`).join(", ")}.
+        </div>
+      )}
+      <p className="muted small">
+        {x.pedida == null ? tr("La cadena para lo máximo") : `${tr("La cadena para")} ${fmtSp(x.cantidad)}`} ·{" "}
+        {tr("el tiempo, como mínimo: no cuenta mover material ni el orden de los escalones.")}
+      </p>
+      <div className="ko-rejilla">
+        <div className="ko-rejilla-fila cab" style={{ gridTemplateColumns: COL_LOTES }}>
+          <span className="ko-etiqueta">{tr("Producto")}</span>
+          <span className="ko-etiqueta">{tr("Pide")}</span>
+          <span className="ko-etiqueta">{tr("De lo guardado")}</span>
+          <span className="ko-etiqueta">{tr("A fabricar")}</span>
+          <span className="ko-etiqueta">{tr("Queda")}</span>
+        </div>
+        {x.filas.map((f) => (
+          <FilaLotesVista key={f.tipo} f={f} x={x} {...p} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+const COL_LOTES = "minmax(14rem, 1.4fr) minmax(6rem, 0.6fr) minmax(12rem, 1fr) minmax(14rem, 1.3fr) minmax(6rem, 0.6fr)";
+
+export function claseTexto(c: ClaseFabrica | null): string {
+  return c === "basica" ? tr("básica") : c === "avanzada" ? tr("avanzada") : c === "alta" ? tr("alta tecnología") : "";
+}
+
+function FilaLotesVista({ f, x, ...p }: Props & { f: FilaLotes; x: ResultadoLotes }) {
+  const falta = x.faltan.find((y) => y.tipo === f.tipo);
+  return (
+    <div className="ko-rejilla-fila" style={{ gridTemplateColumns: COL_LOTES }}>
+      <div>
+        <div className="ko-rejilla-cosa">
+          <img src={typeIcon(f.tipo, 32)} alt="" width={28} height={28} />
+          <div>
+            <div className="ko-rejilla-nombre">{p.nombre(f.tipo)}</div>
+            <div className="ko-rejilla-nota">
+              P{f.tier}
+              {f.clase ? ` · ${claseTexto(f.clase)}` : ""}
+              {f.tipo === x.objetivo ? ` · ${tr("objetivo")}` : ""}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="ko-rejilla-valor">{fmtSp(f.pide)}</div>
+      <div>
+        <div className="ko-rejilla-valor">{fmtSp(f.deGuardado)}</div>
+        <div className="ko-rejilla-nota">
+          {f.enPlanetas + f.enHangares > 0 ? `${tr("de")} ${fmtSp(f.enPlanetas + f.enHangares)}: ${partido(f.enPlanetas, f.enHangares)}` : tr("nada guardado")}
+        </div>
+      </div>
+      <div>
+        {f.pide === 0 ? (
+          <div className="ko-rejilla-nota">—</div>
+        ) : f.tier === 1 ? (
+          falta ? (
+            <>
+              <div className="ko-rejilla-valor ko-ojo">
+                {tr("Te falta")} {fmtSp(falta.falta)}
+              </div>
+              <div className="ko-rejilla-nota">{lineaFaltaP1(falta, p.nombre, p.indicePlanetas, p.p0table)}</div>
+            </>
+          ) : (
+            <div className="ko-rejilla-nota">{tr("El P1 no se fabrica aquí: sale de lo guardado")}</div>
+          )
+        ) : f.ciclos === 0 ? (
+          <div className="ko-rejilla-nota">{tr("Nada: sale de lo guardado")}</div>
+        ) : (
+          <>
+            <div className="ko-rejilla-valor">
+              {fmtSp(f.ciclos)} {f.ciclos === 1 ? tr("ciclo") : tr("ciclos")} · {fmtSp(f.fabricar)} {tr("unidades")}
+            </div>
+            <div className="ko-rejilla-nota">
+              {fmtCant(f.horasFabrica)} h {tr("de fábrica")}
+            </div>
+          </>
+        )}
+      </div>
+      <div className="ko-rejilla-valor">{fmtSp(f.queda)}</div>
+    </div>
+  );
+}
+
+function Sostenido(p: Props & { objetivo: number; nombrePj: (id: number) => string }) {
+  const [ritmoTxt, setRitmo] = usePref<string>("koru-pi-plan-ritmo", "", esTexto);
+  const [unidad, setUnidad] = usePref<UnidadRitmo>("koru-pi-plan-unidad", "dia", esUnidad);
+  const ritmoN = Number(ritmoTxt.trim().replace(",", "."));
+  const ritmo = ritmoTxt.trim() !== "" && Number.isFinite(ritmoN) && ritmoN > 0 ? ritmoN : null;
+  const r = useMemo((): { ok: ResultadoSostenido } | { error: string } | null => {
+    if (ritmo == null) return null;
+    try {
+      return {
+        ok: calcularSostenido({
+          objetivo: p.objetivo,
+          ritmo,
+          unidad,
+          esquemas: p.esquemas,
+          flujo: p.flujo,
+          guardado: p.guardado,
+          colonias: p.colonias,
+          p0table: p.p0table,
+        }),
+      };
+    } catch (e) {
+      return { error: String(e) };
+    }
+  }, [p.objetivo, ritmo, unidad, p.esquemas, p.flujo, p.guardado, p.colonias, p.p0table]);
+
+  const casillas = (
+    <div className="pi-plan-casillas">
+      <label>
+        <span className="ko-etiqueta">{tr("Cantidad")}</span>
+        <input type="number" min={0} value={ritmoTxt} onChange={(e) => setRitmo(e.target.value)} />
+      </label>
+      <div className="seg seg-sm">
+        {(["hora", "dia", "semana"] as const).map((u) => (
+          <button key={u} className={unidad === u ? "active" : ""} onClick={() => setUnidad(u)}>
+            {u === "hora" ? tr("Por hora") : u === "dia" ? tr("Por día") : tr("Por semana")}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+  if (r == null)
+    return (
+      <>
+        {casillas}
+        <p className="muted">{tr("Escribe cuánto quieres sacar: Koru calcula cómo tendría que ser tu producción.")}</p>
+      </>
+    );
+  if ("error" in r) return (<>{casillas}<div className="ko-franja ojo">{r.error}</div></>);
+  const x = r.ok;
+  const H = HORAS_UNIDAD[unidad];
+  const u = porUnidad(unidad);
+  const totalAnadir = x.cifras.anadir.basica + x.cifras.anadir.avanzada + x.cifras.anadir.alta;
+  const objetivoFila = x.filas[0];
+  return (
+    <>
+      {casillas}
+      <div className="kpis">
+        <Kpi label={tr("Objetivo")} value={`${fmtCant(x.cifras.objetivoHora * H)} ${u}`} />
+        <Kpi label={tr("Ya produces")} value={`${fmtCant(x.cifras.tienesHora * H)} ${u}`} pie={fmtPct(objetivoFila.cubierto)} />
+        <Kpi label={tr("Te falta")} value={`${fmtCant(x.cifras.faltaHora * H)} ${u}`} tone={x.cifras.faltaHora > 0 ? "ojo" : undefined} />
+        <Kpi
+          label={tr("Fábricas que añadir")}
+          value={fmtSp(totalAnadir)}
+          tone={totalAnadir > 0 ? "ojo" : undefined}
+          pie={
+            totalAnadir === 0
+              ? tr("ninguna")
+              : (["avanzada", "basica", "alta"] as const)
+                  .filter((c) => x.cifras.anadir[c] > 0)
+                  .map((c) => `${fmtSp(x.cifras.anadir[c])} ${claseCorta(c, x.cifras.anadir[c])}`)
+                  .join(" · ")
+          }
+        />
+        <Kpi
+          label={tr("En guardado")}
+          value={`${fmtSp(x.cifras.guardadoObjetivo)} ${tr("unidades")}`}
+          pie={x.cifras.diasGuardadoObjetivo != null && x.cifras.guardadoObjetivo > 0 ? `${duracionTexto(x.cifras.diasGuardadoObjetivo * 24)} ${tr("del objetivo")}` : tr("nada guardado")}
+        />
+      </div>
+      <h4 className="ko-etiqueta">{tr("Cómo tendría que ser tu producción")}</h4>
+      <p className="muted small">{tr("Lo que tienes sale de las colonias de la vista, menos lo que gastan tus fábricas de otras cadenas.")}</p>
+      <div className="ko-rejilla">
+        <div className="ko-rejilla-fila cab" style={{ gridTemplateColumns: COL_SOST }}>
+          <span className="ko-etiqueta">{tr("Producto")}</span>
+          <span className="ko-etiqueta">{tr("Necesitas")}</span>
+          <span className="ko-etiqueta">{tr("Tienes")}</span>
+          <span className="ko-etiqueta">{tr("Cubierto")}</span>
+          <span className="ko-etiqueta">{tr("Qué te falta montar")}</span>
+        </div>
+        {x.filas.map((f) => (
+          <FilaSostVista key={f.tipo} f={f} esObjetivo={f.tipo === x.objetivo} {...p} />
+        ))}
+      </div>
+      <h4 className="ko-etiqueta">{tr("Ya lo tienes hecho")}</h4>
+      {avisosHangares(x, p.nombrePj)}
+      {x.guardados.length === 0 ? (
+        <p className="muted">{tr("Nada guardado de esta cadena")}</p>
+      ) : (
+        <div className="ko-rejilla">
+          {x.guardados.map((g) => (
+            <div key={g.tipo} className="ko-rejilla-fila" style={{ gridTemplateColumns: "minmax(14rem, 1.4fr) minmax(8rem, 0.8fr) minmax(14rem, 1.4fr)" }}>
+              <div>
+                <div className="ko-rejilla-cosa">
+                  <img src={typeIcon(g.tipo, 32)} alt="" width={28} height={28} />
+                  <div className="ko-rejilla-nombre">{p.nombre(g.tipo)}</div>
+                </div>
+              </div>
+              <div className="ko-rejilla-valor">
+                {fmtSp(g.unidades)} {tr("unidades")}
+              </div>
+              <div className="ko-rejilla-nota">
+                {g.dias != null
+                  ? `${tr("Cubre")} ${duracionTexto(g.dias * 24)} ${g.tipo === x.objetivo ? tr("del objetivo") : tr("de lo que pide la cadena")}`
+                  : ""}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+const COL_SOST = "minmax(15rem, 1.5fr) minmax(7rem, 0.7fr) minmax(7rem, 0.7fr) minmax(6rem, 0.5fr) minmax(16rem, 1.5fr)";
+
+/** «avanzadas», «básicas», «de alta tecnología» (para el pie de «Fábricas que añadir»). */
+function claseCorta(c: ClaseFabrica, n: number): string {
+  const uno = n === 1;
+  return c === "basica" ? (uno ? tr("básica") : tr("básicas")) : c === "avanzada" ? (uno ? tr("avanzada") : tr("avanzadas")) : tr("de alta tecnología");
+}
+
+function FilaSostVista({ f, esObjetivo, ...p }: Props & { f: FilaSostenido; esObjetivo: boolean }) {
+  const partes = montarPartes(f);
+  return (
+    <div className="ko-rejilla-fila" style={{ gridTemplateColumns: COL_SOST }}>
+      <div>
+        <div className="ko-rejilla-cosa">
+          <img src={typeIcon(f.tipo, 32)} alt="" width={28} height={28} />
+          <div>
+            <div className="ko-rejilla-nombre">{p.nombre(f.tipo)}</div>
+            <div className="ko-rejilla-nota">
+              P{f.tier}
+              {esObjetivo ? ` · ${tr("objetivo")}` : ""}
+              {f.clase && f.fabricas != null ? ` · ${fabricasTexto(f.fabricas, f.clase)}` : ""}
+              {f.pista ? ` · ${f.pista.tiposPlaneta.map((t) => nombreTipoPlaneta(t, p.p0table)).join(", ")}` : ""}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="ko-rejilla-valor">{fmtCant(f.pideHora)}/h</div>
+      <div className="ko-rejilla-valor">{fmtCant(f.tienesHora)}/h</div>
+      <div className="ko-rejilla-valor">{fmtPct(f.cubierto)}</div>
+      <div>
+        <div className="ko-rejilla-valor">
+          {partes.map((x, i) => (
+            <span key={i} className={x.ojo ? "ko-ojo" : undefined}>
+              {i > 0 ? " · " : ""}
+              {x.texto}
+            </span>
+          ))}
+        </div>
+        {f.pista && f.faltaHora > 0 && f.pista.colonias.length > 0 && (
+          <div className="ko-rejilla-nota">
+            {tr("Ya tienes colonia en")}{" "}
+            {f.pista.colonias
+              .map((pl) => nombrePlaneta(pl.system_name, pl.planet_id, p.indicePlanetas) ?? `${pl.system_name ?? `#${pl.system_id}`} · ${nombreTipoPlaneta(pl.planet_type, p.p0table)}`)
+              .join(", ")}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

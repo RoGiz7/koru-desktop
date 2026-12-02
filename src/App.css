@@ -8515,7 +8515,9 @@ button.cz-calor-h:hover,
   color: #e5534b;
 }
 
-/* --- R1b: explorador de cadenas P0→P4 --- */
+/* --- Planetología · Planificador: «Quiero conseguir» (la rejilla que era la pestaña Cadenas) ---
+   En NEUTRO (regla 1 de ESTILO): aquí solo se elige, no se juzga. Antes las fichas iban en verde /
+   ámbar / gris según lo que producías, con colores escritos a mano. */
 .pi-chains {
   margin-top: 1.2rem;
   padding-top: 1rem;
@@ -8551,19 +8553,39 @@ button.cz-calor-h:hover,
   border: 1px solid var(--border-2, #3a3a3a);
   background: var(--bg-surface-2, #262626);
 }
-.pi-chip-green {
-  border-color: #3fb950;
-  color: #b9f0c6;
-}
-.pi-chip-amber {
-  border-color: #d29922;
-  color: #f0d79a;
-}
-.pi-chip-gray {
-  opacity: 0.45;
-}
 .pi-chip-click {
   cursor: pointer;
+  font: inherit;
+  font-size: 0.82em;
+  color: var(--fg);
+}
+/* El elegido: marcado por claridad (borde y fondo), no por tono. */
+.pi-chip.elegido {
+  border-color: var(--fg);
+  background: var(--bg-panel-accent);
+}
+/* El objetivo ya elegido, con la rejilla plegada: etiqueta, producto y «Cambiar». */
+.pi-plan-elegido {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+/* Las casillas (cantidad, fábricas, unidad): etiqueta pequeña encima de cada una. */
+.pi-plan-casillas {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+.pi-plan-casillas label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.pi-plan-casillas input {
+  width: 8rem;
 }
 .pi-chip-click:hover {
   border-color: var(--accent-border, #4f9cff);

@@ -12,7 +12,7 @@ import type { Character } from "./types";
 import { Kpi } from "./charts";
 import { fmtCant, nombreTipoPlaneta, type P0Planets } from "./piComun";
 import { nombrePlaneta } from "./planetas";
-import type { CandidatoB, CompletoA, GrupoFaltaUno, PistaA, ResultadoPosible } from "./piPosible";
+import type { CandidatoB, CompletoA, FalloHangar, GrupoFaltaUno, PistaA, ResultadoPosible } from "./piPosible";
 import { usePref } from "./usePref";
 import { PiPosibleTablas } from "./piPosibleTablas";
 
@@ -59,10 +59,14 @@ export function pistaTexto(
   return s;
 }
 
-/** Los avisos del bloque B (B7) y si están cargando. Una sola franja ámbar por motivo. */
-export function avisosHangares(r: ResultadoPosible, nombrePj: (id: number) => string) {
-  const permiso = r.guardado.fallos.filter((f) => f.motivo === "permiso");
-  const noLeidos = r.guardado.fallos.filter((f) => f.motivo !== "permiso");
+/** Los avisos de los hangares (Posible B7, Planificador L10) y si están cargando. Una sola franja
+ *  ámbar por motivo. Recibe solo lo de los hangares: lo usan las dos pestañas. */
+export function avisosHangares(
+  h: { fallos: readonly FalloHangar[]; hangaresCargando: boolean },
+  nombrePj: (id: number) => string,
+) {
+  const permiso = h.fallos.filter((f) => f.motivo === "permiso");
+  const noLeidos = h.fallos.filter((f) => f.motivo !== "permiso");
   return (
     <>
       {noLeidos.length > 0 && (
@@ -79,7 +83,7 @@ export function avisosHangares(r: ResultadoPosible, nombrePj: (id: number) => st
             : `${tr("A")} ${fmtSp(permiso.length)} ${tr("personajes les falta el permiso de assets")} (${permiso.map((f) => nombrePj(f.personaje)).join(", ")}).`}
         </div>
       )}
-      {r.guardado.hangaresCargando && <p className="muted small">{tr("Leyendo tus hangares…")}</p>}
+      {h.hangaresCargando && <p className="muted small">{tr("Leyendo tus hangares…")}</p>}
     </>
   );
 }
@@ -214,7 +218,7 @@ export function PiPosibleVista({
           <p className="muted small">
             {tr("Lo de cada planeta es de la última vez que abriste la colonia en el juego; lo de los hangares, de la última lectura de tus assets.")}
           </p>
-          {avisosHangares(r, nombrePj)}
+          {avisosHangares(r.guardado, nombrePj)}
           {g.candidatos.length === 0 ? (
             <p className="muted">{tr("Con lo guardado no llega a un ciclo de nada")}</p>
           ) : (

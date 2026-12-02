@@ -1,7 +1,9 @@
 // Planetología: el armazón. Carga los datos (colonias con su detalle, esquemas, precios) y
-// reparte la sección en pestañas: Producción (por defecto), Posible, Cadenas e Histórico. Lo de
-// dentro de cada pestaña vive en su fichero (piProduccion, piPosibleVista, piCadenas, piHistorico);
-// lo común, en piComun.
+// reparte la sección en pestañas: Producción (por defecto), Posible, Planificador e Histórico. Lo
+// de dentro de cada pestaña vive en su fichero (piProduccion, piPosibleVista, piPlanificadorVista,
+// piHistorico); lo común, en piComun.
+// ⚠️ La pestaña Cadenas se fue en la fase 3A: su rejilla es el selector del Planificador. Quien la
+// tuviera guardada en `koru-pi-pestana` cae en Producción (esPestana no la reconoce).
 // La pestaña elegida se recuerda (`koru-pi-pestana`).
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -9,7 +11,7 @@ import { tr } from "./i18n";
 import type { Character, Planet, PlanetDetail, PiSchematic } from "./types";
 import { loadJson } from "./staticJson";
 import { usePref } from "./usePref";
-import { buildOutIndex, nombrePi, umbralCaducidad, type P0Planets, type PiMio } from "./piComun";
+import { buildOutIndex, nombrePi, umbralCaducidad, type P0Planets } from "./piComun";
 import { calcularPiFlujo, type PiFlujo } from "./piFlujo";
 import { descodificarIndicePlanetas, type IndicePlanetasCrudo } from "./planetas";
 import { PiProduccion } from "./piProduccion";
@@ -17,11 +19,11 @@ import { calcularPosible, type FalloHangar } from "./piPosible";
 import { PiPosibleVista } from "./piPosibleVista";
 import { tiposPiConPrecio } from "./piPrecios";
 import { esFaltaPermiso } from "./errores";
-import { PiCadenas } from "./piCadenas";
+import { PiPlanificadorVista } from "./piPlanificadorVista";
 import { PiHistorico } from "./piHistorico";
 
-type PestanaPi = "produccion" | "posible" | "cadenas" | "historico";
-const PESTANAS: PestanaPi[] = ["produccion", "posible", "cadenas", "historico"];
+type PestanaPi = "produccion" | "posible" | "planificador" | "historico";
+const PESTANAS: PestanaPi[] = ["produccion", "posible", "planificador", "historico"];
 const esPestana = (v: unknown): v is PestanaPi => PESTANAS.includes(v as PestanaPi);
 /** El rótulo, con `tr` de LITERALES y al pintar: `tr(variable)` se lo salta audit_i18n, y fuera
  *  de la función se quedaría en el idioma del arranque. */
@@ -30,8 +32,8 @@ const rotulo = (p: PestanaPi) =>
     ? tr("Producción")
     : p === "posible"
       ? tr("Posible")
-      : p === "cadenas"
-        ? tr("Cadenas")
+      : p === "planificador"
+        ? tr("Planificador")
         : tr("Histórico");
 
 /** Lo que hay de PI en los hangares de los personajes de la vista (get_pi_hangar_stock). */
@@ -76,6 +78,8 @@ export function PlanetologiaView({
   const [indicePlanetas, setIndicePlanetas] = useState<Map<number, number> | null>(null);
   const [indiceError, setIndiceError] = useState<string | null>(null);
   const [pestana, setPestana] = usePref<PestanaPi>("koru-pi-pestana", "produccion", esPestana);
+  /** Posible y el Planificador usan lo guardado (planetas + hangares). */
+  const quiereHangares = pestana === "posible" || pestana === "planificador";
   /** Las horas de aviso de PI: la mayor es el umbral de «caducan pronto» (12.3). Viven aquí porque
    *  la cuenta (`calcularPiFlujo`) las necesita; Producción las enseña y las cambia. */
   const [alertHours, setAlertHours] = useState<number[] | null>(null);
@@ -156,12 +160,14 @@ export function PlanetologiaView({
       .catch((e) => setPreciosError(String(e)));
   }, [schematics, p0table, syncTick]);
 
-  // Los hangares, SOLO al abrir Posible (Producción no los espera): personaje a personaje, para que
-  // el que falla se sepa y no se cuente como «0 en hangares» (B7). Lo anterior se queda en pantalla
-  // mientras llega lo nuevo. ⚠️ No `get_assets_detail_global`: se salta en silencio al personaje
-  // que falla, y resuelve nombres que aquí no se enseñan (lo lento).
+  // Los hangares, SOLO al abrir Posible o el Planificador (Producción no los espera): personaje a
+  // personaje, para que el que falla se sepa y no se cuente como «0 en hangares» (B7). Lo anterior
+  // se queda en pantalla mientras llega lo nuevo. ⚠️ No `get_assets_detail_global`: se salta en
+  // silencio al personaje que falla, y resuelve nombres que aquí no se enseñan (lo lento).
+  // ⚠️ Depende de `quiereHangares`, NO de `pestana`: pasar de Posible al Planificador no tiene que
+  // leerlos otra vez (una sola lectura compartida, brief 3A).
   useEffect(() => {
-    if (pestana !== "posible" || !schematics) return;
+    if (!quiereHangares || !schematics) return;
     const ids = [...new Set(Object.values(schematics).map((s) => s.out[0]))];
     const cola = clavePersonajes ? clavePersonajes.split(",").map(Number) : [];
     let vivo = true;
@@ -188,7 +194,7 @@ export function PlanetologiaView({
     return () => {
       vivo = false;
     };
-  }, [pestana, schematics, clavePersonajes]);
+  }, [quiereHangares, schematics, clavePersonajes]);
 
   /** La cuenta de la red (src/piFlujo.ts). Si lanza (un ciclo en los esquemas: dato roto), se
    *  ENSEÑA el error: una pestaña en blanco o a ceros diría que no produces nada. */
@@ -205,9 +211,10 @@ export function PlanetologiaView({
     }
   }, [planets, details, schematics, prices, umbral]);
 
-  /** Posible (src/piPosible.ts): solo con la pestaña abierta. */
+  /** Posible (src/piPosible.ts): con Posible o el Planificador abiertos (lo guardado del
+   *  Planificador es el de Posible, B1: una sola cuenta). */
   const posible = useMemo(() => {
-    if (pestana !== "posible" || !planets || !schematics || !flujo || !("ok" in flujo)) return null;
+    if (!quiereHangares || !planets || !schematics || !flujo || !("ok" in flujo)) return null;
     const outIdx = buildOutIndex(schematics);
     const nombre = (t: number) => nombrePi(t, schematics, outIdx, p0table);
     const r = calcularPosible({
@@ -221,24 +228,12 @@ export function PlanetologiaView({
       nombre,
     });
     return { r, nombre };
-  }, [pestana, planets, schematics, flujo, details, p0table, prices, personajesVista, hangares]);
+  }, [quiereHangares, planets, schematics, flujo, details, p0table, prices, personajesVista, hangares]);
+  const colonias = useMemo(
+    () => (planets ?? []).map((p) => ({ planet: p, detalle: details.get(`${p.character_id}:${p.planet_id}`) ?? null })),
+    [planets, details],
+  );
 
-  // Lo que TÚ tienes hoy: tipos de planeta, P0 que extraes, productos que fabricas.
-  // Alimenta el diff del planificador inverso ("te falta X").
-  // Sale de la misma cuenta que Producción: P0 = el de cualquier extractor con programa (también
-  // caducado, como antes); productos = los de cualquier fábrica con esquema conocido, tenga ruta o no.
-  const mine: PiMio = useMemo(() => {
-    const planetTypes = new Set<string>();
-    const p0 = new Set<number>();
-    const outputs = new Set<number>();
-    for (const p of planets ?? []) if (p.planet_type) planetTypes.add(p.planet_type);
-    if (flujo && "ok" in flujo)
-      for (const c of flujo.ok.colonias) {
-        for (const e of c.extraccion) if (e.tipo != null) p0.add(e.tipo);
-        for (const g of c.grupos) outputs.add(g.producto);
-      }
-    return { planetTypes, p0, outputs };
-  }, [planets, flujo]);
 
   if (!planets) return <p className="muted">{busy ? tr("Cargando colonias…") : tr("Sin datos.")}</p>;
   if (planets.length === 0)
@@ -297,7 +292,29 @@ export function PlanetologiaView({
             />
           )
         ))}
-      {pestana === "cadenas" && <PiCadenas schematics={schematics ?? {}} p0table={p0table} mine={mine} />}
+      {pestana === "planificador" &&
+        (schematics == null || flujo == null ? (
+          <p className="muted">{tr("Cargando colonias…")}</p>
+        ) : Object.keys(schematics).length === 0 ? (
+          <div className="ko-franja ojo">{tr("No se pudieron leer los esquemas de PI (pi_schematics.json).")}</div>
+        ) : "error" in flujo ? (
+          <div className="ko-franja ojo">{flujo.error}</div>
+        ) : (
+          posible && (
+            <PiPlanificadorVista
+              esquemas={schematics}
+              p0table={p0table}
+              flujo={flujo.ok}
+              guardado={posible.r.guardado}
+              colonias={colonias}
+              precios={prices}
+              preciosError={preciosError}
+              characters={characters}
+              indicePlanetas={indicePlanetas}
+              nombre={posible.nombre}
+            />
+          )
+        ))}
       {pestana === "historico" && (
         <PiHistorico
           subject={subject}
