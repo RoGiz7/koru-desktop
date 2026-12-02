@@ -14,7 +14,7 @@ import { tr } from "./i18n";
 import { fmtAgo, fmtIsk, fmtSp, typeIcon } from "./format";
 import type { Character, PiSchematic } from "./types";
 import type { PiColonia, PiFlujo, PiProducto } from "./piFlujo";
-import { buildOutIndex, fmtCant, fmtHours, fmtPct, healthClass, nombrePi, planetaTypeId, type P0Planets } from "./piComun";
+import { buildOutIndex, fmtCant, fmtHours, fmtPct, healthClass, nombrePi, nombreTipoPlaneta, planetaTypeId, type P0Planets } from "./piComun";
 import { nombrePlaneta } from "./planetas";
 
 type Linea = { texto: string; cls?: "ko-ojo" };
@@ -232,7 +232,7 @@ export function PiProduccionTablas({
                         <span className="ko-rejilla-nombre">{tituloColonia(c)}</span>
                         <br />
                         <span className="muted small" style={{ textTransform: "capitalize" }}>
-                          {tr(c.planet.planet_type)} · {tr("nivel")} {c.planet.upgrade_level}
+                          {nombreTipoPlaneta(c.planet.planet_type, p0table)} · {tr("nivel")} {c.planet.upgrade_level}
                         </span>
                       </span>
                     </span>

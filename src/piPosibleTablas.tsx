@@ -4,7 +4,7 @@
 // brief dice que no se invente.
 import { tr } from "./i18n";
 import { fmtSp, typeIcon } from "./format";
-import { fmtCant } from "./piComun";
+import { fmtCant, type P0Planets } from "./piComun";
 import type { ResultadoPosible } from "./piPosible";
 import { avisosHangares, partido, pistaTexto, valorTexto } from "./piPosibleVista";
 
@@ -14,12 +14,14 @@ export function PiPosibleTablas({
   nombrePj,
   indicePlanetas,
   preciosError,
+  p0table,
 }: {
   r: ResultadoPosible;
   nombre: (t: number) => string;
   nombrePj: (id: number) => string;
   indicePlanetas: ReadonlyMap<number, number> | null;
   preciosError: string | null;
+  p0table: P0Planets | null;
 }) {
   const g = r.guardado;
   const cosa = (t: number) => (
@@ -106,7 +108,7 @@ export function PiPosibleTablas({
                         <td>{p.yaSobran.map(nombre).join(", ")}</td>
                         {k === 0 && (
                           <td rowSpan={gr.productos.length} className="small">
-                            {pistaTexto(gr.pista, nombre, indicePlanetas)}
+                            {pistaTexto(gr.pista, nombre, indicePlanetas, p0table)}
                           </td>
                         )}
                       </tr>

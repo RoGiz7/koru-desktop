@@ -44,9 +44,6 @@ Plasmoide, 1); «y 2 más a los que les faltan dos insumos». Comprobado en `ver
    aparte: Posible no los usa.
 2. **Aduanas: sin comprobar** si ESI enseña lo que hay dentro. En la copia de la BD del 02-12 no
    salió ninguna fila que lo pareciera. En pantalla no se dice nada.
-3. **El tipo de planeta de la pista sale en inglés también en castellano** («barren, gas»): es la
-   cadena de ESI, y su entrada de `i18n.ts` es la clave misma (`barren: "barren"`): en castellano
-   `tr` devuelve la clave. Así sale en toda Planetología, no solo aquí.
 
 ## ▶ ANTES (02-12, tarde) · Planetología 1: CERRADA con datos reales y SUBIDA (`573d7e5`)
 

@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { tr, getLang } from "./i18n";
 import { fmtSp, typeIcon } from "./format";
 import type { PiSchematic } from "./types";
-import { buildOutIndex, nombreP0, p0Footprint, tierOf, type P0Planets, type PiMio } from "./piComun";
+import { buildOutIndex, nombreP0, nombreTipoPlaneta, p0Footprint, tierOf, type P0Planets, type PiMio } from "./piComun";
 
 /** La pestaña Cadenas: el explorador y el planificador inverso, tal cual estaban. El objetivo del
  *  planificador vive aquí porque lo comparten los dos (pulsar un producto en el explorador lo
@@ -237,7 +237,7 @@ function InversePlanner({
                     {tr(r.name)}
                   </td>
                   <td>{fmtSp(Math.round(r.qty))}</td>
-                  <td className="muted">{r.planets.map((pk) => tr(pk)).join(", ")}</td>
+                  <td className="muted">{r.planets.map((pk) => nombreTipoPlaneta(pk, p0table)).join(", ")}</td>
                   <td>{r.haveP0 ? "✓" : r.havePlanet ? "◐" : "✗"}</td>
                 </tr>
               ))}

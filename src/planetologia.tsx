@@ -293,6 +293,7 @@ export function PlanetologiaView({
               indicePlanetas={indicePlanetas}
               precios={prices}
               preciosError={preciosError}
+              p0table={p0table}
             />
           )
         ))}

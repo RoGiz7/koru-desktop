@@ -20,6 +20,14 @@
 # de los 15, o su nombre inglés no es el de market_types.json, FALLA: no se escribe una tabla a
 # medias. ⚠️ sde_check.py solo descubre `extract_*.py`: este no sale en su lista, así que con un SDE
 # nuevo hay que lanzarlo a mano (está en el orden de regeneración de CLAUDE.md).
+#
+# Nombre en ESPAÑOL de los ocho TIPOS DE PLANETA (campo `planets[k].es`, 02-12): del mismo
+# `types.jsonl`, grupo 7, con los typeIDs de las colonias (los de PLANETA_TYPEID en src/piComun.ts;
+# la otra tanda del SDE con los mismos nombres —56018…, 30889, 73911— no es la de las colonias).
+# Antes la pantalla decía «barren, gas» también en castellano: la clave de ESI pasada por `tr`.
+# ⚠️ El nombre NO viene siempre igual: seis son «Planeta (baldío)» y dos «Planeta de lava» /
+# «Planeta de plasma». Se toma lo de dentro del paréntesis o lo que sigue a «Planeta de »; otra
+# forma, o un inglés que no sea «Planet (<Clave>)», FALLA.
 
 import glob
 import json
@@ -47,10 +55,25 @@ P0_TO_PLANETS = {
     "Suspended Plasma":  ["lava", "plasma", "storm"],
 }
 
+# typeID de cada tipo de planeta de colonia (los mismos que PLANETA_TYPEID en src/piComun.ts).
+PLANET_TYPEIDS = {
+    "temperate": 11, "ice": 12, "gas": 13, "oceanic": 2014,
+    "lava": 2015, "barren": 2016, "storm": 2017, "plasma": 2063,
+}
+
 PLANET_NAMES_EN = {
     "barren": "Barren", "gas": "Gas", "ice": "Ice", "lava": "Lava",
     "oceanic": "Oceanic", "plasma": "Plasma", "storm": "Storm", "temperate": "Temperate",
 }
+
+
+def nombre_tipo_es(es: str) -> str | None:
+    """«Planeta (baldío)» -> «baldío»; «Planeta de lava» -> «lava»; otra forma -> None."""
+    if es.startswith("Planeta (") and es.endswith(")"):
+        return es[len("Planeta ("):-1]
+    if es.startswith("Planeta de "):
+        return es[len("Planeta de "):]
+    return None
 
 
 def main() -> int:
@@ -73,10 +96,11 @@ def main() -> int:
         print("ERROR: no encuentro el SDE en ../documentacion/sde-source/*jsonl.zip", file=sys.stderr)
         return 1
     nombres = {}
+    ids_planeta = {str(v) for v in PLANET_TYPEIDS.values()}
     with zipfile.ZipFile(zips[-1]) as z, z.open("types.jsonl") as f:
         for line in f:
             t = json.loads(line)
-            if str(t["_key"]) in p0:
+            if str(t["_key"]) in p0 or str(t["_key"]) in ids_planeta:
                 nombres[str(t["_key"])] = t.get("name") or {}
     for tid, rec in p0.items():
         n = nombres.get(tid, {})
@@ -86,8 +110,20 @@ def main() -> int:
             return 1
         p0[tid] = {"en": rec["en"], "es": n["es"], "planets": rec["planets"]}
 
+    # Nombre en español de cada tipo de planeta.
+    planeta_es = {}
+    for pk, tid in PLANET_TYPEIDS.items():
+        n = nombres.get(str(tid), {})
+        es = nombre_tipo_es(n.get("es") or "")
+        if n.get("en") != f"Planet ({PLANET_NAMES_EN[pk]})" or not es:
+            print(f"ERROR: el SDE da para el planeta {tid} en={n.get('en')!r} es={n.get('es')!r} "
+                  f"(se esperaba 'Planet ({PLANET_NAMES_EN[pk]})' y 'Planeta (…)' o 'Planeta de …')",
+                  file=sys.stderr)
+            return 1
+        planeta_es[pk] = es
+
     # Inversa planeta -> [typeIDs de P0].
-    planets = {k: {"en": v, "p0": []} for k, v in PLANET_NAMES_EN.items()}
+    planets = {k: {"en": v, "es": planeta_es[k], "p0": []} for k, v in PLANET_NAMES_EN.items()}
     for tid, rec in p0.items():
         for pk in rec["planets"]:
             planets[pk]["p0"].append(int(tid))

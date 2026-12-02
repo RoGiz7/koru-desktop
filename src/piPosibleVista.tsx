@@ -10,7 +10,7 @@ import { tr } from "./i18n";
 import { fmtIsk, fmtSp, typeIcon } from "./format";
 import type { Character } from "./types";
 import { Kpi } from "./charts";
-import { fmtCant } from "./piComun";
+import { fmtCant, nombreTipoPlaneta, type P0Planets } from "./piComun";
 import { nombrePlaneta } from "./planetas";
 import type { CandidatoB, CompletoA, GrupoFaltaUno, PistaA, ResultadoPosible } from "./piPosible";
 import { usePref } from "./usePref";
@@ -37,15 +37,16 @@ export function pistaTexto(
   p: PistaA,
   nombre: (t: number) => string,
   indicePlanetas: ReadonlyMap<number, number> | null,
+  p0table: P0Planets | null,
 ): string {
   if (p.clase === "gastas")
     return p.en.length > 0 ? `${tr("Lo gastas todo en")} ${p.en.map(nombre).join(", ")}` : tr("Lo gastas todo");
   if (p.clase === "fabrica") return `${tr("Se fabrica con")} ${p.insumos.map(nombre).join(", ")}`;
-  const tipos = p.tiposPlaneta.map((t) => tr(t)).join(", ");
+  const tipos = p.tiposPlaneta.map((t) => nombreTipoPlaneta(t, p0table)).join(", ");
   let s = `${tr("Sale de")} ${nombre(p.p0)} · ${tr("en planetas")} ${tipos}`;
   if (p.colonias.length > 0)
     s += `. ${tr("Ya tienes colonia en")} ${p.colonias
-      .map((pl) => nombrePlaneta(pl.system_name, pl.planet_id, indicePlanetas) ?? `${pl.system_name ?? `#${pl.system_id}`} · ${tr(pl.planet_type)}`)
+      .map((pl) => nombrePlaneta(pl.system_name, pl.planet_id, indicePlanetas) ?? `${pl.system_name ?? `#${pl.system_id}`} · ${nombreTipoPlaneta(pl.planet_type, p0table)}`)
       .join(", ")}`;
   return s;
 }
@@ -87,6 +88,7 @@ export function PiPosibleVista({
   indicePlanetas,
   precios,
   preciosError,
+  p0table,
 }: {
   r: ResultadoPosible;
   nombre: (t: number) => string;
@@ -95,6 +97,8 @@ export function PiPosibleVista({
   /** Solo para decir de cuántos guardados falta el precio: la cuenta ya los tiene. */
   precios: ReadonlyMap<number, number>;
   preciosError: string | null;
+  /** Para el nombre de los tipos de planeta de la pista. */
+  p0table: P0Planets | null;
 }) {
   // La MISMA clave que Producción: quien elige Tablas, la ve en las dos pestañas.
   const [vista, setVista] = usePref<VistaPi>("koru-pi-vista", "visual", esVista);
@@ -153,6 +157,7 @@ export function PiPosibleVista({
           nombrePj={nombrePj}
           indicePlanetas={indicePlanetas}
           preciosError={preciosError}
+          p0table={p0table}
         />
       ) : (
         <>
@@ -184,7 +189,7 @@ export function PiPosibleVista({
                     <span className="ko-etiqueta">{tr("Abriría")}</span>
                   </div>
                   {r.faltaUno.map((gr) => (
-                    <FilaFaltaUno key={gr.insumo} g={gr} nombre={nombre} indicePlanetas={indicePlanetas} />
+                    <FilaFaltaUno key={gr.insumo} g={gr} nombre={nombre} indicePlanetas={indicePlanetas} p0table={p0table} />
                   ))}
                 </div>
               )}
@@ -307,10 +312,12 @@ function FilaFaltaUno({
   g,
   nombre,
   indicePlanetas,
+  p0table,
 }: {
   g: GrupoFaltaUno;
   nombre: (t: number) => string;
   indicePlanetas: ReadonlyMap<number, number> | null;
+  p0table: P0Planets | null;
 }) {
   return (
     <div className="ko-rejilla-fila" style={{ gridTemplateColumns: "minmax(16rem, 1.2fr) minmax(16rem, 1.6fr)" }}>
@@ -323,7 +330,7 @@ function FilaFaltaUno({
               {tr("Con")} {nombre(g.insumo)} {tr("abrirías")} {fmtSp(g.productos.length)}
             </div>
             <div className="ko-rejilla-nota">{g.motivo === "gastasTodo" ? tr("Lo gastas todo") : tr("No lo produces")}</div>
-            <div className="ko-rejilla-nota">{pistaTexto(g.pista, nombre, indicePlanetas)}</div>
+            <div className="ko-rejilla-nota">{pistaTexto(g.pista, nombre, indicePlanetas, p0table)}</div>
           </div>
         </div>
       </div>

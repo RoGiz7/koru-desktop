@@ -33,6 +33,7 @@ import {
   healthClass,
   hoursUntil,
   nombrePi,
+  nombreTipoPlaneta,
   planetaTypeId,
   type P0Planets,
 } from "./piComun";
@@ -163,7 +164,7 @@ export function PiProduccion({
     `#${c.planet.system_id}`;
   const nombreColonia = (c: PiColonia) =>
     nombrePlaneta(c.planet.system_name, c.planet.planet_id, indicePlanetas) ??
-    `${c.planet.system_name ?? `#${c.planet.system_id}`} · ${tr(c.planet.planet_type)}`;
+    `${c.planet.system_name ?? `#${c.planet.system_id}`} · ${nombreTipoPlaneta(c.planet.planet_type, p0table)}`;
   const nombresColonias = (claves: string[]) =>
     claves.map((k) => (porClave.get(k) ? nombreColonia(porClave.get(k)!) : k)).join(", ");
 
@@ -506,7 +507,7 @@ export function PiProduccion({
                           <div>
                             <div className="ko-rejilla-titulo">{tituloColonia(c)}</div>
                             <div className="ko-rejilla-nota" style={{ textTransform: "capitalize" }}>
-                              {tr(c.planet.planet_type)} · {tr("nivel")} {c.planet.upgrade_level}
+                              {nombreTipoPlaneta(c.planet.planet_type, p0table)} · {tr("nivel")} {c.planet.upgrade_level}
                             </div>
                             <div className={`ko-rejilla-nota ${est.cls}`}>{est.texto}</div>
                           </div>

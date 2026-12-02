@@ -643,15 +643,8 @@ const EN: Record<string, string> = {
   "No se pudo leer el catálogo de planetas: las colonias salen sin su número": "Couldn't read the planet catalog: colonies are shown without their number",
   "Lo que produces (verde), lo que podrías hacer con tus insumos (ámbar) y lo que te falta (gris).":
     "What you produce (green), what you could make from your inputs (amber), and what you're missing (gray).",
-  // Tipos de planeta (ESI planet_type, en minúsculas)
-  barren: "barren",
-  gas: "gas",
-  ice: "ice",
-  lava: "lava",
-  oceanic: "oceanic",
-  plasma: "plasma",
-  storm: "storm",
-  temperate: "temperate",
+  // Tipos de planeta: ya no van aquí. Salen del SDE (pi_p0_planets.json, `nombreTipoPlaneta` en
+  // piComun.ts); estas entradas eran la clave misma y en castellano salían en inglés.
   // --- Cazador: fichar por nombre (Fase 3.5, 0.26.0) ---
   "Nadie con ese nombre entre tus aprendidos.": "Nobody by that name among your learned hostiles.",
   "Fichar por nombre (ESI)": "File by name (ESI)",

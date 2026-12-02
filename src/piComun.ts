@@ -91,8 +91,20 @@ export type P0Planets = {
   /** `es` desde el 02-12 (lo saca build_pi_p0_planets.py del SDE). Opcional: un fichero viejo en
    *  caché no lo trae, y entonces sale el inglés. */
   p0: Record<string, { en: string; es?: string; planets: string[] }>;
-  planets: Record<string, { en: string; p0: number[] }>;
+  /** `es` desde el 02-12 (build_pi_p0_planets.py, del SDE). Opcional por lo mismo que en `p0`. */
+  planets: Record<string, { en: string; es?: string; p0: number[] }>;
 };
+
+/** El nombre de un tipo de planeta (la cadena de ESI, «barren») en el idioma de la pantalla:
+ *  «baldío» / «barren». ⚠️ Antes era `tr(planet_type)`, y la entrada de i18n era la clave misma
+ *  (`barren: "barren"`): en castellano salía en inglés. Sin la tabla aún cargada, o con un fichero
+ *  viejo sin `es`, sale la cadena de ESI: se ve, no se inventa. */
+export function nombreTipoPlaneta(tipo: string | null | undefined, p0table: P0Planets | null): string {
+  if (!tipo) return "";
+  const rec = p0table?.planets[tipo.toLowerCase()];
+  if (!rec) return tipo;
+  return getLang() === "en" ? rec.en.toLowerCase() : (rec.es ?? tipo);
+}
 
 export type SchemRec = Record<string, PiSchematic>;
 
