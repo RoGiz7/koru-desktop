@@ -4,9 +4,9 @@
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (02-12, noche tarde) · Planetología 3A, «Planificador»: en local y SIN push; SIN ver en pantalla
+## ▶ RETOMAR AQUÍ (02-12, noche tarde) · Planetología 3A, «Planificador»: en local y SIN push; visto una vez en pantalla
 
-**Estado:** cinco commits encima de `8264532` (lo que hay en `origin/main`), de `f502c25` al de
+**Estado:** once commits encima de `8264532` (lo que hay en `origin/main`), de `f502c25` al de
 este HANDOFF. **Sin push.** El brief es `documentacion/brief-planetologia-3a-planificador.md`
 (no sube); su sección final, «Decisión tras el paso 1», manda sobre lo de arriba (la S4 corregida).
 
@@ -17,14 +17,16 @@ producción?». Dos modos que no se mezclan:
   fábrica, «como mínimo» con las fábricas que digas.
 - **Sostenido** (cada hora): la cadena hasta el P0, qué tienes de cada cosa (lo producido menos lo
   que se llevan tus fábricas de otras cadenas) y qué te falta montar: «+N fábricas <clase>» si falta
-  capacidad, «a las que tienes les falta insumo» si están frenadas y no llegan, «Cubierto» si llega.
+  capacidad, «las que tienes van al N %» si están frenadas y no llegan, «Cubierto» si llega.
 
 **Piezas:**
 - **`src/piPlanificador.ts`** (la cuenta, pura) con **`scripts/verificar_pi_planificador.mjs`**
-  (69/69): los casos fijos del brief a la unidad (máximo 37 = 7 + 30; 3 h con 10 fábricas; el
+  (81/81): los casos fijos del brief a la unidad (máximo 37 = 7 + 30; 3 h con 10 fábricas; el
   sostenido a 6/h, 144/día, 1.008/semana), los (a)-(d) de la S4, 400 redes al azar para la
   invariante («nunca ni una cosa ni la otra con tienes < pide») y controles que tienen que fallar.
   El sostenido se prueba con colonias contadas por `calcularPiFlujo` y los esquemas reales.
+  También el detalle de L5 («siguiente», del bloque «Para fabricar más») y la lectura de las casillas.
+- **`src/piCasilla.ts`**: de lo escrito en una casilla solo cuentan los dígitos («87.929» es 87929).
 - **`src/piPlanificadorVista.tsx`** (selector, cifras, Visual) y **`src/piPlanificadorTablas.tsx`**.
   Mismo selector Visual / Tablas (`koru-pi-vista`). Todo con `usePref` (`koru-pi-plan-*`).
 - **La pestaña Cadenas se fue**: su rejilla por nivel es ahora «Quiero conseguir», en neutro. Fuera
@@ -33,8 +35,13 @@ producción?». Dos modos que no se mezclan:
 - **Los hangares** se leen al abrir Posible O el Planificador, una sola lectura: el efecto depende
   de `quiereHangares`, no de la pestaña.
 
-**Comprobado** solo en Node (pintado con colonias inventadas, los dos modos, los dos idiomas,
-precios de una parte). **Falta verlo en pantalla con datos reales.**
+**Visto en pantalla por RoGiz7 (02-12, 19:15 y 19:20)** —la cuenta bien en los dos modos, rehecha
+a mano— y arreglado, un commit por punto: la casilla leía «87.929» como 87 (`a66341a`, eran
+`type="number"`); fuera las filas con «pide 0» (`cbaa737`); el bloque «Para fabricar más» con lo que
+le falta al ciclo siguiente (`fa9a567`: la cuenta devuelve además `siguiente` y `ritmoHora`, sin
+cambiar ninguna cifra, decidido por RoGiz7); la línea dice el máximo y lo pedido (`90777c0`); y
+Sostenido en neutro, con «van al N %» y la falta restada con el redondeo de las cifras de al lado
+(`2e9e3a4`). **Esos cinco arreglos, aún sin ver en pantalla.**
 
 ⏳ **PENDIENTE del Planificador** (apuntado, sin hacer):
 1. **Con los esquemas reales, cada P0 lo consume un solo esquema P1**: lo que se llevan «otras
