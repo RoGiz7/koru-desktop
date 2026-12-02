@@ -6,7 +6,7 @@ import { tr } from "./i18n";
 import { fmtSp, typeIcon } from "./format";
 import { fmtCant, type P0Planets } from "./piComun";
 import type { ResultadoPosible } from "./piPosible";
-import { avisosHangares, partido, pistaTexto, valorTexto } from "./piPosibleVista";
+import { avisosHangares, duracionTexto, partido, pistaTexto, valorTexto } from "./piPosibleVista";
 
 export function PiPosibleTablas({
   r,
@@ -164,7 +164,7 @@ export function PiPosibleTablas({
                   <td className="num">{valorTexto(c.valorInsumos, preciosError, "ISK")}</td>
                   <td className="small">
                     <div>
-                      {tr("manda")} {nombre(c.manda)} · {fmtCant(c.horasUnaFabrica)} h {tr("de una fábrica")}
+                      {tr("manda")} {nombre(c.manda)} · {duracionTexto(c.horasUnaFabrica)} {tr("de una fábrica")}
                     </div>
                     {c.usaGuardadoQueAlimenta.length > 0 && (
                       <div className="ko-ojo">

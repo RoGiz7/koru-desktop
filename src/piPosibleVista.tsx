@@ -25,6 +25,14 @@ export function valorTexto(v: number | null, preciosError: string | null, unidad
   return v == null ? `— (${tr("sin precio")})` : `${fmtIsk(v)} ${unidad}`;
 }
 
+/** Cuánto dura algo: hasta 48 h, en horas («41 h»); por encima, en días enteros hacia abajo («571
+ *  días»). Con hangares de cientos de miles de unidades salía «13.709 h», que no se lee. Hacia abajo
+ *  porque es lo que te da para seguro: 49 h son 2 días, no 3. */
+export function duracionTexto(horas: number): string {
+  if (horas <= 48) return `${fmtCant(horas)} h`;
+  return `${fmtSp(Math.floor(horas / 24))} ${tr("días")}`;
+}
+
 /** «500 en planetas · 120 en hangares», «todo en planetas» o «todo en hangares». */
 export function partido(enPlanetas: number, enHangares: number): string {
   if (enHangares === 0) return tr("todo en planetas");
@@ -385,7 +393,7 @@ function FilaGuardado({
           {fmtSp(c.ciclos)} {c.ciclos === 1 ? tr("ciclo") : tr("ciclos")} · {fmtSp(c.unidades)} {tr("unidades")}
         </div>
         <div className="ko-rejilla-nota">
-          {fmtCant(c.horasUnaFabrica)} h {tr("de una fábrica")} · {tr("manda")} {nombre(c.manda)}, {tr("que se acaba antes")}
+          {duracionTexto(c.horasUnaFabrica)} {tr("de una fábrica")} · {tr("manda")} {nombre(c.manda)}, {tr("que se acaba antes")}
         </div>
         <LineaValor fabricado={c.valor} insumos={c.valorInsumos} unidad="ISK" preciosError={preciosError} />
         {c.usaGuardadoQueAlimenta.length > 0 && (
