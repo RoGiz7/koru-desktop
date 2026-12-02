@@ -1,6 +1,7 @@
 // Planetología: el armazón. Carga los datos (colonias con su detalle, esquemas, precios) y
-// reparte la sección en pestañas: Producción (por defecto), Cadenas e Histórico. Lo de dentro de
-// cada pestaña vive en su fichero (piProduccion, piCadenas, piHistorico); lo común, en piComun.
+// reparte la sección en pestañas: Producción (por defecto), Posible, Cadenas e Histórico. Lo de
+// dentro de cada pestaña vive en su fichero (piProduccion, piPosibleVista, piCadenas, piHistorico);
+// lo común, en piComun.
 // La pestaña elegida se recuerda (`koru-pi-pestana`).
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -8,20 +9,40 @@ import { tr } from "./i18n";
 import type { Character, Planet, PlanetDetail, PiSchematic } from "./types";
 import { loadJson } from "./staticJson";
 import { usePref } from "./usePref";
-import { umbralCaducidad, type P0Planets, type PiMio } from "./piComun";
+import { buildOutIndex, nombrePi, umbralCaducidad, type P0Planets, type PiMio } from "./piComun";
 import { calcularPiFlujo, type PiFlujo } from "./piFlujo";
 import { descodificarIndicePlanetas, type IndicePlanetasCrudo } from "./planetas";
 import { PiProduccion } from "./piProduccion";
+import { calcularPosible, type FalloHangar } from "./piPosible";
+import { PiPosibleVista } from "./piPosibleVista";
+import { esFaltaPermiso } from "./errores";
 import { PiCadenas } from "./piCadenas";
 import { PiHistorico } from "./piHistorico";
 
-type PestanaPi = "produccion" | "cadenas" | "historico";
-const PESTANAS: PestanaPi[] = ["produccion", "cadenas", "historico"];
+type PestanaPi = "produccion" | "posible" | "cadenas" | "historico";
+const PESTANAS: PestanaPi[] = ["produccion", "posible", "cadenas", "historico"];
 const esPestana = (v: unknown): v is PestanaPi => PESTANAS.includes(v as PestanaPi);
 /** El rótulo, con `tr` de LITERALES y al pintar: `tr(variable)` se lo salta audit_i18n, y fuera
  *  de la función se quedaría en el idioma del arranque. */
 const rotulo = (p: PestanaPi) =>
-  p === "produccion" ? tr("Producción") : p === "cadenas" ? tr("Cadenas") : tr("Histórico");
+  p === "produccion"
+    ? tr("Producción")
+    : p === "posible"
+      ? tr("Posible")
+      : p === "cadenas"
+        ? tr("Cadenas")
+        : tr("Histórico");
+
+/** Lo que hay de PI en los hangares de los personajes de la vista (get_pi_hangar_stock). */
+type Hangares = {
+  porPersonaje: Map<number, Map<number, number>>;
+  fallos: FalloHangar[];
+  cargando: boolean;
+  /** Ya llegó una lectura (aunque ahora se esté pidiendo otra). */
+  leido: boolean;
+};
+/** Cuántos personajes a la vez: ESI va con su propio ritmo, y nueve de golpe no lo acortan. */
+const HANGARES_A_LA_VEZ = 3;
 
 export function PlanetologiaView({
   planets,
@@ -58,6 +79,14 @@ export function PlanetologiaView({
    *  la cuenta (`calcularPiFlujo`) las necesita; Producción las enseña y las cambia. */
   const [alertHours, setAlertHours] = useState<number[] | null>(null);
   const [avisosError, setAvisosError] = useState<string | null>(null);
+  const [hangares, setHangares] = useState<Hangares>({ porPersonaje: new Map(), fallos: [], cargando: false, leido: false });
+  /** Los personajes de la vista: en Global, todos; si no, el elegido. Sus hangares son los que
+   *  cuentan en Posible. */
+  const personajesVista = useMemo(
+    () => (subject == null || subject === "global" ? characters.map((c) => c.character_id) : [subject]),
+    [subject, characters],
+  );
+  const clavePersonajes = personajesVista.join(",");
   const umbral = umbralCaducidad(alertHours);
 
   useEffect(() => {
@@ -134,6 +163,40 @@ export function PlanetologiaView({
       .catch((e) => setPreciosError(String(e)));
   }, [details, schematics]);
 
+  // Los hangares, SOLO al abrir Posible (Producción no los espera): personaje a personaje, para que
+  // el que falla se sepa y no se cuente como «0 en hangares» (B7). Lo anterior se queda en pantalla
+  // mientras llega lo nuevo. ⚠️ No `get_assets_detail_global`: se salta en silencio al personaje
+  // que falla, y resuelve nombres que aquí no se enseñan (lo lento).
+  useEffect(() => {
+    if (pestana !== "posible" || !schematics) return;
+    const ids = [...new Set(Object.values(schematics).map((s) => s.out[0]))];
+    const cola = clavePersonajes ? clavePersonajes.split(",").map(Number) : [];
+    let vivo = true;
+    setHangares((h) => ({ ...h, cargando: true }));
+    const porPersonaje = new Map<number, Map<number, number>>();
+    const fallos: FalloHangar[] = [];
+    const trabajador = async () => {
+      for (let pj = cola.shift(); pj != null; pj = cola.shift()) {
+        try {
+          const r = await invoke<{ unidades: Record<string, number>; completa: boolean }>("get_pi_hangar_stock", {
+            characterId: pj,
+            ids,
+          });
+          porPersonaje.set(pj, new Map(Object.entries(r.unidades).map(([k, v]) => [Number(k), v])));
+          if (!r.completa) fallos.push({ personaje: pj, motivo: "incompleta" });
+        } catch (e) {
+          fallos.push({ personaje: pj, motivo: esFaltaPermiso(e) ? "permiso" : "error", detalle: String(e) });
+        }
+      }
+    };
+    Promise.all(Array.from({ length: Math.min(HANGARES_A_LA_VEZ, cola.length) }, trabajador)).then(() => {
+      if (vivo) setHangares({ porPersonaje, fallos, cargando: false, leido: true });
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [pestana, schematics, clavePersonajes]);
+
   /** La cuenta de la red (src/piFlujo.ts). Si lanza (un ciclo en los esquemas: dato roto), se
    *  ENSEÑA el error: una pestaña en blanco o a ceros diría que no produces nada. */
   const flujo = useMemo((): { ok: PiFlujo } | { error: string } | null => {
@@ -148,6 +211,24 @@ export function PlanetologiaView({
       return { error: String(e) };
     }
   }, [planets, details, schematics, prices, umbral]);
+
+  /** Posible (src/piPosible.ts): solo con la pestaña abierta. */
+  const posible = useMemo(() => {
+    if (pestana !== "posible" || !planets || !schematics || !flujo || !("ok" in flujo)) return null;
+    const outIdx = buildOutIndex(schematics);
+    const nombre = (t: number) => nombrePi(t, schematics, outIdx, p0table);
+    const r = calcularPosible({
+      productos: flujo.ok.productos,
+      colonias: planets.map((p) => ({ planet: p, detalle: details.get(`${p.character_id}:${p.planet_id}`) ?? null })),
+      esquemas: schematics,
+      p0table,
+      precios: prices,
+      personajesVista,
+      hangares: { porPersonaje: hangares.porPersonaje, fallos: hangares.fallos, cargando: !hangares.leido },
+      nombre,
+    });
+    return { r, nombre };
+  }, [pestana, planets, schematics, flujo, details, p0table, prices, personajesVista, hangares]);
 
   // Lo que TÚ tienes hoy: tipos de planeta, P0 que extraes, productos que fabricas.
   // Alimenta el diff del planificador inverso ("te falta X").
@@ -202,6 +283,24 @@ export function PlanetologiaView({
             avisosError={avisosError}
             setAvisosError={setAvisosError}
           />
+        ))}
+      {pestana === "posible" &&
+        (schematics == null || flujo == null ? (
+          <p className="muted">{tr("Cargando colonias…")}</p>
+        ) : Object.keys(schematics).length === 0 ? (
+          <div className="ko-franja ojo">{tr("No se pudieron leer los esquemas de PI (pi_schematics.json).")}</div>
+        ) : "error" in flujo ? (
+          <div className="ko-franja ojo">{flujo.error}</div>
+        ) : (
+          posible && (
+            <PiPosibleVista
+              r={posible.r}
+              nombre={posible.nombre}
+              characters={characters}
+              indicePlanetas={indicePlanetas}
+              preciosError={preciosError}
+            />
+          )
         ))}
       {pestana === "cadenas" && <PiCadenas schematics={schematics ?? {}} p0table={p0table} mine={mine} />}
       {pestana === "historico" && (

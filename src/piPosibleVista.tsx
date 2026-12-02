@@ -1,0 +1,355 @@
+// Planetología · Posible (tablero C del boceto): pinta lo que sale de `calcularPosible`
+// (src/piPosible.ts). No cuenta nada. Cifras y avisos comunes a Visual y Tablas; debajo, una u otra
+// según `koru-pi-vista`, el mismo selector que Producción.
+//
+// ⚠️ Corrige al boceto en dos sitios (brief de la fase 2): «a falta de uno» va agrupado POR EL
+//   INSUMO QUE FALTA, no una fila por producto (con datos reales eran quince filas, y lo que decide
+//   es qué insumo nuevo abre más); y «Guardado» es un valor en ISK, no una suma de unidades (unidades
+//   de P1 y de P4 no se suman).
+import { tr } from "./i18n";
+import { fmtIsk, fmtSp, typeIcon } from "./format";
+import type { Character } from "./types";
+import { Kpi } from "./charts";
+import { fmtCant } from "./piComun";
+import { nombrePlaneta } from "./planetas";
+import type { CandidatoB, CompletoA, GrupoFaltaUno, PistaA, ResultadoPosible } from "./piPosible";
+
+/** Lo que se dice de un valor: ISK/día o ISK, «—» si falta un precio (nunca 0). */
+export function valorTexto(v: number | null, preciosError: string | null, unidad: string): string {
+  if (preciosError) return "—";
+  return v == null ? `— (${tr("sin precio")})` : `${fmtIsk(v)} ${unidad}`;
+}
+
+/** «500 en planetas · 120 en hangares», «todo en planetas» o «todo en hangares». */
+export function partido(enPlanetas: number, enHangares: number): string {
+  if (enHangares === 0) return tr("todo en planetas");
+  if (enPlanetas === 0) return tr("todo en hangares");
+  return `${fmtSp(enPlanetas)} ${tr("en planetas")} · ${fmtSp(enHangares)} ${tr("en hangares")}`;
+}
+
+/** La pista de un insumo que falta (A7), en una línea. Sin prometer que quepa. */
+export function pistaTexto(
+  p: PistaA,
+  nombre: (t: number) => string,
+  indicePlanetas: ReadonlyMap<number, number> | null,
+): string {
+  if (p.clase === "gastas")
+    return p.en.length > 0 ? `${tr("Lo gastas todo en")} ${p.en.map(nombre).join(", ")}` : tr("Lo gastas todo");
+  if (p.clase === "fabrica") return `${tr("Se fabrica con")} ${p.insumos.map(nombre).join(", ")}`;
+  const tipos = p.tiposPlaneta.map((t) => tr(t)).join(", ");
+  let s = `${tr("Sale de")} ${nombre(p.p0)} · ${tr("en planetas")} ${tipos}`;
+  if (p.colonias.length > 0)
+    s += `. ${tr("Ya tienes colonia en")} ${p.colonias
+      .map((pl) => nombrePlaneta(pl.system_name, pl.planet_id, indicePlanetas) ?? `${pl.system_name ?? `#${pl.system_id}`} · ${tr(pl.planet_type)}`)
+      .join(", ")}`;
+  return s;
+}
+
+/** Los avisos del bloque B (B7) y si están cargando. Una sola franja ámbar por motivo. */
+export function avisosHangares(r: ResultadoPosible, nombrePj: (id: number) => string) {
+  const permiso = r.guardado.fallos.filter((f) => f.motivo === "permiso");
+  const noLeidos = r.guardado.fallos.filter((f) => f.motivo !== "permiso");
+  return (
+    <>
+      {noLeidos.length > 0 && (
+        <div className="ko-franja ojo">
+          {tr("No se pudieron leer los hangares de")} {fmtSp(noLeidos.length)}{" "}
+          {noLeidos.length === 1 ? tr("personaje") : tr("personajes")}: {tr("lo guardado puede ser más")} (
+          {noLeidos.map((f) => nombrePj(f.personaje)).join(", ")}).
+        </div>
+      )}
+      {permiso.length > 0 && (
+        <div className="ko-franja ojo">
+          {permiso.length === 1
+            ? `${tr("A 1 personaje le falta el permiso de assets")} (${nombrePj(permiso[0].personaje)}).`
+            : `${tr("A")} ${fmtSp(permiso.length)} ${tr("personajes les falta el permiso de assets")} (${permiso.map((f) => nombrePj(f.personaje)).join(", ")}).`}
+        </div>
+      )}
+      {r.guardado.hangaresCargando && <p className="muted small">{tr("Leyendo tus hangares…")}</p>}
+    </>
+  );
+}
+
+function Icono({ tid, peq }: { tid: number; peq?: boolean }) {
+  const px = peq ? 20 : 28;
+  return <img src={typeIcon(tid, 32)} alt="" width={px} height={px} />;
+}
+
+export function PiPosibleVista({
+  r,
+  nombre,
+  characters,
+  indicePlanetas,
+  preciosError,
+}: {
+  r: ResultadoPosible;
+  nombre: (t: number) => string;
+  characters: Character[];
+  indicePlanetas: ReadonlyMap<number, number> | null;
+  preciosError: string | null;
+}) {
+  const nombres = new Map(characters.map((c) => [c.character_id, c.name]));
+  const nombrePj = (id: number) => nombres.get(id) ?? `#${id}`;
+  const abreFaltaUno = r.faltaUno.reduce((s, g) => s + g.productos.length, 0);
+  const g = r.guardado;
+  const columnas = "minmax(13rem, 1fr) minmax(14rem, 1.3fr) minmax(14rem, 1.3fr)";
+
+  return (
+    <>
+      <div className="kpis">
+        <Kpi
+          label={tr("A tiro con lo que te sobra")}
+          value={fmtSp(r.completos.length)}
+          pie={`${tr("y")} ${fmtSp(abreFaltaUno)} ${tr("a falta de un insumo")}`}
+        />
+        <Kpi
+          label={tr("Te sobra cada hora")}
+          value={fmtSp(r.sobran.length)}
+          pie={
+            r.sobran.length > 0 && r.sobran.length <= 2
+              ? r.sobran.map((s) => nombre(s.tipo)).join(` ${tr("y")} `)
+              : r.sobran.length === 1
+                ? tr("producto")
+                : tr("productos")
+          }
+        />
+        <Kpi label={tr("A tiro con lo guardado")} value={fmtSp(g.candidatos.length)} pie={tr("Cantidad finita")} />
+        <Kpi
+          label={tr("Guardado")}
+          value={preciosError ? "—" : `${fmtIsk(g.valor)} ISK`}
+          pie={
+            preciosError
+              ? tr("No se pudieron cargar los precios")
+              : `${fmtSp(g.porTipo.length)} ${g.porTipo.length === 1 ? tr("producto") : tr("productos")} · ${tr("planetas y hangares")} · ${tr("precio medio")}${g.todoConPrecio ? "" : ` · ${tr("algún producto sin precio")}`}`
+          }
+        />
+      </div>
+
+      {
+        <>
+          {/* ---- A ---- */}
+          <h4 className="ko-etiqueta">{tr("Con lo que te sobra cada hora")}</h4>
+          {r.sobran.length === 0 ? (
+            <p className="muted">{tr("No te sobra nada del P1 en adelante")}</p>
+          ) : (
+            <>
+              <p className="muted small">
+                {tr("Cada uno, con todo tu excedente: es esto o lo otro, no se suman.")}
+              </p>
+              {r.completos.length > 0 && (
+                <div className="ko-rejilla">
+                  <div className="ko-rejilla-fila cab" style={{ gridTemplateColumns: columnas }}>
+                    <span className="ko-etiqueta">{tr("Podrías fabricar")}</span>
+                    <span className="ko-etiqueta">{tr("Necesita")}</span>
+                    <span className="ko-etiqueta">{tr("Te da para")}</span>
+                  </div>
+                  {r.completos.map((c) => (
+                    <FilaCompleto key={c.esquemaId} c={c} nombre={nombre} columnas={columnas} preciosError={preciosError} />
+                  ))}
+                </div>
+              )}
+              {r.faltaUno.length > 0 && (
+                <div className="ko-rejilla">
+                  <div className="ko-rejilla-fila cab" style={{ gridTemplateColumns: "minmax(16rem, 1.2fr) minmax(16rem, 1.6fr)" }}>
+                    <span className="ko-etiqueta">{tr("A falta de un insumo")}</span>
+                    <span className="ko-etiqueta">{tr("Abriría")}</span>
+                  </div>
+                  {r.faltaUno.map((gr) => (
+                    <FilaFaltaUno key={gr.insumo} g={gr} nombre={nombre} indicePlanetas={indicePlanetas} />
+                  ))}
+                </div>
+              )}
+              {r.faltaDosOMas > 0 && (
+                <p className="muted small">
+                  {tr("y")} {fmtSp(r.faltaDosOMas)} {tr("más a los que les faltan dos insumos")}
+                </p>
+              )}
+            </>
+          )}
+
+          {/* ---- B ---- */}
+          <h4 className="ko-etiqueta">{tr("Con lo que tienes guardado")}</h4>
+          <p className="muted small">
+            {tr("Lo de cada planeta es de la última vez que abriste la colonia en el juego; lo de los hangares, de la última lectura de tus assets.")}
+          </p>
+          {avisosHangares(r, nombrePj)}
+          {g.candidatos.length === 0 ? (
+            <p className="muted">{tr("Con lo guardado no llega a un ciclo de nada")}</p>
+          ) : (
+            <div className="ko-rejilla">
+              <div className="ko-rejilla-fila cab" style={{ gridTemplateColumns: columnas }}>
+                <span className="ko-etiqueta">{tr("Podrías fabricar")}</span>
+                <span className="ko-etiqueta">{tr("Con lo guardado")}</span>
+                <span className="ko-etiqueta">{tr("Te da para")}</span>
+              </div>
+              {g.candidatos.map((c) => (
+                <FilaGuardado key={c.esquemaId} c={c} nombre={nombre} columnas={columnas} preciosError={preciosError} />
+              ))}
+            </div>
+          )}
+        </>
+      }
+    </>
+  );
+}
+
+/** Lo fabricado y lo que valen sus insumos, las dos, sin restar (no sabemos impuestos de aduana ni
+ *  transporte, así que no es un beneficio). Sin ningún precio, «Sin precio» a secas. */
+function LineaValor({
+  fabricado,
+  insumos,
+  unidad,
+  preciosError,
+}: {
+  fabricado: number | null;
+  insumos: number | null;
+  unidad: string;
+  preciosError: string | null;
+}) {
+  if (preciosError) return null;
+  if (fabricado == null && insumos == null) return <div className="ko-rejilla-nota">{tr("Sin precio")}</div>;
+  return (
+    <div className="ko-rejilla-nota">
+      {tr("Valdría")} {valorTexto(fabricado, null, unidad)} · {tr("sus insumos")} {valorTexto(insumos, null, unidad)} ({tr("precio medio")})
+    </div>
+  );
+}
+
+function Producto({ tid, nombre, tier, salida }: { tid: number; nombre: string; tier: number; salida: number }) {
+  return (
+    <div className="ko-rejilla-cosa">
+      <Icono tid={tid} />
+      <div>
+        <div className="ko-rejilla-nombre">{nombre}</div>
+        <div className="ko-rejilla-nota">
+          P{tier} · {fmtSp(salida)} {tr("por ciclo")}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FilaCompleto({
+  c,
+  nombre,
+  columnas,
+  preciosError,
+}: {
+  c: CompletoA;
+  nombre: (t: number) => string;
+  columnas: string;
+  preciosError: string | null;
+}) {
+  return (
+    <div className="ko-rejilla-fila" style={{ gridTemplateColumns: columnas }}>
+      <Producto tid={c.producto} nombre={nombre(c.producto)} tier={c.tier} salida={c.salidaCiclo} />
+      <div>
+        {c.insumos.map((i) => (
+          <div key={i.tipo} className="ko-rejilla-cosa">
+            <Icono tid={i.tipo} peq />
+            <div>
+              <div className="ko-rejilla-nombre">{nombre(i.tipo)}</div>
+              <div className="ko-rejilla-nota">
+                {tr("Te sobran")} {fmtCant(i.sobraHora)}/h · {tr("pide")} {fmtCant(i.pideHora)}/h
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div>
+        <div className="ko-rejilla-valor">
+          {tr("Te da para")} {fmtSp(c.fabricas)} {c.fabricas === 1 ? tr("fábrica") : tr("fábricas")} · {fmtCant(c.productoHora)}/h
+        </div>
+        <div className="ko-rejilla-nota">
+          {tr("Manda")} {nombre(c.manda)}
+        </div>
+        <LineaValor fabricado={c.valorDia} insumos={c.valorInsumosDia} unidad={`ISK/${tr("día")}`} preciosError={preciosError} />
+      </div>
+    </div>
+  );
+}
+
+function FilaFaltaUno({
+  g,
+  nombre,
+  indicePlanetas,
+}: {
+  g: GrupoFaltaUno;
+  nombre: (t: number) => string;
+  indicePlanetas: ReadonlyMap<number, number> | null;
+}) {
+  return (
+    <div className="ko-rejilla-fila" style={{ gridTemplateColumns: "minmax(16rem, 1.2fr) minmax(16rem, 1.6fr)" }}>
+      <div className="ko-rejilla-cosa">
+        <Icono tid={g.insumo} />
+        <div>
+          <div className="ko-rejilla-nombre">
+            {tr("Con")} {nombre(g.insumo)} {tr("abrirías")} {fmtSp(g.productos.length)}
+          </div>
+          <div className="ko-rejilla-nota">{g.motivo === "gastasTodo" ? tr("Lo gastas todo") : tr("No lo produces")}</div>
+          <div className="ko-rejilla-nota">{pistaTexto(g.pista, nombre, indicePlanetas)}</div>
+        </div>
+      </div>
+      <div>
+        {g.productos.map((p) => (
+          <div key={p.esquemaId} className="ko-rejilla-cosa">
+            <Icono tid={p.producto} peq />
+            <div>
+              <div className="ko-rejilla-nombre">
+                {nombre(p.producto)} <span className="muted small">P{p.tier}</span>
+              </div>
+              <div className="ko-rejilla-nota">
+                {tr("ya te sobra")} {p.yaSobran.map(nombre).join(", ")}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FilaGuardado({
+  c,
+  nombre,
+  columnas,
+  preciosError,
+}: {
+  c: CandidatoB;
+  nombre: (t: number) => string;
+  columnas: string;
+  preciosError: string | null;
+}) {
+  return (
+    <div className="ko-rejilla-fila" style={{ gridTemplateColumns: columnas }}>
+      <Producto tid={c.producto} nombre={nombre(c.producto)} tier={c.tier} salida={c.salidaCiclo} />
+      <div>
+        {c.insumos.map((i) => (
+          <div key={i.tipo} className="ko-rejilla-cosa">
+            <Icono tid={i.tipo} peq />
+            <div>
+              <div className="ko-rejilla-nombre">
+                {nombre(i.tipo)} · {fmtSp(i.enPlanetas + i.enHangares)}
+              </div>
+              <div className="ko-rejilla-nota">{partido(i.enPlanetas, i.enHangares)}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div>
+        <div className="ko-rejilla-valor">
+          {fmtSp(c.ciclos)} {c.ciclos === 1 ? tr("ciclo") : tr("ciclos")} · {fmtSp(c.unidades)} {tr("unidades")}
+        </div>
+        <div className="ko-rejilla-nota">
+          {fmtCant(c.horasUnaFabrica)} h {tr("de una fábrica")} · {tr("manda")} {nombre(c.manda)}, {tr("que se acaba antes")}
+        </div>
+        <LineaValor fabricado={c.valor} insumos={c.valorInsumos} unidad="ISK" preciosError={preciosError} />
+        {c.usaGuardadoQueAlimenta.length > 0 && (
+          <div className="ko-rejilla-nota ko-ojo">
+            {tr("Usaría guardado que hoy alimenta a tus fábricas")} ({c.usaGuardadoQueAlimenta.map(nombre).join(", ")})
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
