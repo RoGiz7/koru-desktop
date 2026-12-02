@@ -114,14 +114,21 @@ Genéricas a propósito, para no inventar otras en el siguiente panel:
 | Clase | Qué es |
 |---|---|
 | `.ko-etiqueta` | Etiqueta pequeña en mayúsculas (regla 4). |
-| `.ko-cifras` > `.ko-cifra` | Franja de cifras del conjunto (regla 3), **la de toda la app**. Dentro: `.ko-etiqueta` (arriba), `.ko-cifra-valor` (con `.ko-cifra-de` para «de 3») y `.ko-cifra-pie`. El color del valor, solo si juzga: `.ko-cifra-valor.ok` / `.mal`. En React se pinta con `<Kpi label value tone pie>` (`src/charts.tsx`; `pie`, opcional, es la línea de debajo) dentro de un `.kpis`, que es la MISMA regla que `.ko-cifras` (comparten selector). En un panel estrecho, `.kpis.compacta`: misma pieza, sin ancho mínimo de celda y con la cifra más pequeña. |
+| `.ko-cifras` > `.ko-cifra` | Franja de cifras del conjunto (regla 3), **la de toda la app**. Dentro: `.ko-etiqueta` (arriba), `.ko-cifra-valor` (con `.ko-cifra-de` para «de 3») y `.ko-cifra-pie`. El color del valor, solo si juzga: `.ko-cifra-valor.ok` / `.mal` / `.ko-ojo`. En React se pinta con `<Kpi label value tone pie>` (`src/charts.tsx`; `tone` es `"pos"` verde, `"neg"` rojo u `"ojo"` ámbar, y sin tono neutro; `pie`, opcional, es la línea de debajo) dentro de un `.kpis`, que es la MISMA regla que `.ko-cifras` (comparten selector). En un panel estrecho, `.kpis.compacta`: misma pieza, sin ancho mínimo de celda y con la cifra más pequeña. |
 | `.ko-franja` (+ `.ojo`) | Franja de una línea; neutra, y ámbar solo con `.ojo`. |
 | `.ko-dato` (+ `.ok` / `.mal`) | El dato que decide, a la derecha (regla 2): `.ko-dato-valor` y `.ko-etiqueta`. |
 | `.ko-insignia` | Insignia que identifica, en neutro (regla 1: no en el acento). |
 | `.ko-ojo` · `.ko-mal` | Texto con juicio dentro de una línea neutra. |
 | `.ko-ico` | Icono de línea de la interfaz (un `<svg>` con `stroke="currentColor"`), sin color propio. |
+| `.ko-rejilla` | Rejilla de filas: una fila por elemento y una columna por etapa (nació en Planetología · Producción, una fila por colonia y una columna por tier). Las columnas cambian con los datos, así que el `grid-template-columns` lo pone el componente en cada `.ko-rejilla-fila`; lo demás, la pieza: `.cab` (cabecera, teñida), `.pulsable` / `.abierta`, `.ko-rejilla-grupo` (cabecera de un grupo, p. ej. un personaje), `.ko-rejilla-detalle` (lo que se abre debajo), `.ko-rejilla-cosa` (icono + nombre + cifra + notas), `.ko-rejilla-tesela` (48 px, `.peq` a 32; cuadrada y con el nombre al lado), `.ko-rejilla-nota` (con `.ko-ojo` / `.ko-mal`, que le ganan), `.ko-rejilla-total` y `.ko-rejilla-tabla` (una `.km-table` dentro del mismo marco, con `.num` a la derecha). Marco con la facción (línea de arriba y cabecera); dentro, neutro. |
 | `.section-header` | La cabecera de sección (una sola, en `App.tsx`): `.sh-title` en la tipografía de títulos y `.sh-subtitle` en gris. Debajo, una línea de 1 px en `--accent-border` de lado a lado: su única marca de facción. |
 | `.panel` | El marco: 1 px de `--border` y esquinas rectas. Solo el de fuera (`.stage > .panel`) lleva la línea de arriba en `--accent-border`; los paneles de dentro se quedan en neutro, para no poner un marco de facción dentro de otro. |
+
+**El tono «ojo» de la franja** (02-12): ámbar para lo que hay que mirar pero todavía no se pierde
+(«Caducan en menos de 24 h», «Fábricas sin ruta», «Te falta»). Va con DOS clases,
+`.ko-cifra-valor.ko-ojo`, porque `.ko-ojo` sola pesa lo mismo que `.ko-cifra-valor` y ganaría o
+perdería según el orden de `App.css`. Rojo sigue siendo solo «se pierde» («Extractores parados»), y a
+0 todas neutras.
 
 **La franja de cifras, por dentro.** Las divisiones son el fondo de la franja asomando por un hueco de
 1 px. La franja mide `fit-content` (con dos cifras, cada una mide lo suyo y no se estira a media
