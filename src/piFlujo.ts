@@ -20,21 +20,26 @@
  *   tipo. Si le falta una: 0, no gasta, y sale marcada con los insumos sin ruta. Ojo: ESI da la
  *   colonia como estaba la última vez que se abrió en el juego; «le falta una ruta» se puede
  *   afirmar, «ahora mismo está parada», no.
- * - Por tipo T, de P0 a P4: `oferta` = extracción + salida REAL de quien lo fabrica; `demanda` = lo
- *   que pedirían a pleno ritmo las fábricas que cuentan; `proporción` = min(1, oferta / demanda).
- *   ★ El P0 se cuadra POR COLONIA (no viaja entre planetas); del P1 en adelante, en toda la red
+ * - Cada tipo se cuadra en un NODO: `oferta` = extracción + salida REAL de quien lo fabrica, y lo
+ *   gastado no puede pasar de ahí. ★ El P0 se cuadra POR COLONIA (no viaja entre planetas); del P1 en adelante, en toda la red
  *   (en Global, la de todos los personajes). Ver `Nodo`.
- * - Rendimiento de una fábrica = el MÍNIMO de la proporción de sus insumos. Produce
- *   `capacidad × rendimiento` y gasta de CADA insumo `lo que pediría × rendimiento`: una fábrica
- *   frenada por un insumo gasta menos de los otros, y ese sobrante puede salir de la red.
+ * - El ritmo de cada fábrica sale de un LLENADO (ver `llenar`): todas suben juntas y se quedan en
+ *   el nivel en que se agota un insumo suyo. Cumple: en ningún nodo se gasta más de lo que hay;
+ *   ninguna se queda por debajo del pleno sin un insumo agotado; las frenadas por el mismo nodo
+ *   van al mismo nivel; y si el productor de un nodo sube, las que lo gastan suben con él.
+ *   Gasta de CADA insumo `lo que pediría × ritmo`: una fábrica frenada por un insumo gasta menos
+ *   de los otros, y ese sobrante puede salir de la red.
  * - `neto` = oferta − gastado, nunca negativo y con tolerancia (un resto de coma flotante no
  *   «sale»). Lo único que se valora es lo que sale.
- * - `falta` = demanda − oferta cuando es > 0. Ya está descontada en el rendimiento: NO se resta de
- *   nada. Con ella va lo que había guardado de ese tipo (de un P0, solo en las colonias a las que
- *   les falta). Un mismo P0 puede tener «sale» y «falta» a la vez: no se compensan.
+ * - `falta` = lo que le falta a cada fábrica frenada para ir a pleno, apuntado al insumo que la
+ *   frena, y marcada de raíz o arrastrada. NO se resta de nada. Con ella va lo que había guardado
+ *   de ese tipo (de un P0, solo en las colonias a las que les falta). Un mismo P0 puede tener
+ *   «sale» y «falta» a la vez: no se compensan.
  *
- * El recorrido por tier ascendente vale aunque un P4 pida un P1: la DEMANDA a pleno ritmo no depende
- * del rendimiento de quien pide, así que se calcula antes; lo GASTADO, al final.
+ * ⚠️ Lo que NO se hace (02-12): repartir cada insumo a pleno ritmo entre todas las que lo piden (la
+ * que no podía trabajar se llevaba su parte y ese resto «salía» al lado de una frenada), ni la
+ * «demanda útil» repetida hasta estabilizarse (oscilaba con un P2 a medias de sus dos P1, y
+ * amortiguada dejaba «te falta» sin sentido). El llenado es exacto y termina siempre.
  *
  * ## Dos pasadas: «sostenido» y «ahora»
  * Todo lo de arriba es el SOSTENIDO: lo que la red aguanta sola a la larga. Pero hay quien juega
@@ -42,7 +47,8 @@
  * fábricas avanzadas. Con solo el sostenido, ese planeta salía a 0 («no lo produce tu red») justo
  * mientras trabaja, y eso también engaña (02-12, 11:55; corrige lo que el 02-12 se dio por
  * «aceptado a propósito»). Así que hay una segunda pasada, AHORA, que cuenta lo guardado EN la
- * colonia de cada fábrica mientras dure. Ver `pasada`. La falta («te falta») sale siempre del
+ * colonia de cada fábrica mientras dure: se decide con el reparto del sostenido y se repite el
+ * llenado con ese insumo sin frenar (ver `llenar` y `Fijo`). La falta («te falta») sale siempre del
  * sostenido. Lo que haya en otro planeta o en el hangar no cuenta: hay que llevarlo.
  */
 import type { Planet, PlanetDetail, PiSchematic } from "./types";
@@ -81,10 +87,12 @@ export type PiGrupoFabricas = {
   rendimiento: number;
   /** capacidadHora × rendimiento: lo que de verdad sale de estas fábricas. */
   ritmoHora: number;
-  /** El insumo que la frena (el de menor proporción) cuando el rendimiento es < 1 y hay
-   *  fábricas que cuentan. null si va a pleno ritmo o si ninguna cuenta. */
+  /** El insumo que la frena: uno agotado en el que ella va arriba del todo (si son varios, primero
+   *  el que no tiene oferta). null si va a pleno ritmo o si ninguna fábrica cuenta. */
   frenadoPor: number | null;
-  /** Qué parte de lo que pide de `frenadoPor` le llega (0 a 1). 0 = la red no lo produce. */
+  /** El nodo de `frenadoPor` no tiene oferta: «No lo produce tu red» (si no hay guardado). */
+  frenadoSinOferta: boolean;
+  /** La parte de lo que necesita que le llega de verdad (0 a 1): «Le llega el N %». */
   llega: number;
   /** Insumos que no tienen ruta de entrada en alguna de sus fábricas. */
   insumosSinRuta: number[];
@@ -145,13 +153,18 @@ export type PiProducto = {
   producidoHora: number;
   /** Lo que gastan de verdad las fábricas que lo usan (ya con su rendimiento). */
   gastadoHora: number;
-  /** Lo que pedirían a pleno ritmo las fábricas que cuentan. */
+  /** Lo que pedirían a pleno ritmo las fábricas que cuentan. Solo informa: el reparto no sale de
+   *  aquí, sale del llenado. */
   demandaHora: number;
   /** Sale de la red (> 0) o 0. Nunca negativo. En un P0, la suma de lo que SOBRA en cada colonia. */
   netoHora: number;
-  /** demanda − oferta cuando es > 0; 0 si no falta. En un P0, la suma de lo que FALTA en cada
-   *  colonia: no se compensa con `netoHora`, porque el P0 no viaja. */
+  /** «Te falta»: la suma, en las fábricas que este insumo frena, de lo que les falta para ir a
+   *  pleno (lo que pedirían × (1 − su ritmo)). No es demanda − oferta. En un P0 no se compensa con
+   *  `netoHora`, porque el P0 no viaja. */
   faltaHora: number;
+  /** La falta viene de más abajo: el nodo tiene productores y alguno va frenado (falta el P1 porque
+   *  falta el P0). La pantalla enseña en «Te falta» solo las de raíz. */
+  faltaArrastrada: boolean;
   /** Unidades guardadas (último vistazo en el juego). Si falta y es P0: solo las de las colonias a
    *  las que les falta. Si no: las de todas las colonias de la vista. */
   guardado: number;
@@ -180,6 +193,8 @@ export type PiTotales = {
   faltaTodoConPrecio: boolean;
   /** Nº de productos con falta > 0. */
   productosQueFaltan: number;
+  /** Nº de productos con falta DE RAÍZ (la cifra «Te falta» de la pantalla). */
+  productosQueFaltanRaiz: number;
   extractores: number;
   extractoresParados: number;
   caducanPronto: number;
@@ -351,6 +366,7 @@ export function calcularPiFlujo(
         rendimiento: 0,
         ritmoHora: 0,
         frenadoPor: null,
+        frenadoSinOferta: false,
         llega: 1,
         insumosSinRuta: [],
         sinRuta: 0,
@@ -389,163 +405,273 @@ export function calcularPiFlujo(
     col.grupos = [...grupos.values()];
   }
 
-  // 1) Demanda a pleno ritmo: no depende del rendimiento de nadie, así que va primero.
-  const demanda = new Map<Nodo, number>();
-  for (const f of vivas) for (const [i, q] of f.pideHora) sumar(demanda, nodo(f.colonia, i), q);
-
-  // 2) De P0 a P4, en DOS pasadas con el mismo recorrido (ver `pasada`).
-  const porProducto = new Map<Nodo, FabricaViva[]>();
+  // 1) Las UNIDADES del llenado: cada grupo de fábricas que cuentan (colonia + esquema). Todas las
+  //    fábricas de un grupo son iguales y ven los mismos nodos, así que van siempre al mismo ritmo.
+  type Unidad = {
+    colonia: number;
+    grupo: PiGrupoFabricas;
+    /** Insumos: tipo, índice de su nodo y lo que pide el grupo entero por hora a pleno ritmo. */
+    ins: { tipo: number; nodo: number; pide: number }[];
+    out: number; // índice del nodo que produce
+    da: number; // por hora a pleno ritmo, el grupo entero
+  };
+  const indice = new Map<Nodo, number>();
+  const claves: Nodo[] = [];
+  const nid = (k: Nodo) => {
+    let i = indice.get(k);
+    if (i == null) {
+      i = claves.length;
+      indice.set(k, i);
+      claves.push(k);
+    }
+    return i;
+  };
+  const porGrupo = new Map<PiGrupoFabricas, Unidad>();
   for (const f of vivas) {
-    const k = nodo(f.colonia, f.grupo.producto);
-    const l = porProducto.get(k) ?? [];
-    l.push(f);
-    porProducto.set(k, l);
+    let u = porGrupo.get(f.grupo);
+    if (!u) {
+      u = {
+        colonia: f.colonia,
+        grupo: f.grupo,
+        ins: f.pideHora.map(([i]) => ({ tipo: i, nodo: nid(nodo(f.colonia, i)), pide: 0 })),
+        out: nid(nodo(f.colonia, f.grupo.producto)),
+        da: 0,
+      };
+      porGrupo.set(f.grupo, u);
+    }
+    const uu = u;
+    f.pideHora.forEach(([, q], x) => (uu.ins[x].pide += q));
+    uu.da += f.daHora;
   }
-  const nodos = [...new Set<Nodo>([...extraido.keys(), ...demanda.keys(), ...porProducto.keys()])].sort(
-    (a, b) => tierDe(tipoDe(a)) - tierDe(tipoDe(b)) || (a < b ? -1 : a > b ? 1 : 0),
-  );
+  const unidades = [...porGrupo.values()];
+  for (const k of extraido.keys()) nid(k);
+  const N = claves.length;
+  const E = claves.map((k) => extraido.get(k) ?? 0);
+  /** Lo más que podría llegar a haber en cada nodo: la escala de su tolerancia. */
+  const escala = E.slice();
+  for (const u of unidades) escala[u.out] += u.da;
+  const consumidores: number[][] = claves.map(() => []);
+  const productores: number[][] = claves.map(() => []);
+  unidades.forEach((u, ui) => {
+    productores[u.out].push(ui);
+    for (const c of u.ins) consumidores[c.nodo].push(ui);
+  });
+  const agotado = (h: number[], n: number) => h[n] <= 1e-9 * Math.max(1, escala[n]);
 
-  /** Lo guardado de un insumo en una colonia, y si en «ahora» se puede tirar de ello. */
-  type Decision = { dabaParaHoras: number; quedanHoras: number; sinFecha: boolean; usable: boolean };
+  /** En «ahora», (unidad → insumo → por hora) que sale de lo guardado: ese insumo no la frena, y del
+   *  flujo toma una cantidad FIJA, la misma que en el sostenido. */
+  type Fijo = Map<number, Map<number, number>>;
 
   /**
-   * Una pasada del recorrido de P0 a P4: oferta y proporción de cada nodo, y el rendimiento de
-   * quien lo fabrica, que sale de las proporciones de sus insumos (de tier menor: ya calculadas).
+   * EL LLENADO (02-12, 12:30; sustituye a la «demanda útil» con repetición, que oscilaba).
    *
-   * - `conGuardado = false` → «SOSTENIDO»: lo que la red aguanta sola a la larga.
-   * - `conGuardado = true` → «AHORA»: igual, salvo que si a un insumo T de una colonia C no le
-   *   llega todo por flujo y en C queda T guardado que aún no se habrá acabado, los grupos de C lo
-   *   reciben entero. *Por qué (02-12, 11:55):* hay quien saca el P1 de sus planetas de extracción,
-   *   lo acumula semanas y lo lleva a un planeta de fábricas avanzadas. Con solo el sostenido, ese
-   *   planeta salía a 0 («no lo produce tu red») justo cuando más trabaja.
-   *   Solo cuenta lo guardado EN ESA colonia: lo de otro planeta o del hangar hay que llevarlo.
+   * Todas las unidades suben JUNTAS de 0 a pleno ritmo (nivel L). Cuando un nodo se agota y sigue
+   * gastándose más deprisa de lo que se produce, las que lo gastan se quedan en ese nivel; las demás
+   * siguen subiendo. Así, las frenadas por el mismo nodo quedan al mismo nivel (reparto parejo), y
+   * una fábrica que no puede trabajar se queda en 0 desde el principio y no se lleva nada.
    *
-   * Lo que gasta del FLUJO cada fábrica es `pide × min(rendimiento, proporción del insumo)`: en el
-   * sostenido es `pide × rendimiento` (el rendimiento nunca pasa de la proporción); en «ahora», la
-   * parte que pasa de la proporción sale de lo guardado y no del flujo.
+   * ⚠️ Con eso solo NO basta: si el productor de un nodo sigue subiendo después de que las que lo
+   * gastan se hayan quedado quietas, el nodo vuelve a tener material y ellas se quedarían abajo
+   * con él al lado. Por eso después vienen RONDAS: toda unidad por debajo del pleno que no tenga
+   * ningún insumo agotado vuelve a subir, desde donde está, con el mismo llenado (las más bajas
+   * primero). Se repite hasta que no queda ninguna así: es la propiedad 2 del brief, y la prueba la
+   * comprueba sobre redes al azar.
+   *
+   * Exacto: sin tolerancia de convergencia. Cada paso para en el punto exacto en que se agota un
+   * nodo, llega una unidad que esperaba o se llega a pleno. Determinista: mismo orden siempre.
+   * Si pasara del tope de pasos, LANZA: nunca da por buena una cuenta a medias.
    */
-  const pasada = (conGuardado: boolean) => {
-    const oferta = new Map<Nodo, number>();
-    const proporcion = new Map<Nodo, number>();
-    const rend = new Map<FabricaViva, number>();
-    const decisiones = new Map<string, Decision | null>(); // "colonia|insumo"
-    const decidir = (ci: number, i: number, p: number): Decision | null => {
-      const clave = `${ci}|${i}`;
-      if (decisiones.has(clave)) return decisiones.get(clave)!;
-      let d: Decision | null = null;
-      const guardado = guardadoAqui[ci].get(i) ?? 0;
-      if (guardado > 0) {
-        // Lo que esa colonia gasta de más sobre el flujo, a pleno ritmo, en todos sus grupos que
-        // usan T. Todos ven la misma proporción: el nodo es el mismo.
-        let extra = 0;
-        for (const f of vivas) {
-          if (f.colonia !== ci) continue;
-          for (const [j, q] of f.pideHora) if (j === i) extra += q * (1 - p);
-        }
-        const daba = guardado / extra;
-        const visto = colonias[ci].planet.last_update;
-        const ms = visto ? Date.parse(visto) : NaN;
-        const sinFecha = Number.isNaN(ms);
-        // Sin fecha no se descuenta nada: lo dice `sinFecha`, y la pantalla lo tiene que enseñar.
-        const quedan = sinFecha ? daba : daba - (ahoraMs - ms) / 3_600_000;
-        d = { dabaParaHoras: daba, quedanHoras: quedan, sinFecha, usable: quedan > 0 };
-      }
-      decisiones.set(clave, d);
-      return d;
+  const llenar = (fijo: Fijo) => {
+    const r = new Array<number>(unidades.length).fill(0);
+    const frena = (ui: number, x: number) => !fijo.get(ui)?.has(x);
+    const consumo = (ui: number, x: number) => fijo.get(ui)?.get(x) ?? unidades[ui].ins[x].pide * r[ui];
+    const holguras = () => {
+      const h = E.slice();
+      unidades.forEach((u, ui) => {
+        h[u.out] += u.da * r[ui];
+        u.ins.forEach((c, x) => (h[c.nodo] -= consumo(ui, x)));
+      });
+      return h;
     };
-    for (const k of nodos) {
-      let of = extraido.get(k) ?? 0;
-      for (const f of porProducto.get(k) ?? []) {
-        let r = 1;
-        for (const [i] of f.pideHora) {
-          const p = proporcion.get(nodo(f.colonia, i)) ?? 0;
-          const llega = conGuardado && p < 1 && decidir(f.colonia, i, p)?.usable ? 1 : p;
-          r = Math.min(r, llega);
+    const tope = 20 * (unidades.length + N) + 100;
+    let pasos = 0;
+    const subir = (V: number[]) => {
+      const quietas = new Set<number>();
+      let L = Math.min(...V.map((u) => r[u]));
+      for (;;) {
+        if (++pasos > tope) throw new Error("piFlujo: el llenado no termina (pasa del tope de pasos)");
+        if (L >= 1) break;
+        const h = holguras();
+        let R = V.filter((u) => !quietas.has(u) && r[u] <= L + 1e-12);
+        let pend: number[];
+        // Las que gastan un nodo agotado que, con ellas subiendo, iría a menos: se quedan quietas.
+        // Al quitar una cambian las pendientes de los demás nodos, así que se repite hasta que no
+        // sale ninguna.
+        for (;;) {
+          const p = new Array<number>(N).fill(0);
+          for (const u of R) {
+            p[unidades[u].out] += unidades[u].da;
+            unidades[u].ins.forEach((c, x) => {
+              if (frena(u, x)) p[c.nodo] -= c.pide;
+            });
+          }
+          const baja = (n: number) => p[n] < -1e-12 * Math.max(1, escala[n]);
+          const malas = R.filter((u) =>
+            unidades[u].ins.some((c, x) => frena(u, x) && agotado(h, c.nodo) && baja(c.nodo)),
+          );
+          if (malas.length === 0) {
+            pend = p;
+            break;
+          }
+          for (const u of malas) quietas.add(u);
+          R = R.filter((u) => !quietas.has(u));
         }
-        rend.set(f, r);
-        of += f.daHora * r;
+        const esperando = V.filter((u) => !quietas.has(u) && r[u] > L + 1e-12);
+        if (R.length === 0 && esperando.length === 0) break;
+        let dL = 1 - L;
+        for (const u of esperando) dL = Math.min(dL, r[u] - L);
+        if (R.length > 0)
+          for (let n = 0; n < N; n++)
+            if (pend[n] < 0 && !agotado(h, n)) dL = Math.min(dL, h[n] / -pend[n]);
+        L = Math.min(1, L + dL);
+        for (const u of R) r[u] = L;
       }
-      oferta.set(k, of);
-      const d = demanda.get(k) ?? 0;
-      // Con tolerancia: una oferta que es la demanda salvo un resto de coma flotante va a pleno.
-      proporcion.set(k, d <= 0 || of >= d || esResto(d - of, d) ? 1 : of / d);
+    };
+    subir(unidades.map((_, u) => u));
+    for (;;) {
+      if (++pasos > tope) throw new Error("piFlujo: el llenado no termina (pasa del tope de pasos)");
+      const h = holguras();
+      // Por debajo del pleno y sin ningún insumo (de los que la frenan) agotado: puede trabajar más.
+      const V = unidades
+        .map((_, u) => u)
+        .filter(
+          (u) =>
+            r[u] < 1 - 1e-12 &&
+            !unidades[u].ins.some((c, x) => frena(u, x) && agotado(h, c.nodo)),
+        );
+      if (V.length === 0) break;
+      subir(V);
     }
-    const gastado = new Map<Nodo, number>();
-    for (const f of vivas) {
-      const r = rend.get(f) ?? 0;
-      for (const [i, q] of f.pideHora) {
-        const k = nodo(f.colonia, i);
-        sumar(gastado, k, q * Math.min(r, proporcion.get(k) ?? 0));
-      }
-    }
-    return { oferta, proporcion, rend, gastado, decisiones };
+    const h = holguras();
+    const oferta = E.slice();
+    const gasto = new Array<number>(N).fill(0);
+    unidades.forEach((u, ui) => {
+      oferta[u.out] += u.da * r[ui];
+      u.ins.forEach((c, x) => (gasto[c.nodo] += consumo(ui, x)));
+    });
+    return { r, h, oferta, gasto, frena };
   };
-  const sost = pasada(false);
-  const ahora = pasada(true);
-  const { oferta, proporcion, rend, gastado } = sost;
 
-  // 3) Por grupo: el rendimiento sostenido y quién lo frena, y el de «ahora» y de qué guardado tira.
+  // 2) SOSTENIDO: el llenado con la red sola.
+  const sost = llenar(new Map());
+
+  // 3) Lo guardado, decidido con el reparto del sostenido: para un insumo agotado que frena a
+  //    alguna unidad de la colonia C, si en C hay guardado, cuánto daba y cuánto le queda.
+  type Decision = { dabaParaHoras: number; quedanHoras: number; sinFecha: boolean; usable: boolean };
+  const decisiones = new Map<string, Decision>(); // "colonia|insumo"
+  unidades.forEach((u, ui) => {
+    if (sost.r[ui] >= 1 - 1e-12) return;
+    for (const c of u.ins) {
+      const clave = `${u.colonia}|${c.tipo}`;
+      if (decisiones.has(clave) || !agotado(sost.h, c.nodo)) continue;
+      const guardado = guardadoAqui[u.colonia].get(c.tipo) ?? 0;
+      if (guardado <= 0) continue;
+      // Lo que esa colonia gasta de más sobre lo que le llega por flujo, a pleno ritmo, en todos
+      // sus grupos que usan T.
+      let extra = 0;
+      unidades.forEach((v, vi) => {
+        if (v.colonia !== u.colonia) return;
+        for (const d of v.ins) if (d.tipo === c.tipo) extra += d.pide * (1 - sost.r[vi]);
+      });
+      const daba = guardado / extra;
+      const visto = colonias[u.colonia].planet.last_update;
+      const ms = visto ? Date.parse(visto) : NaN;
+      const sinFecha = Number.isNaN(ms);
+      // Sin fecha no se descuenta nada: lo dice `sinFecha`, y la pantalla lo tiene que enseñar.
+      const quedan = sinFecha ? daba : daba - (ahoraMs - ms) / 3_600_000;
+      decisiones.set(clave, { dabaParaHoras: daba, quedanHoras: quedan, sinFecha, usable: quedan > 0 });
+    }
+  });
+
+  // 4) AHORA: el mismo llenado, con los insumos que tiran de lo guardado sin frenar.
+  const fijo: Fijo = new Map();
+  unidades.forEach((u, ui) => {
+    if (sost.r[ui] >= 1 - 1e-12) return;
+    u.ins.forEach((c, x) => {
+      if (!decisiones.get(`${u.colonia}|${c.tipo}`)?.usable) return;
+      const m = fijo.get(ui) ?? new Map<number, number>();
+      m.set(x, c.pide * sost.r[ui]);
+      fijo.set(ui, m);
+    });
+  });
+  const ahora = llenar(fijo);
+
+  // 5) Por grupo, y «te falta» por fábrica: lo que le falta a cada unidad frenada para ir a pleno,
+  //    apuntado al insumo que la frena. La frena un insumo AGOTADO en el que ella está arriba del
+  //    todo (ninguna otra que lo gasta va más alta): si otra va más alta en ese nodo, a esta la
+  //    frena otra cosa. Si la frenan dos a la vez, a los dos.
+  const falta = new Array<number>(N).fill(0);
   const gastadoAqui = colonias.map(() => new Map<number, number>());
   const seGastaEn = new Map<number, Set<number>>();
-  for (const f of vivas) {
-    const r = rend.get(f) ?? 0;
-    for (const [i, q] of f.pideHora) {
-      sumar(gastadoAqui[f.colonia], i, q * r);
-      if (r > 0) {
-        const s = seGastaEn.get(i) ?? new Set<number>();
-        s.add(f.grupo.producto);
-        seGastaEn.set(i, s);
-      }
-    }
-    const g = f.grupo;
-    g.ritmoHora += f.daHora * r;
-    // Las fábricas de un grupo comparten esquema y colonia, y el P0 se cuadra por colonia: tienen
-    // el MISMO rendimiento y el mismo insumo limitante. Basta con mirarlo en cualquiera.
+  unidades.forEach((u, ui) => {
+    const r = sost.r[ui];
+    const g = u.grupo;
     g.rendimiento = r;
-    if (r < 1) {
-      let peor: number | null = null;
-      let min = 1;
-      for (const [i] of f.pideHora) {
-        const p = proporcion.get(nodo(f.colonia, i)) ?? 0;
-        if (p < min) {
-          min = p;
-          peor = i;
-        }
+    g.ritmoHora = u.da * r;
+    u.ins.forEach((c) => {
+      sumar(gastadoAqui[u.colonia], c.tipo, c.pide * r);
+      if (r > 0) {
+        const s = seGastaEn.get(c.tipo) ?? new Set<number>();
+        s.add(g.producto);
+        seGastaEn.set(c.tipo, s);
       }
-      g.frenadoPor = peor;
-      g.llega = min;
+    });
+    if (r < 1 - 1e-12) {
+      const agotados = u.ins.filter((c) => agotado(sost.h, c.nodo));
+      let frenan = agotados.filter((c) => consumidores[c.nodo].every((v) => sost.r[v] <= r + 1e-9));
+      if (frenan.length === 0) frenan = agotados;
+      // Primero el que no tiene oferta: es el que explica «No lo produce tu red».
+      frenan = [...frenan].sort((a, b) => sost.oferta[a.nodo] - sost.oferta[b.nodo] || a.tipo - b.tipo);
+      for (const c of frenan) falta[c.nodo] += c.pide * (1 - r);
+      if (frenan.length > 0) {
+        g.frenadoPor = frenan[0].tipo;
+        g.frenadoSinOferta = agotado(sost.oferta, frenan[0].nodo);
+      }
+      g.llega = r;
     }
 
-    const ra = ahora.rend.get(f) ?? 0;
-    g.ritmoAhoraHora += f.daHora * ra;
+    const ra = ahora.r[ui];
     g.rendimientoAhora = ra;
-    g.tiraDeGuardado = [];
-    g.guardadoAgotado = [];
-    for (const [i] of f.pideHora) {
-      const d = ahora.decisiones.get(`${f.colonia}|${i}`);
+    g.ritmoAhoraHora = u.da * ra;
+    for (const c of u.ins) {
+      const d = decisiones.get(`${u.colonia}|${c.tipo}`);
       if (!d) continue;
-      if (!d.usable) g.guardadoAgotado.push({ insumo: i, dabaParaHoras: d.dabaParaHoras });
-      // Solo si de verdad trabaja: un grupo que se queda a 0 por OTRO insumo no tira de nada, y
-      // decir «de lo guardado · da para N» de una fábrica parada sería mentira.
-      else if (ra > 0)
+      if (!d.usable) g.guardadoAgotado.push({ insumo: c.tipo, dabaParaHoras: d.dabaParaHoras });
+      // Solo si de verdad trabaja: de una fábrica parada, «de lo guardado · da para N» sería mentira.
+      else if (ra > 0 && fijo.get(ui)?.size)
         g.tiraDeGuardado.push({
-          insumo: i,
+          insumo: c.tipo,
           dabaParaHoras: d.dabaParaHoras,
           quedanHoras: d.quedanHoras,
           sinFecha: d.sinFecha,
         });
     }
-  }
+  });
+  /** Una falta es ARRASTRADA si el nodo tiene productores y alguno va frenado (falta el P1 porque
+   *  falta el P0): la pantalla la enseña como consecuencia, no como otra falta más. */
+  const arrastrada = (n: number) => productores[n].some((p) => sost.r[p] < 1 - 1e-12);
+  const demandaPlena = new Array<number>(N).fill(0);
+  for (const u of unidades) for (const c of u.ins) demandaPlena[c.nodo] += c.pide;
 
-  // 4) El balance por producto: la suma de sus nodos. ⚠️ Lo que sale y lo que falta se suman
+  // 6) El balance por producto: la suma de sus nodos. ⚠️ Lo que sale y lo que falta se suman
   //    POR SEPARADO y no se compensan: el P0 que le sobra a una colonia no tapa el que le falta a
   //    otra, porque no viaja. La pantalla enseña los dos.
-  const porTipo = new Map<number, Nodo[]>();
-  for (const k of nodos) {
+  const porTipo = new Map<number, number[]>();
+  claves.forEach((k, n) => {
     const l = porTipo.get(tipoDe(k)) ?? [];
-    l.push(k);
+    l.push(n);
     porTipo.set(tipoDe(k), l);
-  }
+  });
   const guardadoTotal = (t: number) => guardadoAqui.reduce((s, m) => s + (m.get(t) ?? 0), 0);
   const orden = [...tipos].sort((a, b) => tierDe(a) - tierDe(b) || a - b);
   const productos: PiProducto[] = orden.map((t) => {
@@ -554,24 +680,21 @@ export function calcularPiFlujo(
     let de = 0;
     let netoHora = 0;
     let faltaHora = 0;
+    let faltaArrastrada = true;
     let guardadoFalta = 0;
     let netoAhoraHora = 0;
-    for (const k of porTipo.get(t) ?? []) {
-      const oa = ahora.oferta.get(k) ?? 0;
-      const netoA = oa - (ahora.gastado.get(k) ?? 0);
-      if (netoA > 0 && !esResto(netoA, oa)) netoAhoraHora += netoA;
-      const o = oferta.get(k) ?? 0;
-      const g = gastado.get(k) ?? 0;
-      const d = demanda.get(k) ?? 0;
-      of += o;
-      ga += g;
-      de += d;
-      const neto = o - g;
-      if (neto > 0 && !esResto(neto, o)) netoHora += neto;
-      const falta = d - o;
-      if (falta > 0 && !esResto(falta, d)) {
-        faltaHora += falta;
-        const ci = coloniaDe(k);
+    for (const n of porTipo.get(t) ?? []) {
+      const netoA = ahora.oferta[n] - ahora.gasto[n];
+      if (netoA > 0 && !esResto(netoA, ahora.oferta[n])) netoAhoraHora += netoA;
+      of += sost.oferta[n];
+      ga += sost.gasto[n];
+      de += demandaPlena[n];
+      const neto = sost.oferta[n] - sost.gasto[n];
+      if (neto > 0 && !esResto(neto, sost.oferta[n])) netoHora += neto;
+      if (falta[n] > 0 && !esResto(falta[n], demandaPlena[n])) {
+        faltaHora += falta[n];
+        if (!arrastrada(n)) faltaArrastrada = false;
+        const ci = coloniaDe(claves[n]);
         guardadoFalta += ci == null ? guardadoTotal(t) : (guardadoAqui[ci].get(t) ?? 0);
       }
     }
@@ -584,6 +707,7 @@ export function calcularPiFlujo(
       demandaHora: de,
       netoHora,
       faltaHora,
+      faltaArrastrada: faltaHora > 0 && faltaArrastrada,
       // Con un P0 que falta, lo guardado que lo acompaña es el de las colonias a las que les falta:
       // lo de otra colonia no les sirve, por lo mismo que su extracción.
       guardado: faltaHora > 0 ? guardadoFalta : guardadoTotal(t),
@@ -597,7 +721,7 @@ export function calcularPiFlujo(
     };
   });
 
-  // 5) La última columna de cada colonia: su excedente local y a qué otras colonias va. Un P0 no
+  // 7) La última columna de cada colonia: su excedente local y a qué otras colonias va. Un P0 no
   //    va a ninguna: si sobra, sale.
   colonias.forEach((col, ci) => {
     if (!col.conDetalle) return;
@@ -625,6 +749,7 @@ export function calcularPiFlujo(
     faltaValorDia: 0,
     faltaTodoConPrecio: true,
     productosQueFaltan: 0,
+    productosQueFaltanRaiz: 0,
     extractores: 0,
     extractoresParados: 0,
     caducanPronto: 0,
@@ -642,6 +767,7 @@ export function calcularPiFlujo(
     if (p.valorDia == null) totales.saleTodoConPrecio = false;
     else totales.saleValorDia += p.valorDia;
     if (p.faltaHora > 0) totales.productosQueFaltan++;
+    if (p.faltaHora > 0 && !p.faltaArrastrada) totales.productosQueFaltanRaiz++;
     if (p.valorFaltaDia == null) totales.faltaTodoConPrecio = false;
     else totales.faltaValorDia += p.valorFaltaDia;
   }

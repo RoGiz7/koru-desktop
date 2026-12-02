@@ -17,7 +17,11 @@
  * - el caso del resto de coma flotante comprueba que el resto EXISTE antes de exigir que no salga.
  * Un comprobador que no puede fallar no comprueba.
  */
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { calcularPiFlujo, tiersPi } from "../src/piFlujo.ts";
 
 let fallos = 0;
@@ -48,6 +52,11 @@ const ESQ = {
   6: { n: n("P3"), t: 3600, in: [[300, 10]], out: [400, 3], pins: [] },
   7: { n: n("P4"), t: 3600, in: [[400, 3], [202, 40]], out: [500, 1], pins: [] },
   8: { n: n("Diminuta"), t: 36000, in: [[100, 3]], out: [203, 1], pins: [] },
+  // Los dos nodos cruzados del brief (sección 9), con P0 inventados X = 110 e Y = 111:
+  // F1 pide 40/h de X y 40/h de Y · F2 pide 80/h de X · F3 pide 40/h de Y.
+  9: { n: n("F1"), t: 3600, in: [[110, 40], [111, 40]], out: [600, 1], pins: [] },
+  10: { n: n("F2"), t: 3600, in: [[110, 80]], out: [601, 1], pins: [] },
+  11: { n: n("F3"), t: 3600, in: [[111, 40]], out: [602, 1], pins: [] },
 };
 const PRECIOS = new Map([
   [100, 1], [101, 1], [102, 1], [200, 400], [201, 400], [202, 400],
@@ -293,6 +302,7 @@ function bateria(calc, informar) {
     const sinP3 = col(1, 10, { ext: [[102, 1500, 900, VIVO]], fab: [[3, 1], [7, 1]] });
     const r2 = run([sinP3]);
     chk(cerca(P(r2, 202).demandaHora, 40) && cerca(P(r2, 202).netoHora, 40), "9. sin P3, el P4 no rinde y su P1 sale");
+    chk(P(r2, 202).gastadoHora === 0, "9. sin P3, el P4 no se lleva NADA de ese P1");
     chk(cerca(P(r2, 400).faltaHora, 3), "9. y «te falta» el P3: 3/h");
   }
 
@@ -383,6 +393,67 @@ function bateria(calc, informar) {
     chk(cerca(P(r, 300).netoAhoraHora, 5), "A6. ahora: el P2 trabaja con el 200 guardado (5/h)");
     chk(cerca(P(r, 201).netoAhoraHora, 40), "A6. y gasta 40/h del 201: su sobrante baja a 40/h en ahora, no en sostenido");
   }
+
+  // A7. La que tira de lo guardado toma del FLUJO lo mismo que en el sostenido, y el resto de lo
+  //     guardado: no le quita su parte a otra colonia que gasta lo mismo. Una colonia hace 40/h de
+  //     200; lo piden dos P2 de un insumo (80/h cada uno), en colonias distintas, y solo una tiene
+  //     200 guardado.
+  {
+    const r = run([
+      col(1, 40, { ext: [[100, 1500, 900, VIVO]], fab: [[1, 1]] }),
+      col(1, 41, { fab: [[5, 1]], guardado: [[200, 6000]], visto: 1 }),
+      col(1, 42, { fab: [[5, 1]] }),
+    ]);
+    chk(cerca(G(r, 1, 301)?.rendimiento ?? -1, 0.25) && cerca(G(r, 2, 301)?.rendimiento ?? -1, 0.25), "A7. sostenido: las dos al 25 % (40 de 160)");
+    chk(G(r, 1, 301)?.rendimientoAhora === 1, "A7. ahora: la que tiene guardado, a pleno");
+    chk(cerca(G(r, 2, 301)?.rendimientoAhora ?? -1, 0.25), "A7. y la otra sigue al 25 %: la primera no le quita su parte del flujo");
+  }
+
+  // ---- El reparto: el llenado progresivo (brief, sección 9) ----
+
+  // R1. El de la sección 8: una fábrica frenada por un insumo que nadie produce no se lleva el P1
+  //     compartido; la que sí puede trabajar se lo queda.
+  {
+    const r = run([col(1, 30, { ext: [[100, 1500, 900, VIVO]], fab: [[1, 1], [4, 1], [5, 1]] })]);
+    chk(cerca(G(r, 0, 301)?.rendimiento ?? -1, 0.5), "R1. la que puede trabajar, al 50 %");
+    chk(G(r, 0, 300)?.rendimiento === 0, "R1. la que no puede (no hay 201), a 0");
+    chk(P(r, 200).netoHora === 0, "R1. del P1 compartido no sale nada");
+    chk(cerca(P(r, 200).faltaHora, 40), "R1. del P1 compartido faltan 40/h (no 80)");
+    chk(cerca(P(r, 201).faltaHora, 40) && P(r, 201).faltaArrastrada === false, "R1. la falta de la parada está en el 201, que nadie le da (40/h, de raíz)");
+    const g = G(r, 0, 300);
+    chk(g && g.frenadoPor === 201 && g.frenadoSinOferta === true, "R1. la frena el 201, y «no lo produce tu red»");
+  }
+
+  // R2. Un P2 con sus dos P1 a medias (el caso que hacía oscilar la sección 8).
+  {
+    const r = run([col(1, 31, { ext: [[100, 1500, 900, VIVO], [101, 1500, 900, VIVO]], fab: [[1, 1], [2, 1], [4, 2]] })]);
+    chk(cerca(G(r, 0, 300)?.rendimiento ?? -1, 0.5), "R2. los dos P1 a medias: el P2, al 50 %");
+    chk(cerca(P(r, 200).faltaHora, 40) && cerca(P(r, 201).faltaHora, 40), "R2. faltan 40/h de cada uno");
+    chk(P(r, 200).netoHora === 0 && P(r, 201).netoHora === 0, "R2. y no sale ninguno");
+  }
+
+  // R3. Dos nodos cruzados, calculado a mano: X da 40/h (F1 40, F2 80); Y da 10/h (F1 40, F3 40).
+  //     Y se agota primero, a 1/8: F1 y F3 se quedan ahí. X: F1 gasta 5 y F2 se queda los 35
+  //     restantes de sus 80: 35/80 = 0,4375.
+  {
+    const r = run([col(1, 32, { ext: [[110, 10, 900, VIVO], [111, 10, 3600, VIVO]], fab: [[9, 1], [10, 1], [11, 1]] })]);
+    chk(cerca(G(r, 0, 600)?.rendimiento ?? -1, 1 / 8), "R3. F1 = 1/8");
+    chk(cerca(G(r, 0, 602)?.rendimiento ?? -1, 1 / 8), "R3. F3 = 1/8");
+    chk(cerca(G(r, 0, 601)?.rendimiento ?? -1, 0.4375), "R3. F2 = 0,4375");
+    chk(cerca(P(r, 110).gastadoHora, 40) && P(r, 110).netoHora === 0, "R3. X se gasta entero (5 + 35)");
+    chk(cerca(P(r, 111).gastadoHora, 10) && P(r, 111).netoHora === 0, "R3. Y se gasta entero (5 + 5)");
+  }
+
+  // R4. Cadena con el productor frenado: el P0 da para el 50 % de las básicas, y el P2 que gasta
+  //     su P1 sigue al que produce.
+  {
+    const r = run([col(1, 33, { ext: [[100, 1500, 900, VIVO]], fab: [[1, 2], [5, 1]] })]);
+    chk(cerca(G(r, 0, 200)?.rendimiento ?? -1, 0.5), "R4. las básicas, al 50 % (les falta P0)");
+    chk(cerca(G(r, 0, 301)?.rendimiento ?? -1, 0.5) && cerca(G(r, 0, 301)?.ritmoHora ?? -1, 2.5), "R4. el que gasta su P1 sigue al que produce: 50 %, 2,5/h");
+    chk(cerca(P(r, 100).faltaHora, 6000) && P(r, 100).faltaArrastrada === false, "R4. falta P0 (6.000/h), de raíz");
+    chk(cerca(P(r, 200).faltaHora, 40) && P(r, 200).faltaArrastrada === true, "R4. falta P1 (40/h), ARRASTRADA: falta porque falta el P0");
+    chk(r.totales.productosQueFaltanRaiz === 1 && r.totales.productosQueFaltan === 2, "R4. en los totales: 2 que faltan, 1 de raíz");
+  }
   return mal;
 }
 
@@ -419,6 +490,140 @@ ok(
   ["A1", "A4", "A5", "A6"].every((c) => casosA.has(c)),
   `sin contar lo guardado fallan los casos que tiran de él: ${[...casosA].sort().join(", ")}`,
 );
+
+// ---------- El reparto a pleno ritmo de 4e165df ----------
+// La versión del commit 4e165df, sacada de git tal cual (no una copia a mano): repartía cada insumo
+// entre todas las fábricas que lo piden A PLENO RITMO. R1, R3 y R4 TIENEN que fallar con ella. R2 no:
+// un P2 con sus dos P1 a medias ya salía bien repartiendo a pleno ritmo; ese caso es el que hacía
+// OSCILAR la «demanda útil» de la sección 8, que nunca llegó a un commit.
+// Si git no la encuentra (un clon sin historia), esto revienta: mejor que saltárselo callando.
+{
+  const dir = mkdtempSync(join(tmpdir(), "koru-verificar-pi-"));
+  const ruta = join(dir, "piFlujo_4e165df.ts");
+  writeFileSync(ruta, execFileSync("git", ["show", "4e165df:src/piFlujo.ts"], { encoding: "utf8" }));
+  const viejo = await import(pathToFileURL(ruta).href);
+  const malPleno = bateria(viejo.calcularPiFlujo, false);
+  const casosR = [...new Set(malPleno.filter((m) => m.startsWith("R")).map((m) => m.slice(0, 2)))].sort();
+  ok(
+    ["R1", "R3", "R4"].every((c) => casosR.includes(c)),
+    `con el reparto a pleno ritmo de 4e165df fallan los casos del llenado: ${casosR.join(", ")}`,
+  );
+}
+
+// ---------- Estrés: las propiedades 1 y 2 sobre redes al azar, con semilla FIJA ----------
+// Redes inventadas con los 68 esquemas de verdad: cadenas armadas hacia abajo desde un producto al
+// azar, con P0 en la colonia de sus básicas, P1 o más en otras colonias, rutas que a veces faltan,
+// extractores caducados, cosas guardadas y fechas. Nada de datos reales.
+// Las propiedades se comprueban RECALCULANDO cada nodo desde lo que devuelve la cuenta (extracción
+// y ritmo de cada grupo), no fiándose de sus sumas.
+console.log("Estrés: las propiedades 1 y 2 del llenado, sobre redes al azar con semilla fija");
+{
+  const ESQV = JSON.parse(readFileSync(new URL("../public/pi_schematics.json", import.meta.url), "utf8"));
+  const tierV = tiersPi(ESQV);
+  const tierDe = (t) => tierV.get(t) ?? 0;
+  const fabrica = new Map(Object.entries(ESQV).map(([id, e]) => [e.out[0], Number(id)]));
+  const ids = Object.keys(ESQV).map(Number);
+  let semilla = 20261202;
+  const azar = () => (semilla = (semilla * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const entre = (a, b) => a + Math.floor(azar() * (b - a + 1));
+  const REDES = 1500;
+  let cumplen = 0;
+  let mal1 = 0;
+  let mal2 = 0;
+  let revientan = 0;
+  let maxGrupos = 0;
+  let aMedias = 0;
+  for (let k = 0; k < REDES; k++) {
+    const nCol = entre(1, 5);
+    const cols = Array.from({ length: nCol }, () => ({ ext: [], fab: new Map(), guardado: [] }));
+    // Arma hacia abajo: cada insumo, con probabilidad, tiene quien lo haga (un P0, su extractor en
+    // la MISMA colonia; lo demás, en una colonia cualquiera).
+    const armar = (tipo, c, prof) => {
+      const e = fabrica.get(tipo);
+      if (e == null) {
+        if (azar() < 0.8) cols[c].ext.push([tipo, entre(200, 12000), 900, azar() < 0.15 ? CADUCADO : VIVO]);
+        return;
+      }
+      cols[c].fab.set(e, (cols[c].fab.get(e) ?? 0) + entre(1, 4));
+      for (const [i] of ESQV[e].in) {
+        if (azar() < 0.8) armar(i, fabrica.has(i) ? entre(0, nCol - 1) : c, prof + 1);
+      }
+      if (azar() < 0.2) cols[c].guardado.push([ESQV[e].in[0][0], entre(100, 50000)]);
+    };
+    for (let j = entre(1, 3); j > 0; j--) armar(ESQV[ids[entre(0, ids.length - 1)]].out[0], entre(0, nCol - 1), 0);
+    const entrada = cols.map((c, ci) => {
+      const fab = [...c.fab].map(([e, nf]) => [e, nf, azar() < 0.1 ? [ESQV[e].in[0][0]] : []]);
+      const visto = azar() < 0.3 ? undefined : entre(0, 72);
+      const x = col(1, 100 + ci, { ext: c.ext, fab: [], guardado: c.guardado, visto });
+      // `col` arma los pines con ESQ (los inventados); aquí hacen falta los de verdad.
+      let pid = x.detalle.pins.length + 1;
+      for (const [e, nf, sinRutaDe] of fab) {
+        for (let q = 0; q < nf; q++) {
+          const id = pid++;
+          x.detalle.pins.push({ pin_id: id, type_id: 3, schematic_id: e, expiry_time: null, install_time: null,
+            last_cycle_start: null, extractor: null, contents: [] });
+          for (const [i] of ESQV[e].in)
+            if (!sinRutaDe.includes(i)) x.detalle.routes.push({ source_pin_id: 1, destination_pin_id: id, content_type_id: i, quantity: 1 });
+        }
+      }
+      return x;
+    });
+    let r;
+    try {
+      r = calcularPiFlujo(entrada, ESQV, new Map(), AHORA);
+    } catch (e) {
+      revientan++;
+      if (revientan <= 3) console.log("  ✗ red", k, "revienta:", e.message);
+      continue;
+    }
+    // Recalcula cada nodo: P0 por colonia, lo demás en toda la red.
+    const nodoDe = (ci, t) => (tierDe(t) === 0 ? `${ci}|${t}` : `R|${t}`);
+    const of = new Map();
+    const ga = new Map();
+    const sumar = (m, k2, v) => m.set(k2, (m.get(k2) ?? 0) + v);
+    const grupos = [];
+    r.colonias.forEach((c, ci) => {
+      for (const e of c.extraccion) if (e.tipo != null) sumar(of, nodoDe(ci, e.tipo), e.porHora);
+      for (const g of c.grupos) {
+        if (g.conRuta === 0) continue;
+        const e = ESQV[g.esquemaId];
+        const ins = e.in.map(([i, q]) => ({ nodo: nodoDe(ci, i), pide: (q * 3600 / e.t) * g.conRuta }));
+        sumar(of, nodoDe(ci, g.producto), (e.out[1] * 3600 / e.t) * g.conRuta * g.rendimiento);
+        for (const c2 of ins) sumar(ga, c2.nodo, c2.pide * g.rendimiento);
+        grupos.push({ g, ins });
+      }
+    });
+    maxGrupos = Math.max(maxGrupos, grupos.length);
+    if (grupos.some(({ g }) => g.rendimiento > 1e-9 && g.rendimiento < 1 - 1e-9)) aMedias++;
+    const tol = (n) => 1e-6 * Math.max(1, of.get(n) ?? 0);
+    let bien = true;
+    for (const [n, gasto] of ga) {
+      if (gasto > (of.get(n) ?? 0) + tol(n)) {
+        bien = false;
+        mal1++;
+        if (mal1 <= 3) console.log("  ✗ propiedad 1, red", k, "nodo", n, "gasta", gasto, "de", of.get(n) ?? 0);
+        break;
+      }
+    }
+    for (const { g, ins } of grupos) {
+      if (g.rendimiento >= 1 - 1e-9) continue;
+      if (!ins.some((c2) => (of.get(c2.nodo) ?? 0) - (ga.get(c2.nodo) ?? 0) <= tol(c2.nodo))) {
+        bien = false;
+        mal2++;
+        if (mal2 <= 3) console.log("  ✗ propiedad 2, red", k, "grupo", g.esquemaId, "al", g.rendimiento, "sin insumo agotado");
+        break;
+      }
+    }
+    if (bien) cumplen++;
+  }
+  ok(revientan === 0, `ninguna red revienta (${revientan} de ${REDES})`);
+  ok(mal1 === 0, `propiedad 1, cabe: en ningún nodo se gasta más de lo que hay (fallan ${mal1} de ${REDES})`);
+  ok(mal2 === 0, `propiedad 2, nadie parado pudiendo trabajar (fallan ${mal2} de ${REDES})`);
+  ok(cumplen === REDES, `cumplen las dos ${cumplen} de ${REDES} redes (la más grande, ${maxGrupos} grupos de fábricas)`);
+  // Que el estrés no sea de adorno: buena parte de las redes tienen que tener fábricas frenadas a
+  // medias (ni a 0 ni a pleno), que es donde las propiedades se juegan algo.
+  ok(aMedias >= REDES / 4, `el estrés no es de adorno: ${aMedias} de ${REDES} redes tienen fábricas a medias`);
+}
 
 console.log(fallos === 0 ? `\n${cuenta}/${cuenta} bien` : `\n${fallos} de ${cuenta} MAL`);
 process.exit(fallos === 0 ? 0 : 1);
