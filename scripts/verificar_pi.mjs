@@ -22,7 +22,7 @@ import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { calcularPiFlujo, tiersPi } from "../src/piFlujo.ts";
+import { calcularPiFlujo, mediaExtractor, tiersPi } from "../src/piFlujo.ts";
 import { descodificarIndicePlanetas, nombrePlaneta, romano } from "../src/planetas.ts";
 
 let fallos = 0;
@@ -81,9 +81,11 @@ function col(personaje, planeta, { ext = [], fab = [], guardado = [], visto } = 
   const pins = [{ pin_id: ALM, type_id: 1, schematic_id: null, expiry_time: null, install_time: null,
     last_cycle_start: null, extractor: null, contents: guardado.map(([type_id, amount]) => ({ type_id, amount })) }];
   const routes = [];
-  for (const [tipo, qty, ciclo, cad] of ext) {
+  // El quinto, opcional, es `install_time`: sin él el ritmo es la base de ESI («≈»), que es lo que
+  // usan casi todos los casos de abajo para que sus cuentas sigan siendo de cabeza.
+  for (const [tipo, qty, ciclo, cad, inst = null] of ext) {
     const id = pid++;
-    pins.push({ pin_id: id, type_id: 2, schematic_id: null, expiry_time: cad, install_time: null,
+    pins.push({ pin_id: id, type_id: 2, schematic_id: null, expiry_time: cad, install_time: inst,
       last_cycle_start: null, contents: [],
       extractor: tipo == null
         ? { product_type_id: null, qty_per_cycle: null, cycle_time: null }
@@ -410,6 +412,19 @@ function bateria(calc, informar) {
     chk(cerca(G(r, 2, 301)?.rendimientoAhora ?? -1, 0.25), "A7. y la otra sigue al 25 %: la primera no le quita su parte del flujo");
   }
 
+  // E1. El extractor con su programa entero: la media de la fórmula del juego, no la base × 4.
+  //     Base 7211, ciclos de 900 s, 24 h → 538.693 en total (caso fijo de abajo) → 22.445,54/h.
+  {
+    const ini = "2025-12-31T12:00:00Z";
+    const fin = "2026-01-01T12:00:00Z";
+    const r = run([col(1, 50, { ext: [[100, 7211, 900, fin, ini]] })]);
+    const e = r.colonias?.[0]?.extraccion?.[0];
+    chk(e && cerca(e.porHora, 538693 / 24) && e.ritmoAprox === false, "E1. con install_time, la media del programa: 22.445,54/h");
+    const r2 = run([col(1, 51, { ext: [[100, 7211, 900, fin]] })]);
+    const e2 = r2.colonias?.[0]?.extraccion?.[0];
+    chk(e2 && cerca(e2.porHora, 7211 * 4) && e2.ritmoAprox === true, "E1. sin install_time, la base por hora y marcado «≈» (ritmoAprox)");
+  }
+
   // ---- El reparto: el llenado progresivo (brief, sección 9) ----
 
   // R1. El de la sección 8: una fábrica frenada por un insumo que nadie produce no se lleva el P1
@@ -509,6 +524,34 @@ ok(
     ["R1", "R3", "R4"].every((c) => casosR.includes(c)),
     `con el reparto a pleno ritmo de 4e165df fallan los casos del llenado: ${casosR.join(", ")}`,
   );
+}
+
+// ---------- El ritmo del extractor: los cuatro casos fijos (brief, 12.1) ----------
+// Cuatro programas de 24 h con ciclos de 900 s (96 ciclos): base → total → media por hora, tal como
+// los da la ventana del juego. Solo números. La cuenta vieja (base × 3600 / cycle_time) TIENE que
+// fallarlos los cuatro: si no, estos casos no distinguen nada.
+console.log("El ritmo del extractor: la fórmula del juego (ciclos de 15 min)");
+{
+  const CASOS = [
+    [7211, 538693, 22446],
+    [6884, 489725, 20405],
+    [9976, 708894, 29537],
+    [7510, 534327, 22264],
+  ];
+  const INI = "2026-01-01T00:00:00Z";
+  const FIN = "2026-01-02T00:00:00Z";
+  const casos = (f) =>
+    CASOS.filter(([base, total, media]) => {
+      const r = f(base, 900, INI, FIN);
+      return !(r.total === total && Math.round(r.mediaHora) === media && r.ciclos === 96 && r.aprox === false);
+    }).map(([b]) => b);
+  const mal = casos(mediaExtractor);
+  ok(mal.length === 0, `los cuatro casos, a la unidad (total y media por hora)${mal.length ? `; fallan ${mal.join(", ")}` : ""}`);
+  const vieja = (base, ct) => ({ mediaHora: (base * 3600) / ct, total: ((base * 3600) / ct) * 24, ciclos: 96, aprox: false });
+  ok(casos(vieja).length === 4, "la cuenta vieja (base × 3600 / cycle_time) falla los cuatro");
+  const sin = mediaExtractor(7211, 900, null, FIN);
+  const sinFin = mediaExtractor(7211, 900, INI, null);
+  ok(sin.aprox && sinFin.aprox && sin.mediaHora === 7211 * 4 && sin.total === null, "sin install_time o sin caducidad: la base por hora, marcada aprox");
 }
 
 // ---------- El nombre del planeta (src/planetas.ts + public/planet_index.json) ----------

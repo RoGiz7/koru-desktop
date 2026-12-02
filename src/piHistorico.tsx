@@ -4,7 +4,8 @@ import { tr } from "./i18n";
 import { fmtSp } from "./format";
 import { Kpi, MultiLineProgress, DONUT_COLORS } from "./charts";
 import type { Planet } from "./types";
-import { buildOutIndex, nombrePi, type P0Planets, type SchemRec } from "./piComun";
+import { mediaExtractor } from "./piFlujo";
+import { buildOutIndex, nombrePi, ritmoTexto, type P0Planets, type SchemRec } from "./piComun";
 
 /* ---------- R1d: el HISTÓRICO de la PI (la película, no la foto) ---------- */
 
@@ -171,7 +172,7 @@ export function PiHistorico({
             {programas.slice(0, 200).map((p) => {
               const ritmo =
                 p.qty_per_cycle && p.cycle_time
-                  ? `${fmtSp(Math.round((p.qty_per_cycle * 3600) / p.cycle_time))}/h`
+                  ? ritmoTexto(mediaExtractor(p.qty_per_cycle, p.cycle_time, p.install_time, p.expiry_time))
                   : "—";
               return (
                 <tr key={`${p.planet_id}:${p.install_time}`}>
@@ -182,10 +183,10 @@ export function PiHistorico({
                       ? nombrePi(p.product_type_id, schematics, outIdx, p0table)
                       : "—"}
                   </td>
-                  {/* El ritmo es el que ESI declaró AL INSTALARLO. En el juego el extractor rinde
-                      menos según avanza el programa, así que esto es el ritmo de partida y no un
-                      promedio: multiplicarlo por la duración daría de más. */}
-                  <td title={tr("Ritmo declarado al instalar el programa, no promedio del ciclo.")}>
+                  {/* La media del programa entero (mediaExtractor), la cifra «Promedio por hora» del
+                      juego. Antes era qty_per_cycle × 3600 / cycle_time, que NO es lo que sale por
+                      ciclo sino la base de la fórmula: daba un 28-35 % de más en programas de un día. */}
+                  <td title={tr("Media por hora del programa entero, como «Promedio por hora» en el juego.")}>
                     {ritmo}
                   </td>
                   <td>{p.expiry_time ? p.expiry_time.slice(0, 16).replace("T", " ") : "—"}</td>

@@ -14,9 +14,45 @@
 # planetResources.jsonl NO se extrae: es de soberanía Equinox (power/workforce/reagent por
 # planeta), no de PI. Los nombres de tipos ya viven en market_types.json; aquí solo IDs.
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
+
+# Las constantes de la fórmula del extractor de PI (src/piFlujo.ts, `mediaExtractor`): atributo del
+# SDE → nombre de la constante en piFlujo.ts. Salen de los valores POR DEFECTO de esos atributos y
+# ningún tipo de ECU los cambia (build 3766037). Si FC los toca, la media que enseña Koru dejaría de
+# cuadrar con el «Promedio por hora» del juego SIN ningún error: por eso esta regeneración FALLA.
+ECU_ATRIBUTOS = {1683: "ECU_DECAY", 1687: "ECU_RUIDO"}
+
+
+def comprueba_ecu(z: zipfile.ZipFile) -> list:
+    """Lista de fallos (vacía si todo cuadra) entre el SDE y las constantes de src/piFlujo.ts."""
+    fuente = (Path(__file__).resolve().parent.parent / "src" / "piFlujo.ts").read_text(encoding="utf-8")
+    fallos = []
+    sde = {}
+    with z.open("dogmaAttributes.jsonl") as f:
+        for line in f:
+            d = json.loads(line)
+            if d["_key"] in ECU_ATRIBUTOS:
+                sde[d["_key"]] = d.get("defaultValue")
+    with z.open("typeDogma.jsonl") as f:
+        for line in f:
+            d = json.loads(line)
+            for a in d.get("dogmaAttributes", []):
+                if a["attributeID"] in ECU_ATRIBUTOS:
+                    fallos.append("el tipo %s cambia el atributo %s (%s): la fórmula ya no es una"
+                                  % (d["_key"], a["attributeID"], a.get("value")))
+    for attr, nombre in ECU_ATRIBUTOS.items():
+        m = re.search(r"export const %s = ([0-9.]+);" % nombre, fuente)
+        if not m:
+            fallos.append("no encuentro `export const %s` en src/piFlujo.ts" % nombre)
+        elif attr not in sde:
+            fallos.append("el SDE ya no trae el atributo %s" % attr)
+        elif float(m.group(1)) != sde[attr]:
+            fallos.append("%s (atributo %s): el SDE dice %s y piFlujo.ts %s"
+                          % (nombre, attr, sde[attr], m.group(1)))
+    return fallos
 
 
 def compact_activity(a: dict, with_prob: bool) -> dict:
@@ -42,6 +78,12 @@ def main() -> int:
     bps: dict = {}
     pis: dict = {}
     with zipfile.ZipFile(zpath) as z:
+        fallos_ecu = comprueba_ecu(z)
+        if fallos_ecu:
+            for f in fallos_ecu:
+                print("ERROR (extractor de PI): " + f, file=sys.stderr)
+            print("No se escribe nada: revisa mediaExtractor en src/piFlujo.ts.", file=sys.stderr)
+            return 1
         # ⚠️ MARCA DE «SIN PUBLICAR» (`np`), que NO es lo mismo que descartar.
         #
         # El problema: `blueprints.jsonl` trae planos que no existen en el juego, y uno hace daño

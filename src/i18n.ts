@@ -1021,7 +1021,7 @@ const EN: Record<string, string> = {
   "Producto": "Product",
   "Ritmo": "Rate",
   "Caducó": "Expired",
-  "Ritmo declarado al instalar el programa, no promedio del ciclo.": "Rate declared when the program was installed, not the cycle average.",
+  "Media por hora del programa entero, como «Promedio por hora» en el juego.": "Hourly average over the whole program, as in the game's «Average per hour».",
   // --- Con quién vuelas (espejo de Rivales, desde los killmails) ---
   "Con quién vuelas": "Who you fly with",
   "Quién aparece contigo en tus kills, y en bandas de cuántos": "Who shows up with you on your kills, and in gangs of what size",

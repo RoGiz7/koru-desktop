@@ -48,6 +48,12 @@ export function fmtCant(x: number): string {
   return x >= 10 ? fmtSp(Math.round(x)) : fmtSp(Math.round(x * 10) / 10);
 }
 
+/** «22.446/h», o «≈ 28.844/h» si no se pudo contar el programa entero (sin install_time): entonces
+ *  es la base de ESI por hora, que va de más, y el «≈» lo dice. */
+export function ritmoTexto(r: { mediaHora: number; aprox: boolean }): string {
+  return `${r.aprox ? "≈ " : ""}${fmtSp(Math.round(r.mediaHora))}/h`;
+}
+
 export function fmtHours(h: number): string {
   if (h <= 0) return tr("parado");
   if (h < 1) return `${Math.max(1, Math.round(h * 60))}m`;

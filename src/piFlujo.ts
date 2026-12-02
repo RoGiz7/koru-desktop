@@ -14,8 +14,11 @@
  *   P1. La falta de insumo hay que ARRASTRARLA hacia arriba, eslabón a eslabón.
  *
  * ## La regla
- * - Extractor con programa y sin caducar: `qty_per_cycle × 3600 / cycle_time` por hora. Caducado o
- *   sin programa: 0, y cuenta como parado.
+ * - Extractor con programa y sin caducar: la MEDIA por hora de su programa entero (`mediaExtractor`),
+ *   la misma cifra que el juego llama «Promedio por hora». ⚠️ NO `qty_per_cycle × 3600 / cycle_time`:
+ *   `qty_per_cycle` es la BASE de la fórmula del cliente, no lo que sale por ciclo, y esa cuenta daba
+ *   entre un 28 y un 35 % de más en programas de un día (02-12). Caducado o sin programa: 0, y
+ *   cuenta como parado.
  * - Una fábrica CUENTA solo si cada insumo de su esquema tiene una ruta que entra en su pin con ese
  *   tipo. Si le falta una: 0, no gasta, y sale marcada con los insumos sin ruta. Ojo: ESI da la
  *   colonia como estaba la última vez que se abrió en el juego; «le falta una ruta» se puede
@@ -70,6 +73,9 @@ export type PiExtraccion = {
   porHora: number;
   /** Todos los extractores de ese producto están caducados o sin programa. */
   parado: boolean;
+  /** Algún extractor sin `install_time` (o sin caducidad): su ritmo es la base de ESI, no la media
+   *  del programa, y va de más. La pantalla lo pone con «≈». */
+  ritmoAprox: boolean;
 };
 
 /** Las fábricas de una colonia que tienen el mismo esquema. */
@@ -221,6 +227,58 @@ export type PiFlujo = {
 
 // ---------- Utilidades exportadas ----------
 
+/** Las constantes de la fórmula del extractor: `ecuDecayFactor` (atributo 1683) y `ecuNoiseFactor`
+ *  (1687) del SDE, valores por defecto; ningún tipo de ECU los cambia (build 3766037).
+ *  ⚠️ `scripts/extract_industry_sde.py` las lee DE AQUÍ y las compara con el SDE al regenerar: si FC
+ *  las cambia, la regeneración falla en vez de dejar una media que no cuadra con el juego. */
+export const ECU_DECAY = 0.012;
+export const ECU_RUIDO = 0.8;
+
+/** El ritmo de un extractor, contado como lo cuenta el cliente del juego. */
+export type RitmoExtractor = {
+  /** Unidades por hora, de media en el programa entero. */
+  mediaHora: number;
+  /** Lo que da el programa entero; null si no se puede contar (sin fechas). */
+  total: number | null;
+  ciclos: number | null;
+  /** Sin `install_time` o sin caducidad no hay nº de ciclos: `mediaHora` es la base de ESI por
+   *  hora, la cuenta vieja, que va de más. */
+  aprox: boolean;
+};
+
+/**
+ * La media por hora de un programa de extracción (developers.eveonline.com/docs/guides/pi/).
+ * `base` es `qty_per_cycle` de ESI: NO es lo que sale en cada ciclo. Cada ciclo `i` (0 a n−1) da
+ * `floor(ancho × base / (1 + t·decae) × (1 + ruido·r))`, con `t = (i + 0,5) × ancho`,
+ * `ancho = cycle_time / 900` y `r` un ruido de cosenos ≥ 0; n = duración / cycle_time.
+ * Comprobado contra las cifras del juego con ciclos de 15 min (cuatro programas de un día, a la
+ * unidad: los casos fijos de verificar_pi.mjs). Con ciclos más largos, solo con la documentación.
+ *
+ * Es la media del programa ENTERO y no el ciclo de ahora: la cifra «Promedio por hora» del juego,
+ * que cualquiera puede comprobar, y el almacén amortigua el pico del principio.
+ */
+export function mediaExtractor(
+  base: number,
+  cycleTime: number,
+  installIso: string | null,
+  expiryIso: string | null,
+): RitmoExtractor {
+  const ini = installIso ? Date.parse(installIso) : NaN;
+  const fin = expiryIso ? Date.parse(expiryIso) : NaN;
+  const n = Math.round((fin - ini) / 1000 / cycleTime);
+  if (!(n >= 1)) return { mediaHora: (base * 3600) / cycleTime, total: null, ciclos: null, aprox: true };
+  const ancho = cycleTime / 900;
+  const fase = Math.pow(base, 0.7);
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) * ancho;
+    const decae = base / (1 + t * ECU_DECAY);
+    const ruido = Math.max((Math.cos(fase + t / 12) + Math.cos(fase / 2 + t / 5) + Math.cos(t / 2)) / 3, 0);
+    total += Math.floor(ancho * decae * (1 + ECU_RUIDO * ruido));
+  }
+  return { mediaHora: total / ((n * cycleTime) / 3600), total, ciclos: n, aprox: false };
+}
+
 /** ¿Es un resto de coma flotante frente a `escala`? (1e-9 relativo, con suelo de 1). */
 export function esResto(x: number, escala: number): boolean {
   return Math.abs(x) <= 1e-9 * Math.max(1, Math.abs(escala));
@@ -338,11 +396,15 @@ export function calcularPiFlujo(
         if (parado) col.extractoresParados++;
         else if (eff != null && eff <= 24) col.caducanPronto++;
         const tipo = programado ? ex.product_type_id! : null;
-        const ritmo = parado ? 0 : (ex.qty_per_cycle! * 3600) / ex.cycle_time!;
-        const e = ext.get(tipo) ?? { tipo, extractores: 0, porHora: 0, parado: true };
+        const r = parado
+          ? null
+          : mediaExtractor(ex.qty_per_cycle!, ex.cycle_time!, pin.install_time, pin.expiry_time);
+        const ritmo = r?.mediaHora ?? 0;
+        const e = ext.get(tipo) ?? { tipo, extractores: 0, porHora: 0, parado: true, ritmoAprox: false };
         e.extractores++;
         e.porHora += ritmo;
         e.parado = e.parado && parado;
+        if (r?.aprox) e.ritmoAprox = true;
         ext.set(tipo, e);
         if (tipo != null) {
           sumar(extraido, nodo(ci, tipo), ritmo);

@@ -23,11 +23,12 @@ import { tr, getLang } from "./i18n";
 import { fmtSp, fmtIsk, typeIcon } from "./format";
 import { Kpi } from "./charts";
 import type { Character, PlanetDetail, PlanetPin, PiSchematic } from "./types";
-import type { PiColonia, PiFlujo, PiGrupoFabricas } from "./piFlujo";
+import { mediaExtractor, type PiColonia, type PiFlujo, type PiGrupoFabricas } from "./piFlujo";
 import {
   buildOutIndex,
   fmtCant,
   fmtHours,
+  ritmoTexto,
   healthClass,
   hoursUntil,
   nombrePi,
@@ -498,7 +499,13 @@ export function PiProduccion({
                                 key={e.tipo}
                                 tid={e.tipo}
                                 nombre={nombre(e.tipo)}
-                                valor={e.parado ? <span className="ko-mal">{tr("Parado")}</span> : fmtCant(e.porHora)}
+                                valor={
+                                  e.parado ? (
+                                    <span className="ko-mal">{tr("Parado")}</span>
+                                  ) : (
+                                    `${e.ritmoAprox ? "≈ " : ""}${fmtCant(e.porHora)}`
+                                  )
+                                }
                                 unidad={e.parado ? undefined : "/h"}
                                 notas={
                                   e.extractores > 1
@@ -655,7 +662,7 @@ function ColonyPins({
                 {programmed ? (
                   <>
                     <img src={typeIcon(ex.product_type_id!, 32) ?? undefined} alt="" width={18} height={18} />
-                    <span>{fmtSp(Math.round((ex.qty_per_cycle! * 3600) / ex.cycle_time!))}/h</span>
+                    <span>{ritmoTexto(mediaExtractor(ex.qty_per_cycle!, ex.cycle_time!, p.install_time, p.expiry_time))}</span>
                     <span className={`pi-expiry ${cls}`}>{h != null ? fmtHours(h) : "—"}</span>
                   </>
                 ) : (
