@@ -557,6 +557,8 @@ const EN: Record<string, string> = {
   "Solo fábricas": "Factories only",
   "Sin extractores": "No extractors",
   "Caduca en": "Expires in",
+  "no se pudo leer": "couldn't be read",
+  "No se pudo leer el catálogo de planetas: las colonias salen sin su número": "Couldn't read the planet catalog: colonies are shown without their number",
   "Lo que produces (verde), lo que podrías hacer con tus insumos (ámbar) y lo que te falta (gris).":
     "What you produce (green), what you could make from your inputs (amber), and what you're missing (gray).",
   // Tipos de planeta (ESI planet_type, en minúsculas)

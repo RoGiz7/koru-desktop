@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { calcularPiFlujo, tiersPi } from "../src/piFlujo.ts";
+import { descodificarIndicePlanetas, nombrePlaneta, romano } from "../src/planetas.ts";
 
 let fallos = 0;
 let cuenta = 0;
@@ -508,6 +509,38 @@ ok(
     ["R1", "R3", "R4"].every((c) => casosR.includes(c)),
     `con el reparto a pleno ritmo de 4e165df fallan los casos del llenado: ${casosR.join(", ")}`,
   );
+}
+
+// ---------- El nombre del planeta (src/planetas.ts + public/planet_index.json) ----------
+// Lo conocido sale del SDE 3766037 (mapPlanets.jsonl), mirado a mano al escribir esto: los ocho
+// planetas de Jita, el de índice más alto y el último id. Si el fichero se regenera corrido una
+// posición, a cada colonia le tocaría el nombre de su vecina: esto lo caza.
+console.log("El nombre del planeta (public/planet_index.json)");
+{
+  const crudo = JSON.parse(readFileSync(new URL("../public/planet_index.json", import.meta.url), "utf8"));
+  const idx = descodificarIndicePlanetas(crudo);
+  ok(idx.size === 68407, `68.407 planetas en el índice (salen ${idx.size})`);
+  const jita = [40009077, 40009078, 40009080, 40009082, 40009098, 40009116, 40009119, 40009123];
+  ok(jita.every((id, k) => idx.get(id) === k + 1), "los ocho planetas de Jita, del I al VIII");
+  ok(idx.get(40174077) === 18 && idx.get(40509884) === 7, "el de índice más alto (18) y el último id (7)");
+  ok(
+    romano(1) === "I" && romano(4) === "IV" && romano(9) === "IX" && romano(14) === "XIV" && romano(18) === "XVIII",
+    "romanos: I, IV, IX, XIV, XVIII",
+  );
+  ok(nombrePlaneta("Jita", 40009082, idx) === "Jita IV", "40009082 se llama «Jita IV»");
+  ok(
+    nombrePlaneta("Jita", 1, idx) === null && nombrePlaneta(null, 40009082, idx) === null && nombrePlaneta("Jita", 40009082, null) === null,
+    "sin planeta en el índice, sin sistema o sin índice: null, nunca un nombre inventado",
+  );
+  let lanza = 0;
+  for (const roto of [{ d: crudo.d, i: crudo.i.slice(1) }, { d: "1,x!,3", i: "123" }]) {
+    try {
+      descodificarIndicePlanetas(roto);
+    } catch {
+      lanza++;
+    }
+  }
+  ok(lanza === 2, "un índice roto (uno de menos, o ilegible) LANZA, no corre los nombres");
 }
 
 // ---------- Estrés: las propiedades 1 y 2 sobre redes al azar, con semilla FIJA ----------

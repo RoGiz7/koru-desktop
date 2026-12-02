@@ -10,6 +10,7 @@ import { loadJson } from "./staticJson";
 import { usePref } from "./usePref";
 import type { P0Planets, PiMio } from "./piComun";
 import { calcularPiFlujo, type PiFlujo } from "./piFlujo";
+import { descodificarIndicePlanetas, type IndicePlanetasCrudo } from "./planetas";
 import { PiProduccion } from "./piProduccion";
 import { PiCadenas } from "./piCadenas";
 import { PiHistorico } from "./piHistorico";
@@ -48,11 +49,25 @@ export function PlanetologiaView({
    *  precio, mandando a sincronizar a quien ya había sincronizado. */
   const [preciosError, setPreciosError] = useState<string | null>(null);
   const [p0table, setP0table] = useState<P0Planets | null>(null);
+  /** planet_id → índice en su sistema, para «Jita IV». Se pide AQUÍ, al abrir Planetología, y no
+   *  al arrancar la app: son 200 KB que solo sirven en esta sección. */
+  const [indicePlanetas, setIndicePlanetas] = useState<Map<number, number> | null>(null);
+  const [indiceError, setIndiceError] = useState<string | null>(null);
   const [pestana, setPestana] = usePref<PestanaPi>("koru-pi-pestana", "produccion", esPestana);
 
   useEffect(() => {
     loadJson<Record<string, PiSchematic>>("/pi_schematics.json", {}).then(setSchematics);
     loadJson<P0Planets | null>("/pi_p0_planets.json", null).then(setP0table);
+    // Si no se puede leer, las colonias salen como antes (sistema, tipo y nivel) y se DICE: sin el
+    // aviso, la falta de los números parecería que es así.
+    loadJson<IndicePlanetasCrudo | null>("/planet_index.json", null).then((c) => {
+      if (!c) return setIndiceError(tr("no se pudo leer"));
+      try {
+        setIndicePlanetas(descodificarIndicePlanetas(c));
+      } catch (e) {
+        setIndiceError(String(e));
+      }
+    });
   }, []);
 
   // Detalle de cada colonia (≤6 por personaje; get_cached con ETag → refresco barato).
@@ -165,6 +180,8 @@ export function PlanetologiaView({
           <div className="ko-franja ojo">{flujo.error}</div>
         ) : (
           <PiProduccion
+            indicePlanetas={indicePlanetas}
+            indiceError={indiceError}
             flujo={flujo.ok}
             detalles={details}
             schematics={schematics}

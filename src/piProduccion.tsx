@@ -33,6 +33,7 @@ import {
   planetaTypeId,
   type P0Planets,
 } from "./piComun";
+import { nombrePlaneta } from "./planetas";
 
 /** Un ritmo o una cantidad: entero a partir de 10; por debajo, con un decimal (2,5 /h no es 3). */
 function fmtCant(x: number): string {
@@ -105,6 +106,8 @@ function Cosa({
 }
 
 export function PiProduccion({
+  indicePlanetas,
+  indiceError,
   flujo,
   detalles,
   schematics,
@@ -112,6 +115,10 @@ export function PiProduccion({
   characters,
   preciosError,
 }: {
+  /** planet_id → índice en su sistema (public/planet_index.json); null mientras carga o si falló. */
+  indicePlanetas: ReadonlyMap<number, number> | null;
+  /** El catálogo de planetas no se pudo leer: las colonias salen sin su número, y se dice. */
+  indiceError: string | null;
   flujo: PiFlujo;
   /** El detalle de cada colonia, por su clave: para abrir sus pines. */
   detalles: Map<string, PlanetDetail>;
@@ -143,7 +150,14 @@ export function PiProduccion({
   const producto = useMemo(() => new Map(flujo.productos.map((p) => [p.tipo, p])), [flujo]);
   const tierDe = (t: number) => producto.get(t)?.tier ?? 0;
   const porClave = useMemo(() => new Map(flujo.colonias.map((c) => [c.clave, c])), [flujo]);
+  /** «Jita IV»; si el planeta no está en el catálogo, el sistema a secas (y el tipo al lado donde
+   *  hace falta distinguir): nunca un número inventado. */
+  const tituloColonia = (c: PiColonia) =>
+    nombrePlaneta(c.planet.system_name, c.planet.planet_id, indicePlanetas) ??
+    c.planet.system_name ??
+    `#${c.planet.system_id}`;
   const nombreColonia = (c: PiColonia) =>
+    nombrePlaneta(c.planet.system_name, c.planet.planet_id, indicePlanetas) ??
     `${c.planet.system_name ?? `#${c.planet.system_id}`} · ${tr(c.planet.planet_type)}`;
   const nombresColonias = (claves: string[]) =>
     claves.map((k) => (porClave.get(k) ? nombreColonia(porClave.get(k)!) : k)).join(", ");
@@ -329,6 +343,7 @@ export function PiProduccion({
       )}
       <p className="muted small">
         {tr("ESI enseña cada colonia como estaba la última vez que la abriste en el juego.")}
+        {indiceError && ` ${tr("No se pudo leer el catálogo de planetas: las colonias salen sin su número")} (${indiceError}).`}
       </p>
 
       <div className="pi-alert-cfg small">
@@ -433,7 +448,7 @@ export function PiProduccion({
                           <span className="ko-rejilla-tesela" aria-hidden="true" />
                         )}
                         <div>
-                          <div className="ko-rejilla-titulo">{c.planet.system_name ?? `#${c.planet.system_id}`}</div>
+                          <div className="ko-rejilla-titulo">{tituloColonia(c)}</div>
                           <div className="ko-rejilla-nota" style={{ textTransform: "capitalize" }}>
                             {tr(c.planet.planet_type)} · {tr("nivel")} {c.planet.upgrade_level}
                           </div>
