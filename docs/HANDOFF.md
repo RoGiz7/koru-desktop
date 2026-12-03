@@ -6,8 +6,8 @@
 
 ## ▶ RETOMAR AQUÍ (03-12) · Fabricación, fase 0: la cuenta sale de la pantalla. En local y SIN push; SIN ver en pantalla
 
-**Estado:** ocho commits encima de `aeb3fb3` (lo que hay en `origin/main`), de `83beeb6` al de este
-HANDOFF. **Sin push. Nada de Rust.** El brief es `documentacion/brief-fabricacion-0-la-cuenta-fuera.md`
+**Estado:** nueve commits encima de `aeb3fb3` (lo que hay en `origin/main`), de `83beeb6` al de este
+HANDOFF. **Sin push.** De Rust, solo tres comentarios (el último commit: nombres fuera). El brief es `documentacion/brief-fabricacion-0-la-cuenta-fuera.md`
 (no sube), con su «Decisión tras el paso 0» al final.
 
 **Qué es:** las fórmulas de industria vivían dentro de `industry.tsx` (y algún trozo dentro del JSX)
@@ -46,8 +46,12 @@ fórmula, no el índice) y la probabilidad del 7 (skills 4/6). El 9 va **sin fic
 - el troceo del calendario calcula el número de partes con el personaje **más rápido**.
 
 **Falta verlo en pantalla.** RoGiz7 compara capturas de Industria y del Plan de producción de antes y
-de después, el mismo día (índices y precios ajustados cambian a diario). `cargo check` no se lanzó:
-no se tocó Rust.
+de después, el mismo día (índices y precios ajustados cambian a diario). `cargo check` en verde tras
+quitar los nombres de los comentarios de Rust (recompiló: `Checking koru-desktop`).
+
+**Nombres en Rust, resuelto:** los tres comentarios de Rust que aún nombraban un sistema y una
+estructura reales ya no lo hacen, y los dos nombres están en `nombres_privados.txt` (5 entradas).
+Comprobado que `check_privacidad.py` SALTA si se vuelve a escribir uno en un comentario.
 
 ### Fabricación: visto y no tocado
 
@@ -76,12 +80,6 @@ Todo esto ya era así ANTES de la fase 0; arreglarlo cambiaría cifras o pantall
     entre todos los personajes por separado (sin mirar requisitos); la duración de reacción, el mejor
     personaje APTO; la leyenda de reacción, cada personaje con el suyo.
 13. **`secBand` manda a nula los sistemas entre 0 y 0,05** (se redondean a 0,0).
-14. **Tres comentarios de Rust aún nombran sistemas o estructuras reales**: `src-tauri/src/commands.rs`
-    (≈1991), `src-tauri/src/db/mod.rs` (≈180) y `src-tauri/src/esi/industry.rs` (≈152). No se tocaron
-    porque esta fase no toca Rust. `check_privacidad.py` no los ve: solo marca códigos de sistema que
-    estén en `public/neweden.json` (el que está escrito no lo está), y los nombres de estructura no
-    tienen patrón ni están en `nombres_privados.txt`. Añadirlos a esa lista hoy no daría falsos
-    positivos, pero pondría la puerta en rojo por esos tres comentarios: va junto con quitarlos.
 
 Los recuentos de 9, 10 y 11 están fijados en `verificar_fabricacion.mjs`: si un SDE los cambia, la
 prueba lo dice.

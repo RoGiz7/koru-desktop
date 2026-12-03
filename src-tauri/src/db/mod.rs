@@ -177,8 +177,8 @@ impl Db {
             [],
         );
         // facility: impuesto POR ACTIVIDAD (JSON, opcional). Descubierto en los tooltips del juego:
-        // el dueño de una Upwell configura un impuesto DISTINTO por actividad — el Weaselior de
-        // RoGiz7 cobra 1% en invención y 0% en ME/TE, y su Tatara lista TRES impuestos de reacción
+        // el dueño de una Upwell configura un impuesto DISTINTO por actividad — un laboratorio
+        // que usa RoGiz7 cobra 1% en invención y 0% en ME/TE, y una Tatara lista TRES impuestos de reacción
         // por separado (compuestas / bioquímicas / híbridas). Nuestro `tax` es un solo número.
         //
         // Vacío o NULL = se usa el `tax` de siempre, así que las fichas existentes siguen igual y

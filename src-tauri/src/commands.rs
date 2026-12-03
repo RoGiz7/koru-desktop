@@ -1988,7 +1988,7 @@ pub async fn facility_seed_from_esi(state: State<'_, AppState>) -> AppResult<usi
 
 /// F1b — Índices de coste de industria de UN sistema (actividad → índice). Público, sin scope.
 /// El coste BRUTO de un job es `VEO × índice(actividad)`. Verificado contra el juego:
-/// D-K7NU manufacturing ≈ 0,0998 → 279.893 × 0,0998 = 27.938 ISK.
+/// un sistema de seguridad nula, manufacturing ≈ 0,0998 → 279.893 × 0,0998 = 27.938 ISK.
 #[tauri::command]
 pub async fn get_industry_index(
     system_id: i64,
