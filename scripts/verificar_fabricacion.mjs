@@ -34,6 +34,7 @@ import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { stripTypeScriptTypes } from "node:module";
 import * as cuenta from "../src/fabCuenta.ts";
+import * as reaccion from "../src/fabReaccion.ts";
 
 // `stripTypeScriptTypes` avisa de que es experimental en cada ejecución; el aviso no dice nada de
 // la prueba y tapa el veredicto. Solo se calla ESE aviso.
@@ -326,5 +327,90 @@ console.log(`A) fabCuenta.ts da lo mismo que ${BASE}:src/industry.tsx`);
   ok(difs === 0, `skillFactor igual a la leyenda de fabricantes en los 37 casos (${difs} diferencias)`);
 }
 
+console.log(`\nA) fabReaccion.ts da lo mismo que ${BASE}:src/industry.tsx`);
+{
+  const prog = `
+    ${constante("const CCS_SURCHARGE", ";")}
+    ${constante("const REACTIONS_SKILL", ";")}
+    ${funcion("taxFor")}
+    ${funcion("secBand")}
+    function reactBonos({ st, ir, sysHit, es }) {${cuerpo("const reactBonos = useMemo(() => {", "}, [st, ir, sysHit, es]);")}}
+    function reactFam({ ract, ir, tree, bp }) {${cuerpo('const reactFam = useMemo((): "comp" | "hyb" | "bio" | null => {', "}, [ract, ir, tree, bp.type_id]);")}}
+    function reactByProduct(ind) {${cuerpo("const reactByProduct = useMemo(() => {", "}, [ind]);")}}
+    function reactRows({ ract, ind, tree, reactBonos, runs, stockUsed, prices, reactByProduct, openReact, bp }) {${cuerpo(
+      "const reactRows = useMemo(() => {",
+      "}, [ract, ind, tree, reactBonos, runs, stockUsed, prices, reactByProduct, openReact, bp.type_id]);",
+    )}}
+    function reactLeaves(reactRows, openReact) { return ${cuerpo("const reactLeaves = useMemo(\n    () => ", ",\n    [reactRows, openReact],")}; }
+    function reactShop({ reactRows, reactLeaves, vols }) {${cuerpo("const reactShop = useMemo(() => {", "}, [reactRows, reactLeaves, vols]);")}}
+    function reactCost({ ract, adj, runs, idx, st, reactFam }) {${cuerpo("const reactCost = useMemo(() => {", "}, [ract, adj, runs, idx, st, reactFam]);")}}
+    function duracion({ ract, runs, buildChars, reactBon }) {
+      const aptos = ${cuerpo("                  const aptos = ", "\n                  const h = Math.floor(s / 3600);")}
+      return { s, lvl };
+    }
+    function leyenda(lvl) { ${cuerpo("                  const lvl = c.levels[REACTIONS_SKILL] ?? 0;\n                  ", ";\n                  const missing = (ract.sk")}; return f; }
+    return { reactBonos, reactFam, reactByProduct, reactRows, reactLeaves, reactShop, reactCost, duracion, leyenda };
+  `;
+  const v = compilar(prog);
+  const FORMULAS = Object.keys(IND).filter((k) => IND[k].r);
+  const RIGS_R = RIGS.filter((id) => IR.rigs[id].react);
+  const rpp = reaccion.formulaPorProducto(IND);
+  ok(isDeepStrictEqual([...v.reactByProduct(IND)], [...rpp]), "formulaPorProducto igual al reactByProduct de antes");
+  let difs = 0;
+  let casos = 0;
+  let desplegados = 0;
+  for (let i = 0; i < 2000; i++) {
+    const bpId = Number(uno(FORMULAS));
+    const ract = IND[String(bpId)].r;
+    const st = azar() < 0.05 ? null : { ...fichaAlAzar(), rigs: Array.from({ length: entero(0, 3) }, () => (azar() < 0.8 ? uno(RIGS_R) : uno(RIGS))) };
+    if (st && azar() < 0.4) st.type_id = 35836; // una Tatara, la única con bono de reacción
+    const sec = uno(SEGS);
+    const sysHit = sec == null ? null : { id: 1, n: "x", s: sec };
+    const es = azar() < 0.5;
+    const tree = azar() < 0.1 ? null : TREE;
+    const ir = azar() < 0.03 ? null : IR;
+    const b1 = v.reactBonos({ st, ir, sysHit, es });
+    const b2 = reaccion.makeReactBonosFor(st, ir, sysHit ? sysHit.s : null, es);
+    if ((b1 == null) !== (b2 == null)) difs++;
+    for (const g of [null, ...GRPS.slice(0, 3), tree?.bp[String(bpId)]?.[1] ?? null]) if (b1 && !isDeepStrictEqual(b1(g), b2(g))) difs++;
+    const fam1 = v.reactFam({ ract, ir, tree, bp: { type_id: bpId } });
+    const fam2 = reaccion.familiaReaccion(ract, ir, tree, bpId);
+    if (fam1 !== fam2) difs++;
+    const tids = [...new Set([...ract.in.map(([t]) => t), ...rpp.keys()])];
+    const stockUsed = azar() < 0.2 ? null : preciosAlAzar(tids, 0.6);
+    if (stockUsed) for (const [t, q] of stockUsed) stockUsed.set(t, Math.floor(q));
+    const prices = preciosAlAzar(tids);
+    const runs = entero(1, 400);
+    // Se despliega por niveles: primero lo de arriba, luego algo de lo que aparece debajo.
+    const openReact = new Set();
+    const ent = { ract, ind: IND, tree, reactBonos: b2, runs, stockUsed, prices, reactByProduct: rpp, openReact, bp: { type_id: bpId }, bpId };
+    for (let nivel = 0; nivel < 3; nivel++)
+      for (const r of reaccion.arbolReaccion(ent) ?? []) if (r.sub && azar() < 0.5) openReact.add(r.key);
+    const r1 = v.reactRows(ent);
+    const r2 = reaccion.arbolReaccion(ent);
+    casos++;
+    if ((r2 ?? []).some((r) => r.depth > 0)) desplegados++;
+    if (!isDeepStrictEqual(r1, r2)) difs++;
+    const h1 = v.reactLeaves(r1, openReact);
+    const h2 = reaccion.hojasReaccion(r2, openReact);
+    if (!isDeepStrictEqual(h1, h2)) difs++;
+    const vols = preciosAlAzar(tids, 0.2);
+    if (!isDeepStrictEqual(v.reactShop({ reactRows: r1, reactLeaves: h1, vols }), reaccion.compraReaccion(r2, h2, vols))) difs++;
+    const adj = preciosAlAzar(tids);
+    const idx = indiceAlAzar();
+    if (!isDeepStrictEqual(v.reactCost({ ract, adj, runs, idx, st, reactFam: fam1 }), reaccion.costeReaccion(ract, adj, runs, idx, st, fam2))) difs++;
+    const buildChars = azar() < 0.1 ? null : Array.from({ length: entero(0, 4) }, () => {
+      const levels = {};
+      for (const [sk] of ract.sk ?? []) if (azar() < 0.8) levels[sk] = entero(0, 5);
+      if (azar() < 0.8) levels[45746] = entero(0, 5);
+      return { levels };
+    });
+    const reactBon = b2 ? b2(tree?.bp[String(bpId)]?.[1] ?? null) : { time: 1 };
+    if (!isDeepStrictEqual(v.duracion({ ract, runs, buildChars, reactBon }), reaccion.duracionReaccion(ract, runs, buildChars, reactBon))) difs++;
+  }
+  for (let l = 0; l <= 5; l++) if (!Object.is(v.leyenda(l), reaccion.factorReactions(l))) difs++;
+  ok(desplegados > 200, `la muestra baja de nivel de verdad: ${desplegados} árboles con sub-reacciones desplegadas`);
+  ok(difs === 0, `bonos, familia, árbol, hojas, compra, coste y duración de reacción iguales en ${casos} fórmulas (${difs} diferencias)`);
+}
 console.log(`\n${fallos === 0 ? "✓" : "✗"} ${n - fallos}/${n} comprobaciones`);
 process.exit(fallos === 0 ? 0 : 1);

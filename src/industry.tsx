@@ -36,6 +36,17 @@ import {
   type TaxAct,
 } from "./fabCuenta.ts";
 import { stockTotal, stockEnInstalacion, type StockRow } from "./fabStock.ts";
+import {
+  makeReactBonosFor,
+  familiaReaccion,
+  formulaPorProducto,
+  arbolReaccion,
+  hojasReaccion,
+  compraReaccion,
+  costeReaccion,
+  factorReactions,
+  duracionReaccion,
+} from "./fabReaccion.ts";
 
 import { Pista } from "./pista";
 /** Catálogo de nombres (public/market_types.json). Los ítems se muestran en INGLÉS a propósito. */
@@ -1307,44 +1318,11 @@ function BomPanel({
     [st, ir, sysHit, es],
   );
 
-  /** F-REACCIONES — bonos de reacción de la ficha para EL PRODUCTO que sale de la fórmula.
-   *
-   *  Reaccionar tiene MUCHAS menos palancas que fabricar, y esto no es una simplificación nuestra:
-   *  el SDE dice que **ninguna estructura y ningún rig dan bono de COSTE de reacción**. La única
-   *  bonificación de estructura que existe es el −25 % de TIEMPO de la Tatara; el Athanor no da
-   *  nada. Por eso aquí solo salen material y tiempo.
-   *
-   *  Ojo con dos trampas verificadas contra el juego (fixture Carbon Polymers ×100 en su Tatara):
-   *   · Los bonos de reacción viven en `react`, NO en mat/time/cost (que son los de fabricación).
-   *   · Su multiplicador de seguridad es null ×1.1 (fabricación es ×2.1). Usar el otro DUPLICA
-   *     el bono: −24 × 1,1 = −26,4 % es lo que enseña el juego; con 2,1 saldría −50,4 %.
-   *  A qué familia (Composite / Hybrid / Biochemical) aplica cada rig lo decide el mismo `aff` de
-   *  Hoboleaks que ya usamos en fabricación, por el GRUPO del producto — comprobado: las salidas
-   *  de las 120 reacciones caen todas en alguno de los 6 grupos mapeados, sin huérfanas. */
-  const reactBonos = useMemo(() => {
-    if (!st || !st.has_reactor || !ir) return null;
-    const sd = st.type_id != null ? ir.structures[String(st.type_id)] : null;
-    const band = sysHit ? secBand(sysHit.s) : "hi";
-    return (grp: number | null) => {
-      let mat = 1;
-      let time = 1;
-      const aplican: { id: number; name: string; mat: number; time: number }[] = [];
-      for (const id of st.rigs) {
-        const r = ir.rigs[String(id)];
-        if (!r?.react) continue; // no es rig de reacción: no pinta nada aquí
-        if (grp != null && r.aff && !r.aff.g.includes(grp)) continue; // otra familia
-        const secF = r.sec[band] ?? 1;
-        const m = (r.react.mat ?? 0) * secF;
-        const t = (r.react.time ?? 0) * secF;
-        mat *= 1 + m / 100;
-        time *= 1 + t / 100;
-        aplican.push({ id, name: es ? r.n.es : r.n.en, mat: m, time: t });
-      }
-      // Estructura: SOLO tiempo, y solo la Tatara. `null` = sin bono → factor 1, no cero.
-      const strTime = sd?.react?.time ?? 1;
-      return { mat, time: time * strTime, strTime, rigs: aplican, strKnown: sd != null };
-    };
-  }, [st, ir, sysHit, es]);
+  /** F-REACCIONES — bonos de reacción de la ficha por producto (fabReaccion.makeReactBonosFor). */
+  const reactBonos = useMemo(
+    () => makeReactBonosFor(st, ir, sysHit ? sysHit.s : null, es),
+    [st, ir, sysHit, es],
+  );
 
   /** Bonos del producto RAÍZ (para el coste del job, la Confianza y el desglose visible). */
   const bonos: Bonos | null = useMemo(
@@ -1447,108 +1425,23 @@ function BomPanel({
   );
   // --- F-REACCIONES --- (`ract` se declara arriba: lo necesitan allTids y la carga de skills)
 
-  /** Familia de la reacción (Composite / Hybrid / Biochemical) DEDUCIDA del dato, no de una lista
-   *  escrita a mano: se busca qué rig de reacción declara cubrir el grupo del producto, y su
-   *  `scopes` dice la familia. Así, si Fenris añade un grupo nuevo, lo hereda al regenerar. */
-  const reactFam = useMemo((): "comp" | "hyb" | "bio" | null => {
-    if (!ract || !ir) return null;
-    const grp = tree?.bp[String(bp.type_id)]?.[1] ?? null;
-    if (grp == null) return null;
-    for (const r of Object.values(ir.rigs)) {
-      if (!r.react || !r.aff || !r.aff.g.includes(grp)) continue;
-      // El L-Set lleva las tres familias: no sirve para decidir, se salta.
-      if (r.scopes.length !== 1) continue;
-      if (r.scopes[0] === "ReactionComp") return "comp";
-      if (r.scopes[0] === "ReactionHyb") return "hyb";
-      if (r.scopes[0] === "ReactionBio") return "bio";
-    }
-    return null;
-  }, [ract, ir, tree, bp.type_id]);
+  /** Familia de la reacción, deducida del dato (fabReaccion.familiaReaccion). */
+  const reactFam = useMemo(() => familiaReaccion(ract, ir, tree, bp.type_id), [ract, ir, tree, bp.type_id]);
 
   const reactBon = useMemo(
     () => (reactBonos ? reactBonos(tree?.bp[String(bp.type_id)]?.[1] ?? null) : null),
     [reactBonos, tree, bp.type_id],
   );
 
-  /** Coste del job de reacción. Fórmula VERIFICADA AL ISK contra el juego (Carbon Polymers ×100 en
-   *  una Tatara en seguridad nula): total 1.053.491 exacto.
-   *
-   *      bruto = VEO × índice(reaction)          ← SIN bonos: no existen para reaccionar
-   *      + impuesto de centro (% DEL VEO)
-   *      + recargo CCS 4 % (DEL VEO)
-   *
-   *  Los impuestos van sobre el VEO, no sobre el bruto (1 % del bruto habrían sido 6.502 ISK, y el
-   *  juego cobró 80.667). Es la misma forma que fabricación; la rara es la invención, que mete la
-   *  capa CTB del 2 %. El VEO usa las cantidades BASE × `adjusted_price`, como siempre. */
-  /** Materiales de la reacción, que son el 90 % de lo que uno viene a mirar aquí.
-   *
-   *  Cantidad = base × runs × factor de los rigs, y **redondeando hacia ARRIBA**: verificado
-   *  contra el juego (5 × 100 × 0,9736 = 486,8 → el juego pide **487**, no 486). Sin ME/TE: en
-   *  reacciones no existen, así que el único descuento posible es el del rig de la refinería.
-   *  El «te falta» se cruza con el stock EN la instalación si se conoce, igual que en fabricación. */
-  /** Producto → fórmula que lo hace. Sin ambigüedad desde que el extractor descarta los planos sin
-   *  publicar (el «Test Reaction Blueprint» producía el mismo Tungsten Carbide con datos falsos). */
-  const reactByProduct = useMemo(() => {
-    const m = new Map<number, string>();
-    for (const [k, v] of Object.entries(ind ?? {})) {
-      if (v.np) continue; // sin publicar: no existe en el juego, no puede ser una rama del árbol
-      for (const o of v.r?.out ?? []) m.set(o[0], k);
-    }
-    return m;
-  }, [ind]);
+  /** Producto → fórmula que lo hace (fabReaccion.formulaPorProducto). */
+  const reactByProduct = useMemo(() => formulaPorProducto(ind), [ind]);
 
-  const reactRows = useMemo(() => {
-    if (!ract) return null;
-    type RRow = {
-      key: string;
-      tid: number;
-      base: number;
-      need: number;
-      have: number;
-      miss: number;
-      price: number | undefined;
-      depth: number;
-      /** Fórmula que lo produce, si es a su vez una reacción (35 de las 119 encadenan). */
-      sub: string | null;
-      /** Cuántas veces habría que correr esa sub-reacción para cubrir lo que falta. */
-      subRuns: number;
-    };
-    const out: RRow[] = [];
-    // Cada nivel se juzga con la familia de SU producto: el rig de compuestas no abarata una
-    // bioquímica. Mismo criterio que el walk() por nodo de F1d en fabricación.
-    const walk = (formula: string, mult: number, depth: number, path: string) => {
-      const r = ind?.[formula]?.r;
-      if (!r || depth > 4) return; // 4 niveles sobran: la cadena más larga del juego tiene 3
-      const grp = tree?.bp[formula]?.[1] ?? null;
-      const f = reactBonos ? reactBonos(grp).mat : 1;
-      for (const [tid, base] of r.in) {
-        const need = Math.ceil(base * mult * f);
-        const have = stockUsed?.get(tid) ?? 0;
-        const miss = Math.max(0, need - have);
-        const sub = reactByProduct.get(tid) ?? null;
-        const perRun = sub ? (ind?.[sub]?.r?.out?.[0]?.[1] ?? 1) : 1;
-        const key = `${path}/${tid}`;
-        out.push({
-          key,
-          tid,
-          base,
-          need,
-          have,
-          miss,
-          price: prices.get(tid),
-          depth,
-          sub,
-          subRuns: sub && miss > 0 ? Math.ceil(miss / perRun) : 0,
-        });
-        // Solo se baja por lo que TÚ has desplegado: lo desplegado se reacciona, lo demás se compra.
-        if (sub && openReact.has(key) && miss > 0) {
-          walk(sub, Math.ceil(miss / perRun), depth + 1, key);
-        }
-      }
-    };
-    walk(String(bp.type_id), runs, 0, "r");
-    return out;
-  }, [ract, ind, tree, reactBonos, runs, stockUsed, prices, reactByProduct, openReact, bp.type_id]);
+  /** Materiales de la reacción (fabReaccion.arbolReaccion): `ceil`, sin mínimo por run. */
+  const reactRows = useMemo(
+    () =>
+      arbolReaccion({ ract, ind, tree, reactBonos, runs, stockUsed, prices, reactByProduct, openReact, bpId: bp.type_id }),
+    [ract, ind, tree, reactBonos, runs, stockUsed, prices, reactByProduct, openReact, bp.type_id],
+  );
 
   /** Lo que hay que CONSEGUIR de fuera: solo las HOJAS. Un nodo desplegado lo reaccionas tú, así
    *  que sale de la lista y entran sus materiales — contar los dos sería duplicar. Mismo criterio
@@ -1556,10 +1449,7 @@ function BomPanel({
    *  ⚠️ Va declarado ANTES de `traer` y `reactShop` a propósito: los useMemo se evalúan en orden
    *  durante el render, y usarlo antes daba un ReferenceError que `tsc` no ve (el callback lo
    *  oculta). */
-  const reactLeaves = useMemo(
-    () => (reactRows ?? []).filter((r) => !(r.sub && openReact.has(r.key))),
-    [reactRows, openReact],
-  );
+  const reactLeaves = useMemo(() => hojasReaccion(reactRows, openReact), [reactRows, openReact]);
 
   /** ¿DÓNDE está lo que falta? La pregunta que ninguna calculadora responde, porque ninguna sabe
    *  dónde tienes tus cosas — Koru sí, y sin pedir nada nuevo: `stockRows` ya trae `location_id`
@@ -1632,42 +1522,16 @@ function BomPanel({
     );
   }, [reactRows, reactLeaves, stockRows, st, ne, structs]);
 
-  const reactShop = useMemo(() => {
-    if (!reactRows) return null;
-    let isk = 0;
-    let m3 = 0;
-    let types = 0;
-    let sinPrecio = 0;
-    for (const r of reactLeaves) {
-      if (r.miss <= 0) continue;
-      types++;
-      if (r.price == null) sinPrecio++;
-      else isk += r.miss * r.price;
-      const v = vols.get(r.tid);
-      if (v != null) m3 += r.miss * v;
-    }
-    return { types, isk, m3, sinPrecio };
-  }, [reactRows, reactLeaves, vols]);
+  const reactShop = useMemo(
+    () => compraReaccion(reactRows, reactLeaves, vols),
+    [reactRows, reactLeaves, vols],
+  );
 
-  const reactCost = useMemo(() => {
-    if (!ract) return null;
-    let veo = 0;
-    let faltan = 0;
-    for (const [tid, base] of ract.in) {
-      const p = adj.get(tid);
-      if (p == null) faltan++;
-      veo += base * runs * (p ?? 0);
-    }
-    // La clave la pone ESI tal cual en `activity`. Hoy es `reaction`; aceptamos también el plural
-    // por si cambia de nombre en algún compatibility date, antes que enseñar un 0 sin explicación.
-    const index = st?.has_reactor ? (idx?.reaction ?? idx?.reactions ?? null) : null;
-    if (index == null) return { veo, faltan, index: null as number | null };
-    const bruto = veo * index; // sin bonificación: ninguna estructura ni rig abarata la reacción
-    const taxPct = !st ? null : reactFam ? taxFor(st, `reaction_${reactFam}` as TaxAct) : st.tax;
-    const tax = veo * ((taxPct ?? 0) / 100);
-    const ccs = veo * CCS_SURCHARGE;
-    return { veo, faltan, index, bruto, tax, ccs, taxPct, total: bruto + tax + ccs };
-  }, [ract, adj, runs, idx, st, reactFam]);
+  /** Coste del job de reacción (fabReaccion.costeReaccion): impuestos sobre el VEO. */
+  const reactCost = useMemo(
+    () => costeReaccion(ract, adj, runs, idx, st, reactFam),
+    [ract, adj, runs, idx, st, reactFam],
+  );
 
   // En una fórmula de reacción el «producto» sale de `r`, no de `m`: si no, la cabecera decía
   // «produce» y dejaba el hueco en blanco.
@@ -1939,7 +1803,7 @@ function BomPanel({
               {buildChars
                 .map((c) => {
                   const lvl = c.levels[REACTIONS_SKILL] ?? 0;
-                  const f = 1 - 0.04 * lvl;
+                  const f = factorReactions(lvl);
                   const missing = (ract.sk ?? []).filter(([s, l]) => (c.levels[s] ?? 0) < l);
                   return { c, f, lvl, missing };
                 })
@@ -2104,13 +1968,8 @@ function BomPanel({
               </span>
               <span>
                 {(() => {
-                  // El MEJOR de tus personajes que además pueda lanzar el job: sin las skills
-                  // requeridas el juego no le deja, así que su velocidad no es una opción real.
-                  const aptos = (buildChars ?? []).filter((c) =>
-                    (ract.sk ?? []).every(([s, l]) => (c.levels[s] ?? 0) >= l),
-                  );
-                  const lvl = Math.max(0, ...aptos.map((c) => c.levels[REACTIONS_SKILL] ?? 0));
-                  const s = ract.t * runs * (1 - 0.04 * lvl) * reactBon.time;
+                  // La cuenta, en fabReaccion.duracionReaccion; aquí solo se pinta.
+                  const { s, lvl } = duracionReaccion(ract, runs, buildChars, reactBon);
                   const h = Math.floor(s / 3600);
                   return `${h}h ${Math.floor((s % 3600) / 60)}m${
                     (buildChars ?? []).length ? ` · Reactions ${lvl}` : ` · ${tr("sin skills")}`
