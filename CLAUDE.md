@@ -82,6 +82,9 @@ node scripts/verificar_pi_planificador.mjs  # si tocaste src/piPlanificador.ts o
 node scripts/verificar_pi_personajes.mjs # si tocaste src/piPersonajes.ts, src/entreno.ts o public/pi_edificios.json
 node scripts/verificar_entreno.mjs       # si tocaste src/entreno.ts o src/planEstudios.tsx (Estudios tiene que dar lo mismo que en 033cdec)
 node scripts/verificar_estilo.mjs        # si tocaste src/App.css: esquinas rectas fuera de su lista blanca
+node scripts/verificar_fabricacion.mjs   # si tocaste src/fabCuenta.ts, src/fabReaccion.ts o src/fabCiencia.ts (o public/industry_rigs.json, bp_industry.json, bp_tree.json, invention.json)
+node scripts/verificar_fab_stock.mjs     # si tocaste src/fabStock.ts
+node scripts/verificar_pedidos_plan.mjs  # si tocaste src/pedidosPlan.ts o src/pedidosCalendario.ts (o fabCuenta.ts: el plan usa su matFactor, matQty y skillFactor)
 ```
 
 - ⚠️ **`Finished` sin `Compiling` NO es un build verde.** Si cargo no recompiló, no probaste nada.
@@ -94,6 +97,12 @@ node scripts/verificar_estilo.mjs        # si tocaste src/App.css: esquinas rect
   puerta que la gente deja de mirar. El veredicto real es el código de salida (0 / 1), no el texto.
 - ⚠️ **`verificar_entreno.mjs` también necesita la historia**: compara la cuenta del tiempo de
   entrenamiento con la de Estudios tal como estaba en `033cdec`, antes de moverla a `src/entreno.ts`.
+- ⚠️ **`verificar_fabricacion.mjs` y `verificar_fab_stock.mjs` también necesitan la historia**: su
+  parte A ejecuta el código de industria tal como estaba en `aeb3fb3` (antes de sacarlo a módulos)
+  y exige que dé lo mismo BIT A BIT. Sin historia dan error a propósito. Si cambias una cuenta A
+  PROPÓSITO, la parte A caerá: es lo esperado; se cambia la prueba en el mismo commit y se dice.
+  `verificar_pedidos_plan.mjs` no la necesita: sus pruebas de que puede fallar son copias
+  retocadas de `src/` en una carpeta temporal.
 - ⚠️ **`verificar_pi.mjs` necesita la historia de git.** Dos de sus controles sacan cuentas viejas
   con `git show` y exigen que fallen: la de `4e165df` (los casos del llenado) y la de `df14163` (las
   migajas de lo guardado). En un clon sin historia (`--depth 1`) da error A PROPÓSITO: saltarse

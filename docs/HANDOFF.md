@@ -1,10 +1,92 @@
-# Dónde estamos — actualizado 2026-12-02 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; Planetología 1, 2 «Posible» y 3A «Planificador» SUBIDAS a `origin/main` hasta `a2d37f2`, sin publicar; en local y sin push: Planetología 3B «Quién puede hacerlo» y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-03 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `aeb3fb3`, sin publicar; en local y sin push: Fabricación fase 0, «la cuenta fuera de la pantalla», y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (02-12, noche) · Planetología 3B, «Quién puede hacerlo»: en local y SIN push; SIN ver en pantalla
+## ▶ RETOMAR AQUÍ (03-12) · Fabricación, fase 0: la cuenta sale de la pantalla. En local y SIN push; SIN ver en pantalla
+
+**Estado:** ocho commits encima de `aeb3fb3` (lo que hay en `origin/main`), de `83beeb6` al de este
+HANDOFF. **Sin push. Nada de Rust.** El brief es `documentacion/brief-fabricacion-0-la-cuenta-fuera.md`
+(no sube), con su «Decisión tras el paso 0» al final.
+
+**Qué es:** las fórmulas de industria vivían dentro de `industry.tsx` (y algún trozo dentro del JSX)
+y los casos contrastados con el juego solo existían como comentarios. Se han sacado a módulos puros
+CORTANDO Y PEGANDO, sin cambiar ninguna cifra de pantalla, y cada caso del juego es ahora una prueba
+que puede fallar. `industry.tsx` pasa de 3.842 a 3.192 líneas (−650).
+
+**Piezas:**
+- **`src/fabCuenta.ts`** — fabricar: bonos y tiempo de la ficha, factor de material, árbol, coste
+  del trabajo, coste por unidad del build-vs-buy, lista de la compra y el % del veredicto 🔧/🛒.
+  `pedidos.tsx`, `pedidosPlan.ts` y `pedidosCalendario.ts` importan de aquí (antes había copias).
+- **`src/fabStock.ts`** — el stock total y el de la instalación. Con `verificar_fab_stock.mjs` (9/9).
+- **`src/fabReaccion.ts`** — reaccionar: bonos, familia, árbol, hojas, compra, coste y duración (que
+  antes se calculaba dentro del JSX).
+- **`src/fabCiencia.ts`** — inventar y copiar: probabilidad, VEO, tasa, tiempo por intento, niveles,
+  decryptors, cadena hacia atrás, datacores que faltan, y la copia con su bruto TRUNCADO.
+- **`scripts/verificar_fabricacion.mjs`** (49/49), en tres partes:
+  A) cada cuenta del módulo contra el texto de `aeb3fb3` ejecutado tal cual, en miles de entradas
+  al azar con los JSON de verdad, BIT A BIT (necesita la historia de git);
+  B) los casos del juego con los números a mano (valor exacto con 1e-6 Y el entero del juego con
+  `Math.round`, nunca `floor`);
+  C) doce cuentas equivocadas conocidas, cada una tumba su caso, y dos cambios en el texto viejo que
+  la parte A tiene que ver.
+- **`scripts/verificar_pedidos_plan.mjs`** (28/28): lo que hacen HOY el plan y el calendario de
+  Pedidos (P1–P9, C1–C5), con catorce cambios pequeños sobre una copia de `src/` en una carpeta
+  temporal que tumban cada uno su caso. No necesita historia.
+
+**Casos del juego:** reproducidos a la unidad el 1, 2, 3, 3b, 4 (más un 4b que distingue `ceil` de
+`round`, porque el 4 no lo distingue), 5, el tiempo del 7, el 8 y el 9. **Con entradas
+reconstruidas**, y lo dice el nombre de cada prueba: el 6 (VEO 8.066.700 y bruto 650.156: solo el
+total y el impuesto son del juego), la tasa del 7 (índice sacado del total: fija la forma de la
+fórmula, no el índice) y la probabilidad del 7 (skills 4/6). El 9 va **sin ficha**.
+
+**Lo que ha dicho el código distinto del brief** (gana el código, y así está la prueba):
+- a igual prioridad y fecha, los pedidos se desempatan por **id**, no por fecha de creación;
+- el troceo del calendario calcula el número de partes con el personaje **más rápido**.
+
+**Falta verlo en pantalla.** RoGiz7 compara capturas de Industria y del Plan de producción de antes y
+de después, el mismo día (índices y precios ajustados cambian a diario). `cargo check` no se lanzó:
+no se tocó Rust.
+
+### Fabricación: visto y no tocado
+
+Todo esto ya era así ANTES de la fase 0; arreglarlo cambiaría cifras o pantallas, y eso es de su fase.
+
+1. **El filtro de «rig de laboratorio»** (`mat === 0` y coste o tiempo distinto de 0) deja pasar rigs
+   que no son de esa actividad: los de solo TIEMPO de fabricación (p. ej. el 37148) y los de UNA
+   actividad científica en las otras (un rig de copia abarata la invención, y al revés).
+2. **La etiqueta «Impuesto de centro (X %)»** (y la cabecera en modo fabricar) enseña `st.tax`, el
+   general, mientras el valor usa `taxFor(st, "mfg")`.
+3. **La cabecera enseña el ME del plano abierto**, pero la cuenta usa el MEJOR ME que tienes.
+4. **En Pedidos, `owned` junta el mejor ME y el mejor TE**, que pueden ser de copias distintas.
+5. **La invención no avisa si faltan precios ajustados**: el VEO sale con lo que haya.
+6. **`costeFabricar` y `costeUnidadFabricar` no cobran la misma tasa**: el segundo usa el impuesto
+   GENERAL y toma el índice sin mirar si la ficha tiene planta. El veredicto 🔧/🛒 puede usar otro
+   número que el coste de arriba. Comentado encima de `costeUnidadFabricar`.
+7. **La cantidad de reacción no lleva el mínimo de 1 por run** que sí lleva fabricar: hay 205
+   entradas de reacción con base menor que 38, donde la diferencia podría verse.
+8. **Sin contrastar con el juego: el tiempo de copia CON rigs y estructura.** El único caso apuntado
+   (459 s / 45.900 s) cuadra sin ficha.
+9. **40 productos se piden a sí mismos** en su receta: desplegarlos en el árbol revienta la pila.
+10. **17 planos tienen fabricación sin materiales** (16 sin publicar y el 29267): abrir uno revienta
+    el panel («a.in is not iterable»).
+11. **4 planos tienen invención sin producto** (`out` vacío): la pestaña Inventar revienta con ellos.
+12. **Cada actividad elige el nivel de skills a su manera**: la copia toma el máximo de cada skill
+    entre todos los personajes por separado (sin mirar requisitos); la duración de reacción, el mejor
+    personaje APTO; la leyenda de reacción, cada personaje con el suyo.
+13. **`secBand` manda a nula los sistemas entre 0 y 0,05** (se redondean a 0,0).
+14. **Tres comentarios de Rust aún nombran sistemas o estructuras reales**: `src-tauri/src/commands.rs`
+    (≈1991), `src-tauri/src/db/mod.rs` (≈180) y `src-tauri/src/esi/industry.rs` (≈152). No se tocaron
+    porque esta fase no toca Rust. `check_privacidad.py` no los ve: solo marca códigos de sistema que
+    estén en `public/neweden.json` (el que está escrito no lo está), y los nombres de estructura no
+    tienen patrón ni están en `nombres_privados.txt`. Añadirlos a esa lista hoy no daría falsos
+    positivos, pero pondría la puerta en rojo por esos tres comentarios: va junto con quitarlos.
+
+Los recuentos de 9, 10 y 11 están fijados en `verificar_fabricacion.mjs`: si un SDE los cambia, la
+prueba lo dice.
+
+## ▶ ANTES (02-12, noche) · Planetología 3B, «Quién puede hacerlo»: en local y SIN push; SIN ver en pantalla
 
 **Estado:** cinco commits encima de `a2d37f2` (lo que hay en `origin/main`), de `a79efff` al de este
 HANDOFF. **Sin push.** El brief es `documentacion/brief-planetologia-3b-personajes.md` (no sube).
