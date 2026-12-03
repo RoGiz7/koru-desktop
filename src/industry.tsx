@@ -14,7 +14,6 @@ import type { JobView, Blueprint } from "./types";
 import {
   taxFor,
   TAX_ACTS,
-  CCS_SURCHARGE,
   secBand,
   makeBonosFor,
   planoPorProducto,
@@ -23,6 +22,7 @@ import {
   costeFabricar,
   costeUnidadFabricar,
   listaCompra,
+  veredictoNodo,
   skillFactor,
   ADV_INDUSTRY_SKILL,
   INDUSTRY_SKILL,
@@ -47,6 +47,20 @@ import {
   factorReactions,
   duracionReaccion,
 } from "./fabReaccion.ts";
+import {
+  inventionProb,
+  veoInvencion,
+  costeInvencion,
+  tiempoInvencion,
+  nivelesInvencion,
+  costeDatacores,
+  cuentaDecryptor,
+  mejorDecryptor,
+  cadenaT2,
+  datacoresQueFaltan,
+  costeCopia,
+  type ContextoDecryptor,
+} from "./fabCiencia.ts";
 
 import { Pista } from "./pista";
 /** Catálogo de nombres (public/market_types.json). Los ítems se muestran en INGLÉS a propósito. */
@@ -122,14 +136,6 @@ type InventionData = {
   dec: Record<string, { n: string; prob: number; me: number; te: number; runs: number }>;
   enc: number[];
 };
-
-/** Probabilidad de invención — fórmula estándar de la comunidad (la que usan Ravworks/IPH):
- *  base × (1 + encriptación/40 + Σciencias/30) × decryptor. El juego ENSEÑA la probabilidad final
- *  en la ventana de industria, así que esto es CONTRASTABLE a simple vista — si tu pantalla dice
- *  otra cosa, la fórmula está mal y hay que arreglarla, no discutirle al juego. */
-function inventionProb(base: number, enc: number, sciSum: number, decMult: number): number {
-  return base * (1 + enc / 40 + sciSum / 30) * decMult;
-}
 
 /** F2 — Panel de invención de un BP T1: datacores, skills (niveles reales por ESI, editables) y
  *  la tabla por decryptor con probabilidad, BPC resultante (runs/ME/TE) y coste por intento /
@@ -330,78 +336,24 @@ function InventionBlock({
   const [t2bp, baseRuns, baseProb] = act.out[0] as [number, number, number];
   const t2prod = ind[String(t2bp)]?.m?.out?.[0]?.[0] ?? null;
 
-  // ---- F2b: la tasa del job de invención, con la fórmula VERIFICADA AL ISK contra el fixture
-  // (HH I→HH II, 739 ISK): CTB = 2% del VEO → bruto = CTB × índice(invention) → bonificaciones
-  // MULTIPLICATIVAS de rigs de lab (× banda de seguridad) y estructura → + impuestos SOBRE el CTB
-  // (centro + CCS 4%). El VEO es el único CANDIDATO sin verificar (materiales del T2 a adjusted).
-  const veoInv = (t2bp != null ? (ind[String(t2bp)]?.m?.in ?? []) : []).reduce(
-    (a, [tid, q]) => a + q * (adjInv.get(tid) ?? 0),
-    0,
-  );
-  const fee = (() => {
-    if (!lab || !ir || labIdx?.invention == null || veoInv <= 0) return null;
-    const ctb = veoInv * 0.02;
-    const band = labSys ? secBand(labSys.s) : "hi";
-    let f = 1;
-    for (const id of lab.rigs) {
-      const r = ir.rigs[String(id)];
-      // Los rigs de LABORATORIO aplican a la invención SIN filtro de producto (Hoboleaks:
-      // entradas cost/time sin filterID = universales). Solo cuentan los que dan bono de coste.
-      if (r && r.mat === 0 && r.cost !== 0) f *= 1 + (r.cost * (r.sec[band] ?? 1)) / 100;
-    }
-    const sd = lab.type_id != null ? ir.structures[String(lab.type_id)] : null;
-    const brutoTotal = ctb * labIdx.invention * f * (sd?.cost ?? 1);
-    // Impuesto de INVENCIÓN: el fixture de RoGiz7 destapó un laboratorio que cobra 1 % inventando
-    // y 0 % en ME/TE, así que el general no siempre vale. `taxFor` cae al general si no se declaró.
-    const taxes = ctb * ((taxFor(lab, "invention") ?? 0) / 100 + CCS_SURCHARGE);
-    // Desglose para el tooltip: espejo del tooltip del juego, para cazar desviaciones al vuelo.
-    return {
-      total: brutoTotal + taxes,
-      ctb,
-      idx: labIdx.invention,
-      rigF: f,
-      strF: sd?.cost ?? 1,
-      strKnown: sd != null,
-      taxes,
-      nRigs: lab.rigs.length,
-    };
-  })();
-  // Tiempo por intento: base × (1 − 3%·Advanced Industry) × rigs de tiempo × estructura.
-  // Verificado al segundo contra el fixture (15900×0,85×0,496×0,70 = 1:18:12). Implantes no
-  // contemplados (el juego los mete en la misma línea de skills).
-  const timePerTry = (() => {
-    if (!lab || !ir) return null;
-    const band = labSys ? secBand(labSys.s) : "hi";
-    let f = 1;
-    for (const id of lab.rigs) {
-      const r = ir.rigs[String(id)];
-      if (r && r.mat === 0 && r.time !== 0) f *= 1 + (r.time * (r.sec[band] ?? 1)) / 100;
-    }
-    const sd = lab.type_id != null ? ir.structures[String(lab.type_id)] : null;
-    const ai = lvls.get(ADV_INDUSTRY_SKILL) ?? 0;
-    return act.t * (1 - 0.03 * ai) * f * (sd?.time ?? 1);
-  })();
+  // ---- F2b: VEO, tasa y tiempo de invención: la cuenta vive en fabCiencia.ts (verificada al ISK
+  // y al segundo contra un job real). Aquí solo se juntan los datos y se pinta.
+  const veoInv = veoInvencion(ind, t2bp, adjInv);
+  const labSec = labSys ? labSys.s : null;
+  const fee = costeInvencion(lab, ir, labIdx, veoInv, labSec);
+  const timePerTry = tiempoInvencion(act, lab, ir, labSec, lvls);
   const encSet = new Set(inv.enc);
-  // Generalizado: 1 encriptación + N ciencias (102 invenciones del catálogo no siguen el 1+2 exacto).
-  const encLvl = skIds.filter((s) => encSet.has(s)).reduce((a, s) => a + (lvls.get(s) ?? 0), 0);
-  const sciSum = skIds.filter((s) => !encSet.has(s)).reduce((a, s) => a + (lvls.get(s) ?? 0), 0);
-  const attemptBase = (act.in ?? []).reduce((a, [tid, q]) => a + q * (prices.get(tid) ?? 0), 0);
-  const missingPrice = (act.in ?? []).some(([tid]) => prices.get(tid) == null);
+  const { encLvl, sciSum } = nivelesInvencion(skIds, encSet, (s) => lvls.get(s) ?? 0);
+  const { attemptBase, missingPrice } = costeDatacores(act.in, prices);
 
   type DecRow = { id: number | null; n: string; prob: number; me: number; te: number; runs: number };
   const decRows: DecRow[] = [
     { id: null, n: tr("Sin decryptor"), prob: 1, me: 0, te: 0, runs: 0 },
     ...Object.entries(inv.dec).map(([id, d]) => ({ id: Number(id), ...d })),
   ];
-  // La mejor fila por coste/run (solo comparable si hay precios). La tasa del job entra en
-  // TODOS los intentos por igual (no cambia el ranking entre decryptors, sí el número honesto).
-  const costPerRun = (r: DecRow): number => {
-    const p = inventionProb(baseProb, encLvl, sciSum, r.prob);
-    const attempt = attemptBase + (r.id != null ? (prices.get(r.id) ?? 0) : 0) + (fee?.total ?? 0);
-    const runs = baseRuns + r.runs;
-    return p > 0 && runs > 0 ? attempt / (p * runs) : Infinity;
-  };
-  const best = decRows.reduce((a, b) => (costPerRun(b) < costPerRun(a) ? b : a), decRows[0]);
+  // La mejor fila por coste/run (fabCiencia.mejorDecryptor).
+  const ctxDec: ContextoDecryptor = { baseProb, baseRuns, encLvl, sciSum, attemptBase, prices, feeTotal: fee?.total ?? 0 };
+  const best = mejorDecryptor(decRows, ctxDec);
   /** Cuántas unidades T2 quieres: la entrada de la cadena hacia atrás. */
   const fmtTry = (s: number) => {
     const m = Math.round(s / 60);
@@ -431,10 +383,9 @@ function InventionBlock({
         const p = inventionProb(baseProb, encLvl, sciSum, best.prob);
         const runsPorBpc = baseRuns + best.runs;
         const porRun = t2bp != null ? ind[String(t2bp)]?.m?.out?.[0]?.[1] ?? 1 : 1;
-        const porBpc = runsPorBpc * porRun;
-        if (!(p > 0) || porBpc <= 0) return null;
-        const bpcs = Math.ceil(want / porBpc);
-        const intentos = Math.ceil(bpcs / p);
+        const cadena = cadenaT2(want, p, runsPorBpc, porRun);
+        if (!cadena) return null;
+        const { bpcs, intentos } = cadena;
         return (
           <div className="bom-cost-row">
             <span>
@@ -465,15 +416,7 @@ function InventionBlock({
           instalación si se conoce). El decryptor va aparte porque depende de la fila que elijas. */}
       {stock != null &&
         (() => {
-          let isk = 0;
-          let m3 = 0;
-          const missing = (act.in ?? [])
-            .map(([tid, q]) => ({ tid, q, miss: Math.max(0, q - (stock.get(tid) ?? 0)) }))
-            .filter((x) => x.miss > 0);
-          for (const x of missing) {
-            isk += x.miss * (prices.get(x.tid) ?? 0);
-            m3 += x.miss * (vols.get(x.tid) ?? 0);
-          }
+          const { missing, isk, m3 } = datacoresQueFaltan(act.in, stock, prices, vols);
           return missing.length === 0 ? (
             <div className="bom-cost-row muted">
               <span>
@@ -557,12 +500,7 @@ function InventionBlock({
           <span>
             {allChars
               .map((c) => {
-                const enc = skIds
-                  .filter((s) => encSet.has(s))
-                  .reduce((a, s) => a + (c.levels[s] ?? 0), 0);
-                const sci = skIds
-                  .filter((s) => !encSet.has(s))
-                  .reduce((a, s) => a + (c.levels[s] ?? 0), 0);
+                const { encLvl: enc, sciSum: sci } = nivelesInvencion(skIds, encSet, (s) => c.levels[s] ?? 0);
                 return { c, p: inventionProb(baseProb, enc, sci, 1) };
               })
               .sort((a, b) => b.p - a.p)
@@ -607,9 +545,7 @@ function InventionBlock({
         </thead>
         <tbody>
           {decRows.map((r) => {
-            const p = inventionProb(baseProb, encLvl, sciSum, r.prob);
-            const attempt = attemptBase + (r.id != null ? (prices.get(r.id) ?? 0) : 0) + (fee?.total ?? 0);
-            const runs = baseRuns + r.runs;
+            const { p, attempt, runs } = cuentaDecryptor(r, ctxDec);
             const isBest = r === best && !missingPrice;
             return (
               <tr key={r.id ?? 0} className={isBest ? "bom-ok" : ""}>
@@ -1544,62 +1480,13 @@ function BomPanel({
   const [runsPerCopy, setRunsPerCopy] = useState(1);
   const maxPerCopy = ind?.[String(bp.type_id)]?.max ?? 1;
 
-  /** Coste y tiempo del trabajo de COPIA.
-   *
-   *  ⚠️ La copia NO usa la fórmula de fabricación: es un «trabajo de ciencia» y comparte fórmula
-   *  con la INVENCIÓN — con su capa CTB del 2 %. VERIFICADO AL ISK contra el juego (Apostle
-   *  Blueprint, 1 copia × 1 run, un Sotiyo laboratorio en seguridad nula que cobra 0 % copiando):
-   *
-   *      VEO 2.853.005.600 → CTB 2 % = 57.060.112
-   *      bruto = CTB × índice(copying) 14,0107 % = 7.994.500
-   *      × rig 0,748 × estructura 0,95 = 5.680.891   (el juego TRUNCA, no redondea)
-   *      + CCS 4 % DEL CTB = 2.282.404
-   *      = 7.963.295  ✓ clavado
-   *
-   *  El impuesto de centro ni salía en su tooltip porque ese lab cobra 0 % en copia — la prueba en
-   *  vivo de que el impuesto por actividad hacía falta.
-   *
-   *  El VEO es un CANDIDATO (materiales de 1 run del propio plano a `adjusted`), igual que lo fue
-   *  el de invención hasta que se contrastó: se enseña para compararlo con el tooltip. Y su escala
-   *  con varias copias/runs está SIN verificar — el fixture era de 1×1. */
-  const copyJob = useMemo(() => {
-    if (!copyT || !act) return null;
-    const totalRuns = Math.max(1, copies) * Math.max(1, runsPerCopy);
-    // VEO por run con licencia, y el total escalado por ellas. La escala con las runs es la
-    // hipótesis coherente con lo ÚNICO verificado: el TIEMPO escala exactamente con las runs
-    // totales (fixture Antimatter Charge L: 1×1 = 459 s, 10×10 = 45.900 s, ×100 clavado). El
-    // coste con varias runs sigue sin contrastar — el fixture del Apostle era de 1×1.
-    const veoRun = act.in.reduce((a, [tid, q]) => a + q * (adj.get(tid) ?? 0), 0);
-    const veo = veoRun * totalRuns;
-    const lvls = new Map<number, number>();
-    for (const c of buildChars ?? [])
-      for (const [k, v] of Object.entries(c.levels))
-        lvls.set(Number(k), Math.max(lvls.get(Number(k)) ?? 0, v));
-    // Skills de copia: Science −5 %/nivel × Advanced Industry −3 %/nivel (0,75 × 0,85 = el
-    // «−36,3 %» que enseñó el juego con ambas a V).
-    const skillF =
-      (1 - 0.05 * (lvls.get(SCIENCE_SKILL) ?? 0)) * (1 - 0.03 * (lvls.get(ADV_INDUSTRY_SKILL) ?? 0));
-    const sd = st?.type_id != null ? ir?.structures[String(st.type_id)] : null;
-    const band = sysHit ? secBand(sysHit.s) : "hi";
-    let rigCost = 1;
-    let rigTime = 1;
-    for (const id of st?.rigs ?? []) {
-      const r = ir?.rigs[String(id)];
-      // Rigs de LABORATORIO: los que no tocan material (mat 0) y sí coste o tiempo. Aplican sin
-      // filtro de producto, igual que en invención.
-      if (!r || r.mat !== 0) continue;
-      if (r.cost !== 0) rigCost *= 1 + (r.cost * (r.sec[band] ?? 1)) / 100;
-      if (r.time !== 0) rigTime *= 1 + (r.time * (r.sec[band] ?? 1)) / 100;
-    }
-    const time = copyT * totalRuns * skillF * rigTime * (sd?.time ?? 1);
-    const index = st?.has_lab ? (labIdxCopy ?? null) : null;
-    if (index == null) return { veo, totalRuns, time, index: null as number | null };
-    const ctb = veo * 0.02;
-    const bruto = Math.trunc(ctb * index * rigCost * (sd?.cost ?? 1));
-    const tax = ctb * ((taxFor(st!, "copy") ?? 0) / 100);
-    const ccs = ctb * CCS_SURCHARGE;
-    return { veo, totalRuns, time, index, ctb, bruto, tax, ccs, total: bruto + tax + ccs };
-  }, [copyT, act, adj, copies, runsPerCopy, buildChars, st, ir, sysHit, labIdxCopy]);
+  /** Coste y tiempo del trabajo de COPIA (fabCiencia.costeCopia: la capa CTB del 2 %, y el bruto
+   *  TRUNCADO como hace el juego). */
+  const copyJob = useMemo(
+    () =>
+      costeCopia({ copyT, act, adj, copies, runsPerCopy, buildChars, st, ir, sec: sysHit ? sysHit.s : null, labIdxCopy }),
+    [copyT, act, adj, copies, runsPerCopy, buildChars, st, ir, sysHit, labIdxCopy],
+  );
 
   const product = act?.out?.[0]?.[0] ?? ract?.out?.[0]?.[0];
   const perRun = act?.out?.[0]?.[1] ?? ract?.out?.[0]?.[1] ?? 1;
@@ -2277,12 +2164,7 @@ function BomPanel({
             // fabricarla (materiales de UN nivel a mercado + tasa de su job). v1 honesto: no
             // optimiza recursivamente el árbol entero, y lo dice en el tooltip.
             const bi = r.subBp && price != null ? buildUnit(r.subBp) : null;
-            const verdict =
-              bi && price != null
-                ? bi.unit < price
-                  ? { build: true, pct: (1 - bi.unit / price) * 100 }
-                  : { build: false, pct: (1 - price / bi.unit) * 100 }
-                : null;
+            const verdict = veredictoNodo(bi, price);
             return (
               <tr key={`${r.tid}-${r.depth}-${i}`} className={miss === 0 ? "bom-ok" : ""}>
                 <td style={{ paddingLeft: `${0.4 + r.depth * 1.1}rem` }}>

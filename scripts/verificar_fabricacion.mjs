@@ -35,6 +35,7 @@ import { isDeepStrictEqual } from "node:util";
 import { stripTypeScriptTypes } from "node:module";
 import * as cuenta from "../src/fabCuenta.ts";
 import * as reaccion from "../src/fabReaccion.ts";
+import * as ciencia from "../src/fabCiencia.ts";
 
 // `stripTypeScriptTypes` avisa de que es experimental en cada ejecución; el aviso no dice nada de
 // la prueba y tapa el veredicto. Solo se calla ESE aviso.
@@ -411,6 +412,158 @@ console.log(`\nA) fabReaccion.ts da lo mismo que ${BASE}:src/industry.tsx`);
   for (let l = 0; l <= 5; l++) if (!Object.is(v.leyenda(l), reaccion.factorReactions(l))) difs++;
   ok(desplegados > 200, `la muestra baja de nivel de verdad: ${desplegados} árboles con sub-reacciones desplegadas`);
   ok(difs === 0, `bonos, familia, árbol, hojas, compra, coste y duración de reacción iguales en ${casos} fórmulas (${difs} diferencias)`);
+}
+console.log(`\nA) fabCiencia.ts (y el veredicto de fabCuenta.ts) dan lo mismo que ${BASE}:src/industry.tsx`);
+{
+  const prog = `
+    ${constante("const CCS_SURCHARGE", ";")}
+    ${constante("const ADV_INDUSTRY_SKILL", ";")}
+    ${constante("const SCIENCE_SKILL", ";")}
+    ${funcion("taxFor")}
+    ${funcion("secBand")}
+    ${funcion("inventionProb")}
+    function veoInv({ ind, t2bp, adjInv }) { return ${cuerpo("  const veoInv = ", ";\n  const fee = (() => {")}; }
+    function fee({ lab, ir, labIdx, veoInv, labSys }) {${cuerpo("  const fee = (() => {", "\n  })();\n  // Tiempo por intento")}}
+    function timePerTry({ act, lab, ir, labSys, lvls }) {${cuerpo("  const timePerTry = (() => {", "\n  })();\n  const encSet")}}
+    function niveles({ skIds, encSet, lvls }) {
+      ${cuerpo("  // Generalizado: 1 encriptación + N ciencias (102 invenciones del catálogo no siguen el 1+2 exacto).\n", "\n  const attemptBase")}
+      return { encLvl, sciSum };
+    }
+    function nivelesPj({ skIds, encSet, c }) {
+      const enc = ${cuerpo("                const enc = ", ";\n                const sci")};
+      const sci = ${cuerpo("                const sci = ", ";\n                return { c, p: inventionProb")};
+      return { encLvl: enc, sciSum: sci };
+    }
+    function datacores({ act, prices }) {
+      ${cuerpo("\n  const attemptBase = ", "\n\n  type DecRow").replace(/^/, "const attemptBase = ")}
+      return { attemptBase, missingPrice };
+    }
+    function decryptores({ decRows, baseProb, encLvl, sciSum, attemptBase, prices, fee, baseRuns }) {
+      const costPerRun = (r) => {${cuerpo("  const costPerRun = (r: DecRow): number => {", "\n  };\n  const best")}};
+      const best = ${cuerpo("  const best = ", ";\n  /** Cuántas unidades T2")};
+      const filas = decRows.map((r) => {
+        ${cuerpo("          {decRows.map((r) => {\n", "\n            const isBest")}
+        return { p, attempt, runs };
+      });
+      return { best, filas, costes: decRows.map(costPerRun) };
+    }
+    function cadena({ want, baseProb, encLvl, sciSum, best, baseRuns, ind, t2bp }) {
+      ${cuerpo("      {(() => {\n        const p = inventionProb(baseProb, encLvl, sciSum, best.prob);", "\n        return (\n          <div className=\"bom-cost-row\">\n            <span>\n              {tr(\"Para\")}").replace(/^/, "const p = inventionProb(baseProb, encLvl, sciSum, best.prob);")}
+      return { porBpc, bpcs, intentos };
+    }
+    function faltan({ act, stock, prices, vols }) {
+      ${cuerpo("        (() => {\n          let isk = 0;", "\n          return missing.length === 0 ? (").replace(/^/, "let isk = 0;")}
+      return { missing, isk, m3 };
+    }
+    function copyJob({ copyT, act, adj, copies, runsPerCopy, buildChars, st, ir, sysHit, labIdxCopy }) {${cuerpo(
+      "  const copyJob = useMemo(() => {",
+      "}, [copyT, act, adj, copies, runsPerCopy, buildChars, st, ir, sysHit, labIdxCopy]);",
+    )}}
+    function veredicto(bi, price) { return ${cuerpo("            const verdict =\n              ", ";\n            return (\n              <tr key={`${r.tid}-${r.depth}-${i}`}")}; }
+    return { inventionProb, veoInv, fee, timePerTry, niveles, nivelesPj, datacores, decryptores, cadena, faltan, copyJob, veredicto };
+  `;
+  const v = compilar(prog);
+  const INV = json("invention.json");
+  // ⚠️ 4 planos tienen invención sin producto (`out` vacío): en la pantalla, la pestaña «Inventar»
+  //   revienta al leer `act.out[0]` — antes y ahora. Visto en la fase 0 y no arreglado (HANDOFF).
+  const INV_SIN_OUT = Object.keys(IND).filter((k) => IND[k].i && !(IND[k].i.out ?? []).length);
+  ok(INV_SIN_OUT.length === 4, `los planos con invención y sin producto son 4 (${INV_SIN_OUT.length}): si cambia, mirar el SDE`);
+  const INVENTABLES = Object.keys(IND).filter((k) => IND[k].i && Array.isArray(IND[k].i.in) && (IND[k].i.out ?? []).length);
+  const COPIABLES = Object.keys(IND).filter((k) => IND[k].c && IND[k].m && Array.isArray(IND[k].m.in));
+  const RIGS_LAB = RIGS.filter((id) => IR.rigs[id].mat === 0 && (IR.rigs[id].cost || IR.rigs[id].time));
+  const fichaLab = () => {
+    const f = fichaAlAzar();
+    f.rigs = Array.from({ length: entero(0, 3) }, () => (azar() < 0.7 ? uno(RIGS_LAB) : uno(RIGS)));
+    if (azar() < 0.4) f.type_id = 35827;
+    return f;
+  };
+  const encSet = new Set(INV.enc);
+  const decRows = [{ id: null, n: "-", prob: 1, me: 0, te: 0, runs: 0 }, ...Object.entries(INV.dec).map(([id, d]) => ({ id: Number(id), ...d }))];
+  let difs = 0;
+  let casos = 0;
+  for (let i = 0; i < 2000; i++) {
+    const bpId = Number(uno(INVENTABLES));
+    const act = IND[String(bpId)].i;
+    const [t2bp, baseRuns, baseProb] = act.out[0];
+    const lab = azar() < 0.1 ? null : fichaLab();
+    const ir = azar() < 0.03 ? null : IR;
+    const sec = uno(SEGS);
+    const labSys = sec == null ? null : { id: 1, n: "x", s: sec };
+    const t2in = IND[String(t2bp)]?.m?.in ?? [];
+    const adjInv = preciosAlAzar(t2in.map(([t]) => t), 0.05);
+    const veo1 = v.veoInv({ ind: IND, t2bp, adjInv });
+    const veo2 = ciencia.veoInvencion(IND, t2bp, adjInv);
+    if (!Object.is(veo1, veo2)) difs++;
+    const labIdx = azar() < 0.1 ? null : { invention: azar() * 0.15 };
+    if (!isDeepStrictEqual(v.fee({ lab, ir, labIdx, veoInv: veo1, labSys }), ciencia.costeInvencion(lab, ir, labIdx, veo2, labSys ? labSys.s : null))) difs++;
+    const skIds = (act.sk ?? []).map(([s]) => s);
+    const lvls = new Map([...skIds, 3388].filter(() => azar() < 0.9).map((s) => [s, entero(0, 5)]));
+    if (!Object.is(v.timePerTry({ act, lab, ir, labSys, lvls }), ciencia.tiempoInvencion(act, lab, ir, labSys ? labSys.s : null, lvls))) difs++;
+    const n1 = v.niveles({ skIds, encSet, lvls });
+    const n2 = ciencia.nivelesInvencion(skIds, encSet, (s) => lvls.get(s) ?? 0);
+    if (!isDeepStrictEqual(n1, n2)) difs++;
+    const c = { levels: Object.fromEntries([...lvls].filter(() => azar() < 0.8)) };
+    if (!isDeepStrictEqual(v.nivelesPj({ skIds, encSet, c }), ciencia.nivelesInvencion(skIds, encSet, (s) => c.levels[s] ?? 0))) difs++;
+    const prices = preciosAlAzar([...act.in.map(([t]) => t), ...Object.keys(INV.dec).map(Number)], 0.15);
+    const d1 = v.datacores({ act, prices });
+    const d2 = ciencia.costeDatacores(act.in, prices);
+    if (!isDeepStrictEqual(d1, d2)) difs++;
+    const fee = ciencia.costeInvencion(lab, ir, labIdx, veo2, labSys ? labSys.s : null);
+    const viejo = v.decryptores({ decRows, baseProb, encLvl: n2.encLvl, sciSum: n2.sciSum, attemptBase: d2.attemptBase, prices, fee, baseRuns });
+    const ctx = { baseProb, baseRuns, encLvl: n2.encLvl, sciSum: n2.sciSum, attemptBase: d2.attemptBase, prices, feeTotal: fee?.total ?? 0 };
+    const best2 = ciencia.mejorDecryptor(decRows, ctx);
+    if (viejo.best !== best2) difs++;
+    if (!isDeepStrictEqual(viejo.filas, decRows.map((r) => ciencia.cuentaDecryptor(r, ctx)))) difs++;
+    if (!isDeepStrictEqual(viejo.costes, decRows.map((r) => ciencia.costePorRun(r, ctx)))) difs++;
+    const want = entero(1, 5000);
+    const ca1 = v.cadena({ want, baseProb, encLvl: n2.encLvl, sciSum: n2.sciSum, best: best2, baseRuns, ind: IND, t2bp });
+    const p = ciencia.inventionProb(baseProb, n2.encLvl, n2.sciSum, best2.prob);
+    const porRun = t2bp != null ? IND[String(t2bp)]?.m?.out?.[0]?.[1] ?? 1 : 1;
+    if (!isDeepStrictEqual(ca1 ?? null, ciencia.cadenaT2(want, p, baseRuns + best2.runs, porRun))) difs++;
+    const stock = preciosAlAzar(act.in.map(([t]) => t), 0.5);
+    for (const [t, q] of stock) stock.set(t, q % 5);
+    const vols = preciosAlAzar(act.in.map(([t]) => t), 0.2);
+    if (!isDeepStrictEqual(v.faltan({ act, stock, prices, vols }), ciencia.datacoresQueFaltan(act.in, stock, prices, vols))) difs++;
+    casos++;
+  }
+  // La probabilidad, en una malla de niveles y decryptors.
+  for (const base of [0.3, 0.34, 0.26, 0.18]) for (let e = 0; e <= 5; e++) for (let s = 0; s <= 10; s++) for (const d of decRows)
+    if (!Object.is(v.inventionProb(base, e, s, d.prob), ciencia.inventionProb(base, e, s, d.prob))) difs++;
+  ok(difs === 0, `VEO, tasa, tiempo, niveles, datacores, decryptors, cadena T2 y probabilidad de invención iguales en ${casos} planos (${difs} diferencias)`);
+
+  difs = 0;
+  let copias = 0;
+  for (let i = 0; i < 3000; i++) {
+    const bpId = Number(uno(COPIABLES));
+    const act = IND[String(bpId)].m;
+    const copyT = IND[String(bpId)].c;
+    const st = azar() < 0.1 ? null : fichaLab();
+    const ir = azar() < 0.03 ? null : IR;
+    const sec = uno(SEGS);
+    const sysHit = sec == null ? null : { id: 1, n: "x", s: sec };
+    const adj = preciosAlAzar(act.in.map(([t]) => t), 0.05);
+    const copies = entero(0, 20);
+    const runsPerCopy = entero(0, 50);
+    const buildChars = azar() < 0.1 ? null : Array.from({ length: entero(0, 4) }, () => {
+      const levels = {};
+      for (const sk of [3402, 3388, 3380]) if (azar() < 0.8) levels[sk] = entero(0, 5);
+      return { levels };
+    });
+    const labIdxCopy = azar() < 0.1 ? null : azar() * 0.15;
+    const a1 = v.copyJob({ copyT, act, adj, copies, runsPerCopy, buildChars, st, ir, sysHit, labIdxCopy });
+    const a2 = ciencia.costeCopia({ copyT, act, adj, copies, runsPerCopy, buildChars, st, ir, sec: sysHit ? sysHit.s : null, labIdxCopy });
+    copias++;
+    if (!isDeepStrictEqual(a1, a2)) difs++;
+  }
+  ok(difs === 0, `coste y tiempo de copia iguales en ${copias} copias (${difs} diferencias)`);
+
+  difs = 0;
+  for (let i = 0; i < 5000; i++) {
+    const bi = azar() < 0.1 ? null : { unit: azar() * 1e5, est: false };
+    const price = azar() < 0.1 ? undefined : azar() * 1e5;
+    if (!isDeepStrictEqual(v.veredicto(bi, price), cuenta.veredictoNodo(bi, price))) difs++;
+  }
+  ok(difs === 0, `veredicto 🔧/🛒 igual en 5.000 nodos (${difs} diferencias)`);
 }
 console.log(`\n${fallos === 0 ? "✓" : "✗"} ${n - fallos}/${n} comprobaciones`);
 process.exit(fallos === 0 ? 0 : 1);

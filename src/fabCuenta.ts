@@ -515,3 +515,17 @@ export function listaCompra(
   }
   return { types, isk, m3, sinPrecio, sinVol };
 }
+
+/** F1d — veredicto build-vs-buy de un nodo: comprar la unidad a mercado frente a fabricarla
+ *  (`costeUnidadFabricar`). El % es lo que ahorras con la opción buena, sobre la mala. Estaba
+ *  dentro del JSX de la tabla. `null` si falta el coste de fabricar o el precio. */
+export function veredictoNodo(
+  bi: { unit: number } | null,
+  price: number | undefined,
+): { build: boolean; pct: number } | null {
+  return bi && price != null
+    ? bi.unit < price
+      ? { build: true, pct: (1 - bi.unit / price) * 100 }
+      : { build: false, pct: (1 - price / bi.unit) * 100 }
+    : null;
+}
