@@ -19,6 +19,7 @@ import { loadNewEden } from "./neweden";
 import { parseIskShorthand, iskCorto } from "./isk";
 import { AnclarPiloto } from "./notas";
 import { makeBonosFor, makeTimeFor, planoPorProducto } from "./fabCuenta.ts";
+import { stockTotal, stockEnInstalacion, type StockRow } from "./fabStock.ts";
 import {
   programar,
   INDUSTRY_SKILL,
@@ -62,8 +63,6 @@ import {
 type Trabajo = WipEntry & { tid: number; charId: number; jobId: number };
 
 type MType = { i: number; n: string; g: number };
-type StockRow = { type_id: number; quantity: number; location_id: number };
-
 /** La misma clave que el panel de Fabricación: la última instalación elegida es una preferencia,
  *  y si ya calculas en un Sotiyo allí, aquí empiezas en el mismo. */
 const PICK_KEY = "koru_bom_facility";
@@ -242,18 +241,11 @@ export function PedidosSection({
   const bonosFor = useMemo(() => makeBonosFor(st, ir, sec, es), [st, ir, sec, es]);
   const timeFor = useMemo(() => makeTimeFor(st, ir, sec), [st, ir, sec]);
 
-  const stockAll = useMemo(() => {
-    const m = new Map<number, number>();
-    for (const r of stockRows ?? []) m.set(r.type_id, (m.get(r.type_id) ?? 0) + r.quantity);
-    return m;
-  }, [stockRows]);
-  const stockHere = useMemo(() => {
-    if (stockRows == null || st?.structure_id == null) return null;
-    const m = new Map<number, number>();
-    for (const r of stockRows)
-      if (r.location_id === st.structure_id) m.set(r.type_id, (m.get(r.type_id) ?? 0) + r.quantity);
-    return m;
-  }, [stockRows, st?.structure_id]);
+  const stockAll = useMemo(() => stockTotal(stockRows ?? []), [stockRows]);
+  const stockHere = useMemo(
+    () => stockEnInstalacion(stockRows, st?.structure_id),
+    [stockRows, st?.structure_id],
+  );
 
   // P4: lo que está en el horno. Se relee al entrar y cada 5 minutos (el auto_sync lo refresca
   // cada 30, así que esto basta para que un job recién lanzado salga de la cola sin recargar).

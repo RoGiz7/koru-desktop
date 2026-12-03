@@ -35,6 +35,7 @@ import {
   type Bonos,
   type TaxAct,
 } from "./fabCuenta.ts";
+import { stockTotal, stockEnInstalacion, type StockRow } from "./fabStock.ts";
 
 import { Pista } from "./pista";
 /** Catálogo de nombres (public/market_types.json). Los ítems se muestran en INGLÉS a propósito. */
@@ -1355,7 +1356,6 @@ function BomPanel({
   // F1d+ (idea de RoGiz7): se guarda también POR UBICACIÓN RAÍZ, para poder decir qué stock ya
   // está EN la instalación elegida (= qué NO hay que transportar). El root viene del backend
   // (root_location sube contenedor/nave → estructura, código ya probado en la vista de Assets).
-  type StockRow = { type_id: number; quantity: number; location_id: number };
   const [stockRows, setStockRows] = useState<StockRow[] | null>(null);
   useEffect(() => {
     const p =
@@ -1367,19 +1367,14 @@ function BomPanel({
   // Total global (comportamiento de siempre)…
   useEffect(() => {
     if (stockRows == null) return;
-    const m = new Map<number, number>();
-    for (const r of stockRows) m.set(r.type_id, (m.get(r.type_id) ?? 0) + r.quantity);
-    setStock(m);
+    setStock(stockTotal(stockRows));
   }, [stockRows]);
   // …y el stock EN la estructura de la ficha elegida (null si la ficha es manual: ahí «no lo sé»
   // es la respuesta honesta — sin structure_id no hay ubicación que casar, y no fingimos un 0).
-  const stockHere = useMemo(() => {
-    if (stockRows == null || st?.structure_id == null) return null;
-    const m = new Map<number, number>();
-    for (const r of stockRows)
-      if (r.location_id === st.structure_id) m.set(r.type_id, (m.get(r.type_id) ?? 0) + r.quantity);
-    return m;
-  }, [stockRows, st?.structure_id]);
+  const stockHere = useMemo(
+    () => stockEnInstalacion(stockRows, st?.structure_id),
+    [stockRows, st?.structure_id],
+  );
   /** El stock que manda en la tabla y la lista de la compra: el de la instalación si se conoce. */
   const stockUsed = stockHere ?? stock;
   const inFacility = stockHere != null;
