@@ -16,11 +16,13 @@
 //   · NO modela la llegada de materiales: las fechas cuentan desde que tengas lo que falta.
 //     Tampoco el transporte, ni que el producto final se fabrique en otra instalación.
 
-import type { BpIndustry, BpTree } from "./industry";
-import type { OrderPlan } from "./pedidosPlan";
+import type { BpIndustry, BpTree } from "./fabCuenta.ts";
+import { skillFactor } from "./fabCuenta.ts";
+import type { OrderPlan } from "./pedidosPlan.ts";
 
-export const INDUSTRY_SKILL = 3380;
-export const ADV_INDUSTRY_SKILL = 3388;
+// Industry y Advanced Industry, y su factor de tiempo, viven en fabCuenta.ts (estaban escritos
+// aquí y en industry.tsx). Se reexportan para quien ya los importa de aquí.
+export { INDUSTRY_SKILL, ADV_INDUSTRY_SKILL, skillFactor } from "./fabCuenta.ts";
 export const MASS_PRODUCTION = 3387;
 export const ADV_MASS_PRODUCTION = 24625;
 
@@ -73,10 +75,6 @@ export type CalInput = {
 
 export function ranurasDe(c: Fabricante): number {
   return 1 + (c.levels[MASS_PRODUCTION] ?? 0) + (c.levels[ADV_MASS_PRODUCTION] ?? 0);
-}
-
-export function skillFactor(c: Fabricante): number {
-  return (1 - 0.04 * (c.levels[INDUSTRY_SKILL] ?? 0)) * (1 - 0.03 * (c.levels[ADV_INDUSTRY_SKILL] ?? 0));
 }
 
 export function programar(inp: CalInput): Calendario {

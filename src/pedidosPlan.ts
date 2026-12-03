@@ -19,8 +19,8 @@
 // conjunto, slots, fechas (P3); decidir de dónde sale cada hoja (P2); reacciones como rama
 // fabricable (aquí una entrada que sale de reacción es una hoja, marcada como tal).
 
-import { matFactor, matQty } from "./industry";
-import type { BpIndustry, BpTree, Bonos } from "./industry";
+import { matFactor, matQty } from "./fabCuenta.ts";
+import type { BpIndustry, BpTree, Bonos } from "./fabCuenta.ts";
 
 export type OrderStatus = "pending" | "in_progress" | "ready" | "delivered" | "cancelled";
 

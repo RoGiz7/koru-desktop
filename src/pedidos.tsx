@@ -18,7 +18,7 @@ import { loadJson } from "./staticJson";
 import { loadNewEden } from "./neweden";
 import { parseIskShorthand, iskCorto } from "./isk";
 import { AnclarPiloto } from "./notas";
-import { makeBonosFor, makeTimeFor } from "./industry";
+import { makeBonosFor, makeTimeFor, planoPorProducto } from "./fabCuenta.ts";
 import {
   programar,
   INDUSTRY_SKILL,
@@ -31,7 +31,7 @@ import {
 } from "./pedidosCalendario";
 import { ObtencionBlock, Glifo, TID } from "./pedidosObtencion";
 import type { Tab } from "./constants";
-import type { BpIndustry, BpTree, IndustryRigs, Facility } from "./industry";
+import type { BpIndustry, BpTree, IndustryRigs, Facility } from "./fabCuenta.ts";
 import type { Blueprint } from "./types";
 
 /** P4: un job sin entregar, tal como lo devuelve `orders_wip`. */
@@ -194,17 +194,18 @@ export function PedidosSection({
   const nameOf = (tid: number) => names.get(tid) ?? `#${tid}`;
 
   // Índices del catálogo: producto → plano (solo publicados) y producto → fórmula de reacción.
+  // El índice producto → plano es el mismo que usa el árbol de Industria (fabCuenta). El de
+  // reacciones se queda aquí: el de Industria recorre TODAS las salidas de la fórmula y este solo
+  // la primera. Hoy ninguna reacción tiene dos salidas, así que dan lo mismo, pero no son la misma
+  // cuenta y la fase 0 no junta lo que no es idéntico.
   const { bpByProduct, reactByProduct } = useMemo(() => {
-    const m = new Map<number, string>();
     const r = new Map<number, string>();
     for (const [bid, v] of Object.entries(ind ?? {})) {
       if (v.np) continue; // ver BpIndustry.np: un plano que no existe en el juego no es una rama
-      const out = v.m?.out?.[0]?.[0];
-      if (out != null) m.set(out, bid);
       const ro = v.r?.out?.[0]?.[0];
       if (ro != null) r.set(ro, bid);
     }
-    return { bpByProduct: m, reactByProduct: r };
+    return { bpByProduct: planoPorProducto(ind), reactByProduct: r };
   }, [ind]);
 
   // Lo que se puede pedir: todo producto con plano publicado.
