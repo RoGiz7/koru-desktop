@@ -121,8 +121,8 @@ export type Facility = {
    *  No son lo mismo: con el 0 declarado la ficha está COMPLETA. */
   tax: number | null;
   /** Impuesto POR ACTIVIDAD (JSON). Vacío = usa `tax` para todo, como hasta ahora.
-   *  Existe porque el juego lo configura así: el Weaselior cobra 1% inventando y 0% en ME/TE, y
-   *  una refinería lista TRES impuestos de reacción (compuestas/bioquímicas/híbridas) por separado.
+   *  Existe porque el juego lo configura así: un laboratorio puede cobrar 1 % inventando y 0 % en
+   *  ME/TE, y una refinería lista TRES impuestos de reacción (compuestas/bioquímicas/híbridas).
    *  Claves: mfg · invention · copy · me · te · reaction_comp · reaction_bio · reaction_hyb. */
   tax_by_activity: string;
   /** Módulos Standup declarados (JSON con typeIDs). NO manda en los cálculos: de él se DERIVAN
@@ -224,7 +224,7 @@ function Confianza({ f, bonos }: { f: Facility; bonos: Bonos | null }) {
 const RIG_SIZE: Record<number, string> = { 1: "S", 2: "M", 3: "L", 4: "XL" };
 
 /** Multiplicador del rig según la seguridad. Los valores viven en el propio rig (`sec`), pero la
- *  BANDA se decide con la seguridad REDONDEADA a un decimal: D-K7NU vale −0,29 y cuenta como −0,3. */
+ *  BANDA se decide con la seguridad REDONDEADA a un decimal: un sistema a −0,29 cuenta como −0,3. */
 function secBand(sec: number): "hi" | "low" | "null" {
   const disp = Math.round(sec * 10) / 10;
   return disp >= 0.5 ? "hi" : disp >= 0.1 ? "low" : "null";
@@ -518,8 +518,8 @@ function InventionBlock({
     }
     const sd = lab.type_id != null ? ir.structures[String(lab.type_id)] : null;
     const brutoTotal = ctb * labIdx.invention * f * (sd?.cost ?? 1);
-    // Impuesto de INVENCIÓN: el fixture de RoGiz7 destapó que su Weaselior cobra 1 % inventando y
-    // 0 % en ME/TE, así que el general no siempre vale. `taxFor` cae al general si no se declaró.
+    // Impuesto de INVENCIÓN: el fixture de RoGiz7 destapó un laboratorio que cobra 1 % inventando
+    // y 0 % en ME/TE, así que el general no siempre vale. `taxFor` cae al general si no se declaró.
     const taxes = ctb * ((taxFor(lab, "invention") ?? 0) / 100 + CCS_SURCHARGE);
     // Desglose para el tooltip: espejo del tooltip del juego, para cazar desviaciones al vuelo.
     return {
@@ -1813,7 +1813,7 @@ function BomPanel({
   );
 
   /** Coste del job de reacción. Fórmula VERIFICADA AL ISK contra el juego (Carbon Polymers ×100 en
-   *  el Tatara «T2 Repro» de D-K7NU): total 1.053.491 exacto.
+   *  una Tatara en seguridad nula): total 1.053.491 exacto.
    *
    *      bruto = VEO × índice(reaction)          ← SIN bonos: no existen para reaccionar
    *      + impuesto de centro (% DEL VEO)
@@ -2026,7 +2026,7 @@ function BomPanel({
    *
    *  ⚠️ La copia NO usa la fórmula de fabricación: es un «trabajo de ciencia» y comparte fórmula
    *  con la INVENCIÓN — con su capa CTB del 2 %. VERIFICADO AL ISK contra el juego (Apostle
-   *  Blueprint, 1 copia × 1 run, Sotiyo «Weaselior University T2 Lab» en null):
+   *  Blueprint, 1 copia × 1 run, un Sotiyo laboratorio en seguridad nula que cobra 0 % copiando):
    *
    *      VEO 2.853.005.600 → CTB 2 % = 57.060.112
    *      bruto = CTB × índice(copying) 14,0107 % = 7.994.500
@@ -2666,8 +2666,8 @@ function BomPanel({
           {cost.index == null ? (
             /* ⚠️ SIN índice hay DOS causas muy distintas, y hasta hoy las dos decían «elige una
                estructura» — con una estructura ya elegida. Lo cazó RoGiz7 (2026-08-11) probando el
-               mismo plano en tres sitios: el Tatara y el «Weaselior University T2 Lab» daban ese
-               aviso, y el Lab **es un Sotiyo**, que fabricar fabrica. O sea que la causa no era la
+               mismo plano en tres sitios: una Tatara y un laboratorio daban ese aviso,
+               y el laboratorio **es un Sotiyo**, que fabricar fabrica. O sea que la causa no era la
                estructura: era que su ficha no tiene marcada la FABRICACIÓN.
                Un mensaje que manda a hacer algo que ya está hecho es peor que no decir nada. */
             <div className="muted">
@@ -3118,7 +3118,7 @@ function BlueprintLibrary({
  * más), sino un ASISTENTE que le pregunte al fabricante lo que sabe. La hoja de los Goons sirvió
  * para validar el modelo de datos, no como fuente: su forma —Sistema | Estructura | Nombre |
  * Servicios | Rig 1-3— es exactamente lo que se pregunta aquí. Y confirmó el fixture por su cuenta
- * (dice que el Sotiyo de D-K7NU lleva el rig 37181, el mismo que dedujimos del job del Bantam).
+ * (dice que su Sotiyo de seguridad nula lleva el rig 37181, el mismo que dedujimos del job del Bantam).
  *
  * Regla de oro: aquí NO se piden porcentajes. Se pide QUÉ es y QUÉ lleva; los números los pone el
  * SDE. Pedir % a mano fue la trampa que ya nos mordió (tres bonos con el mismo nombre in-game, y
@@ -3781,7 +3781,7 @@ function FacilityWizard({
       </div>
 
       {/* Impuesto POR ACTIVIDAD. No es un lujo: el juego lo configura así de verdad, y lo vimos en
-       *  los tooltips de RoGiz7 — su Weaselior cobra 1 % inventando y 0 % en ME/TE, y su Tatara
+       *  los tooltips de RoGiz7 — un laboratorio suyo cobra 1 % inventando y 0 % en ME/TE, y su Tatara
        *  lista TRES impuestos de reacción por separado. Con un solo número acertábamos de casualidad.
        *  Todo vacío = hereda el general, que es como funcionaba hasta ahora: nadie tiene que tocar
        *  nada si su estructura cobra lo mismo para todo. */}

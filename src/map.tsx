@@ -1699,7 +1699,7 @@ export function MapView(props: {
     return out;
   }, [trips]);
 
-  /** El rótulo de un viaje. En una IDA Y VUELTA, «D-K7NU → D-K7NU» no dice nada: lo que quieres
+  /** El rótulo de un viaje. En una IDA Y VUELTA, «Jita → Jita» no dice nada: lo que quieres
    *  saber es **hasta dónde llegaste**, no que volviste a casa. Se usa el punto medio del recorrido,
    *  que en un trayecto de ida y vuelta ES el punto de retorno. */
   const rotuloViaje = useCallback(

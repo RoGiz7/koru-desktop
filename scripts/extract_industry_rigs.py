@@ -5,7 +5,7 @@
 # (in-game hay TRES bonos con el mismo nombre, y el % del rig se muestra REDONDEADO y ya
 # multiplicado por la seguridad).
 #
-# Todo esto está en el SDE y lo comprobamos contra un job real (fixture Bantam en el Sotiyo GEZ):
+# Todo esto está en el SDE y lo comprobamos contra un job real (fixture Bantam en un Sotiyo de seguridad nula):
 #   Sotiyo (35827): strEngMatBonus 0.99 · strEngCostBonus 0.95 · strEngTimeBonus 0.70
 #   Standup XL-Set Ship Manufacturing Efficiency II (37181):
 #       attributeEngRigMatBonus -2.4 · attributeEngRigTimeBonus -24 · nullSecModifier 2.1
