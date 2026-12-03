@@ -565,5 +565,257 @@ console.log(`\nA) fabCiencia.ts (y el veredicto de fabCuenta.ts) dan lo mismo qu
   }
   ok(difs === 0, `veredicto 🔧/🛒 igual en 5.000 nodos (${difs} diferencias)`);
 }
+// ---------- B) lo que dijo el juego · C) que B puede fallar ----------
+//
+// La batería recibe las cuentas por parámetro (`m`) y devuelve cada caso con su veredicto, sin
+// pintar nada: así la misma batería se pasa a las cuentas de verdad (B, todo tiene que pasar) y a
+// cada cuenta equivocada (C, su caso TIENE que caer).
+
+/** Una ficha de instalación con lo justo; lo demás, vacío. Sin nombres reales. */
+const ficha = (o) => ({
+  id: 1, structure_id: null, name: "prueba", system_id: 30000142, type_id: null,
+  has_mfg: false, has_lab: false, has_reactor: false, rigs: [], tax: null, tax_by_activity: "",
+  services: "", eligible: true, source: "manual", notes: null, ...o,
+});
+/** Valor exacto con tolerancia 1e-6 Y el entero que enseñó el juego con Math.round (nunca floor). */
+const clavado = (v, exacto, juego) => cerca(v, exacto) && Math.round(v) === juego;
+
+// La ficha del caso 1: un Sotiyo (35827) con los rigs 37181 (M-Set de naves básicas, −2,4 % de
+// material y −24 % de tiempo) y 43705 (también −2,4/−24, pero NO cubre naves: grupo 25 fuera),
+// en un sistema de seguridad −0,29 (se redondea a −0,3: banda nula, ×2,1). Planta de fabricación.
+const SOTIYO = 35827;
+const TATARA = 35836;
+const SEC = -0.29;
+const BANTAM = IND["683"].m; // plano de la Bantam: 6.000 s · 24.000 trit / 4.500 pye / 1.875 mex / 375 iso
+const [CAT_BANTAM, GRP_BANTAM] = TREE.bp["683"]; // [6, 25]: nave, fragata
+
+function bateria(m) {
+  const casos = [];
+  const caso = (id, nombre, pasa) => casos.push({ id, nombre, pasa: !!pasa });
+  const porTid = (l) => Object.fromEntries(l);
+
+  // 1 · Fabricar, materiales. 0,9 (ME 10) × 0,99 (Sotiyo) × (1 − 2,4 × 2,1 / 100 = 0,9496) = 0,8460936.
+  //     24.000 × 0,8460936 = 20.306,2 → 20.307 · 4.500 → 3.807,4 → 3.808 · 1.875 → 1.586,4 → 1.587 · 375 → 317,3 → 318.
+  const st1 = ficha({ type_id: SOTIYO, has_mfg: true, rigs: [37181, 43705] });
+  const bon1 = m.makeBonosFor(st1, IR, SEC, true)(CAT_BANTAM, GRP_BANTAM);
+  const f1 = m.matFactor(10, bon1);
+  const q1 = porTid(BANTAM.in.map(([t, b]) => [t, m.matQty(b, 1, f1)]));
+  caso("1", "Bantam ME 10 en el Sotiyo: factor 0,8460936 → 20.307 / 3.808 / 1.587 / 318",
+    cerca(f1, 0.8460936) && isDeepStrictEqual(q1, { 34: 20307, 35: 3808, 36: 1587, 37: 318 }));
+
+  // 2 · Fabricar, tiempo. Ficha: 0,7 (Sotiyo) × (1 − 24 × 2,1 / 100 = 0,496) = 0,3472.
+  //     6.000 × 0,80 (TE 20) × 0,68 (skills MULTIPLICADAS: (1 − 0,04·5) × (1 − 0,03·5) = 0,80 × 0,85)
+  //     × 0,3472 = 1.133,2608 s → el juego enseñó 18:53 = 1.133 s.
+  const tf2 = m.makeTimeFor(st1, IR, SEC)(CAT_BANTAM, GRP_BANTAM);
+  const d2 = BANTAM.t * 1 * (1 - 20 / 100) * m.skillFactor({ levels: { 3380: 5, 3388: 5 } }) * tf2;
+  caso("2", "Bantam TE 20, Industry V y Advanced Industry V: 0,3472 y 1.133,2608 s (18:53)",
+    cerca(tf2, 0.3472) && clavado(d2, 1133.2608, 1133));
+
+  // 3 · Fabricar, coste. VEO 279.893 (dado como un solo material a 1 ISK: lo que se prueba es la
+  //     forma de la tasa). Índice 27.938 / 279.893 (el juego enseñó 9,98 %). Impuesto 1 %.
+  //     bruto 27.938 × 0,95 = 26.541,1 · impuesto 1 % del VEO = 2.798,93 · CCS 4 % del VEO = 11.195,72
+  //     → 40.535,75 → el juego cobró 40.536.
+  const st3 = ficha({ type_id: SOTIYO, has_mfg: true, rigs: [37181, 43705], tax: 1 });
+  const c3 = m.costeFabricar({ t: 6000, in: [[34, 279893]], out: [] }, new Map([[34, 1]]), 1, st3,
+    { manufacturing: 27938 / 279893 }, m.makeBonosFor(st3, IR, SEC, true)(CAT_BANTAM, GRP_BANTAM));
+  caso("3", "coste de fabricar: 26.541,1 + 2.798,93 + 11.195,72 = 40.535,75 (40.536 ISK)",
+    c3 && cerca(c3.brutoTotal, 26541.1) && cerca(c3.tax, 2798.93) && cerca(c3.ccs, 11195.72) && clavado(c3.total, 40535.75, 40536));
+
+  // 3b · El VEO usa las cantidades BASE, no las de después del ME y los rigs.
+  //      24.000×4 + 4.500×10 + 1.875×50 + 375×100 = 96.000 + 45.000 + 93.750 + 37.500 = 272.250.
+  const c3b = m.costeFabricar(BANTAM, new Map([[34, 4], [35, 10], [36, 50], [37, 100]]), 1, st1, { manufacturing: 0.1 }, bon1);
+  caso("3b", "el VEO de la Bantam con cantidades base: 272.250", c3b && c3b.veo === 272250);
+
+  // 4 · Reaccionar, cantidad. Carbon Polymers (fórmula 46167) × 100 runs en una Tatara con el rig
+  //     46497 (−2,4 % de material de reacción) en banda nula: ×1,1, NO ×2,1 → 1 − 2,64 % = 0,9736.
+  //     Entrada de base 5: 5 × 100 × 0,9736 = 486,8 → ceil → 487.
+  const CP = IND["46167"].r;
+  const GRP_CP = TREE.bp["46167"][1];
+  const st4 = ficha({ type_id: TATARA, has_reactor: true, rigs: [46497] });
+  const rb4 = m.makeReactBonosFor(st4, IR, SEC, true);
+  const arbol = (runs) =>
+    porTid((m.arbolReaccion({ ract: CP, ind: IND, tree: TREE, reactBonos: rb4, runs, stockUsed: null, prices: new Map(),
+      reactByProduct: reaccion.formulaPorProducto(IND), openReact: new Set(), bpId: 46167 }) ?? []).map((r) => [r.tid, r.need]));
+  caso("4", "Carbon Polymers × 100: 5 × 100 × 0,9736 = 486,8 → 487", cerca(rb4(GRP_CP).mat, 0.9736) && arbol(100)[4247] === 487);
+  // 4b · El caso 4 no distingue ceil de round (486,8 → 487 con los dos). Este sí:
+  //      la entrada de base 100 × 1 run: 100 × 0,9736 = 97,36 → ceil 98 (round daría 97).
+  caso("4b", "Carbon Polymers × 1, entrada de base 100: 97,36 → 98 (ceil, no round)", arbol(1)[16633] === 98);
+
+  // 5 · Reaccionar, tiempo. 10.800 s × 100 × 0,80 (Reactions V) × 0,736 (rig: 1 − 24 × 1,1 / 100)
+  //     × 0,75 (Tatara) = 476.928 s = 5 d 12:28:48.
+  const d5 = m.duracionReaccion(CP, 100, [{ levels: { 45746: 5 } }], rb4(GRP_CP));
+  caso("5", "Carbon Polymers × 100 en la Tatara: 476.928 s (5 d 12:28:48)", clavado(d5.s, 476928, 476928) && d5.lvl === 5);
+
+  // 6 · Reaccionar, coste. ⚠️ ENTRADAS RECONSTRUIDAS (no leídas del juego): VEO 8.066.700, bruto
+  //     650.156, centro 1 %. Lo leído del juego es el total, 1.053.491, y el impuesto, 80.667.
+  //     650.156 + 80.667 (1 % del VEO) + 322.668 (4 % del VEO) = 1.053.491. Sin bonos de coste.
+  const c6 = m.costeReaccion({ t: 1, in: [[1, 8066700]], out: [] }, new Map([[1, 1]]), 1,
+    { reaction: 650156 / 8066700 }, ficha({ has_reactor: true, tax: 1 }), null);
+  caso("6", "coste de reaccionar (VEO y bruto reconstruidos): 80.667 de centro, 1.053.491 ISK",
+    c6 && clavado(c6.tax, 80667, 80667) && clavado(c6.total, 1053491, 1053491));
+
+  // 7 · Inventar, Hammerhead I → II. VEO 263.050 → capa del 2 % = 5.261. Lab: Sotiyo con el rig
+  //     37182 (−12 % de coste y −24 % de tiempo de laboratorio) en banda nula (×2,1 → 0,748 y 0,496),
+  //     estructura 0,95, impuesto de INVENCIÓN 1 % (el general a 0).
+  //     ⚠️ ÍNDICE RECONSTRUIDO DEL TOTAL, NO LEÍDO DEL JUEGO: fija la forma de la fórmula, no el índice.
+  //     739 = 5.261 × índice × 0,748 × 0,95 + 5.261 × (1 % + 4 %) → índice = 475,95 / 3.738,4666 ≈ 12,7311 %.
+  const lab7 = ficha({ type_id: SOTIYO, has_lab: true, rigs: [37182], tax: 0, tax_by_activity: '{"invention":1}' });
+  const idx7 = (739 - 5261 * 0.05) / (5261 * 0.748 * 0.95);
+  const c7 = m.costeInvencion(lab7, IR, { invention: idx7 }, 263050, SEC);
+  caso("7", "tasa de invención HH I → II (índice reconstruido del total, no leído del juego): CTB 5.261, 739 ISK",
+    c7 && cerca(c7.ctb, 5261) && cerca(c7.taxes, 263.05) && clavado(c7.total, 739, 739));
+  //     Tiempo: 15.900 × 0,85 (Advanced Industry V) × 0,496 × 0,70 = 4.692,408 s = 1:18:12.
+  const t7 = m.tiempoInvencion(IND["2184"].i, lab7, IR, SEC, new Map([[3388, 5]]));
+  caso("7t", "tiempo por intento HH I → II: 4.692,408 s (1:18:12)", clavado(t7, 4692.408, 4692));
+  //     Probabilidad: 0,34 × (1 + 4/40 + 6/30) = 0,442. ⚠️ Los niveles 4 (encriptación) y 6 (suma de
+  //     ciencias) son una RECONSTRUCCIÓN: son los que cuadran con el 44,2 % que enseñó el juego.
+  const p7 = m.inventionProb(IND["2184"].i.out[0][2], 4, 6, 1);
+  caso("7p", "probabilidad HH I → II (skills 4/6 reconstruidas): 44,2 %", cerca(p7, 0.442) && Math.round(p7 * 1000) === 442);
+
+  // 8 · Copiar, coste. Apostle, 1 copia × 1 run. VEO 2.853.005.600 (dado como un solo material a
+  //     1 ISK) → CTB 57.060.112 → × índice 7.994.500 / 57.060.112 (el juego enseñó 14,0107 %)
+  //     = 7.994.500 → × 0,748 (rig 37182 en nula) × 0,95 (Sotiyo) = 5.680.891,7 → TRUNCA: 5.680.891
+  //     + CCS 4 % del CTB 2.282.404,48 + centro 0 % = 7.963.295,48 → el juego cobró 7.963.295.
+  const st8 = ficha({ type_id: SOTIYO, has_lab: true, rigs: [37182], tax: 0 });
+  const c8 = m.costeCopia({ copyT: IND["41582"].c, act: { t: 0, in: [[1, 2853005600]], out: [] }, adj: new Map([[1, 1]]),
+    copies: 1, runsPerCopy: 1, buildChars: null, st: st8, ir: IR, sec: SEC, labIdxCopy: 7994500 / 57060112 });
+  caso("8", "copia del Apostle 1 × 1: bruto 5.680.891 truncado, 7.963.295 ISK",
+    c8 && cerca(c8.ctb, 57060112) && c8.bruto === 5680891 && clavado(c8.total, 7963295.48, 7963295));
+
+  // 9 · Copiar, tiempo. Antimatter Charge L (plano 1153): 720 s por run con licencia × 0,75
+  //     (Science V) × 0,85 (Advanced Industry V) = 459 s con 1 × 1, y 45.900 s con 10 × 10 (escala
+  //     con las RUNS TOTALES). SIN FICHA (st nulo): es lo único que cuadra con lo apuntado.
+  //     ⚠️ Sin contrastar con el juego: el tiempo de copia CON rigs y estructura.
+  const copia9 = (copies, runsPerCopy) => m.costeCopia({ copyT: IND["1153"].c, act: IND["1153"].m, adj: new Map(),
+    copies, runsPerCopy, buildChars: [{ levels: { 3402: 5, 3388: 5 } }], st: null, ir: IR, sec: null, labIdxCopy: null });
+  caso("9", "copia de Antimatter Charge L sin ficha: 459 s (1 × 1) y 45.900 s (10 × 10)",
+    clavado(copia9(1, 1)?.time, 459, 459) && clavado(copia9(10, 10)?.time, 45900, 45900));
+
+  // La banda de seguridad, con lo que hace hoy (seguridad redondeada a un decimal).
+  caso("sec", "secBand: −0,29 → nula · 0,45 → alta (se redondea a 0,5)", m.secBand(-0.29) === "null" && m.secBand(0.45) === "hi");
+
+  // Valores por defecto — COMPORTAMIENTO DE HOY, no una decisión: se prueban para que un cambio se vea.
+  //  · Sin sistema cargado (sec nulo), banda alta: el rig 37181 da −2,4 × 1 → 0,9 × 0,99 × 0,976 = 0,869616.
+  caso("hoy1", "comportamiento de hoy: sin sistema cargado, banda alta (0,869616)",
+    cerca(m.matFactor(10, m.makeBonosFor(st1, IR, null, true)(CAT_BANTAM, GRP_BANTAM)), 0.869616));
+  //  · Sin bp_tree (grupo nulo), la reacción aplica TODOS los rigs de reacción: con 46497 y 46495
+  //    (este no cubre los polímeros) 0,9736² = 0,94789696; con el grupo, solo el que cubre: 0,9736.
+  //    Fabricar, al revés: sin categoría ni grupo, ningún rig → 0,9 × 0,99 = 0,891.
+  const rbHoy = m.makeReactBonosFor(ficha({ type_id: TATARA, has_reactor: true, rigs: [46497, 46495] }), IR, SEC, true);
+  caso("hoy2", "comportamiento de hoy: sin bp_tree, reacción con todos sus rigs (0,94789696) y fabricar con ninguno (0,891)",
+    cerca(rbHoy(null).mat, 0.94789696) && cerca(rbHoy(GRP_CP).mat, 0.9736) &&
+    cerca(m.matFactor(10, m.makeBonosFor(st1, IR, SEC, true)(null, null)), 0.891));
+  //  · La copia sin personajes cargados va con nivel 0: los 720 s enteros.
+  const sinPj = m.costeCopia({ copyT: IND["1153"].c, act: IND["1153"].m, adj: new Map(), copies: 1, runsPerCopy: 1,
+    buildChars: null, st: null, ir: IR, sec: null, labIdxCopy: null });
+  caso("hoy3", "comportamiento de hoy: la copia sin personajes cargados, nivel 0 (720 s)", sinPj && clavado(sinPj.time, 720, 720));
+  return casos;
+}
+
+const BUENAS = {
+  secBand: cuenta.secBand, makeBonosFor: cuenta.makeBonosFor, matFactor: cuenta.matFactor, matQty: cuenta.matQty,
+  makeTimeFor: cuenta.makeTimeFor, skillFactor: cuenta.skillFactor, costeFabricar: cuenta.costeFabricar,
+  makeReactBonosFor: reaccion.makeReactBonosFor, arbolReaccion: reaccion.arbolReaccion,
+  duracionReaccion: reaccion.duracionReaccion, costeReaccion: reaccion.costeReaccion,
+  costeInvencion: ciencia.costeInvencion, tiempoInvencion: ciencia.tiempoInvencion,
+  inventionProb: ciencia.inventionProb, costeCopia: ciencia.costeCopia,
+};
+
+console.log("\nB) los casos del juego, con los números escritos a mano");
+for (const c of bateria(BUENAS)) ok(c.pasa, `[${c.id}] ${c.nombre}`);
+
+/** Envuelve una fábrica de bonos de fabricar y retoca cada rig. */
+const retocarRigs = (fn) => (...a) => {
+  const f = cuenta.makeBonosFor(...a);
+  return f && ((c, g) => { const b = f(c, g); return { ...b, rigs: b.rigs.map(fn) }; });
+};
+// Los rigs de reacción con el multiplicador de FABRICAR (×2,1 en nula) en vez del suyo (×1,1).
+const IR_21 = { ...IR, rigs: Object.fromEntries(Object.entries(IR.rigs).map(([k, r]) => [k, r.react ? { ...r, sec: { ...r.sec, null: 2.1 } } : r])) };
+
+const EQUIVOCADAS = [
+  ["1", "aplicar también el 43705, que no cubre naves (19.283 de tritanio)", { makeBonosFor: retocarRigs((r) => ({ ...r, state: "on", eff: r.eff })) }],
+  ["1", "el −5,0 % que enseña el juego en vez de −2,4 × 2,1 (20.315 de tritanio)",
+    { makeBonosFor: retocarRigs((r) => (r.state === "on" ? { ...r, eff: -5.0 } : r)) }],
+  ["2", "sumar las skills en vez de multiplicarlas (0,65 → 1.083 s)",
+    { skillFactor: (c) => 1 - 0.04 * (c.levels[3380] ?? 0) - 0.03 * (c.levels[3388] ?? 0) }],
+  ["3", "la bonificación de estructura también sobre impuesto y recargo (39.836)",
+    { costeFabricar: (act, adj, runs, st, idx, bonos) => {
+      const r = cuenta.costeFabricar(act, adj, runs, st, idx, bonos);
+      return r?.total == null ? r : { ...r, total: (r.bruto + r.tax + r.ccs) * (bonos?.strCost ?? 1) };
+    } }],
+  ["3b", "el VEO con las cantidades de después del ME (230.458)",
+    { costeFabricar: (act, adj, runs, st, idx, bonos) => {
+      const r = cuenta.costeFabricar(act, adj, runs, st, idx, bonos);
+      const f = cuenta.matFactor(10, bonos);
+      return r && { ...r, veo: act.in.reduce((a, [t, b]) => a + cuenta.matQty(b, runs, f) * (adj.get(t) ?? 0), 0) };
+    } }],
+  ["4", "el multiplicador de fabricar (×2,1) en los rigs de reacción (475)",
+    { makeReactBonosFor: (st, ir, sec, es) => reaccion.makeReactBonosFor(st, ir && IR_21, sec, es) }],
+  ["4b", "redondear en vez de ceil (97)",
+    { arbolReaccion: (a) => (reaccion.arbolReaccion(a) ?? []).map((r) =>
+      r.depth === 0 ? { ...r, need: Math.round(r.base * a.runs * a.reactBonos(TREE.bp[String(a.bpId)]?.[1] ?? null).mat) } : r) }],
+  ["6", "el impuesto de reacción sobre el bruto (6.502 de centro)",
+    { costeReaccion: (...a) => {
+      const r = reaccion.costeReaccion(...a);
+      if (r?.total == null) return r;
+      const tax = r.bruto * ((r.taxPct ?? 0) / 100);
+      return { ...r, tax, total: r.bruto + tax + r.ccs };
+    } }],
+  ["7", "los impuestos de invención sobre el VEO en vez de sobre la capa del 2 %",
+    { costeInvencion: (...a) => {
+      const r = ciencia.costeInvencion(...a);
+      return r && { ...r, taxes: r.taxes / 0.02, total: r.total - r.taxes + r.taxes / 0.02 };
+    } }],
+  ["8", "redondear el bruto de la copia en vez de truncarlo (7.963.296)",
+    { costeCopia: (a) => {
+      const r = ciencia.costeCopia(a);
+      if (r?.total == null) return r;
+      const sd = a.st?.type_id != null ? a.ir?.structures[String(a.st.type_id)] : null;
+      const band = a.sec != null ? cuenta.secBand(a.sec) : "hi";
+      const bruto = Math.round(r.ctb * r.index * ciencia.factorRigsLab(a.st?.rigs ?? [], a.ir, band, "cost") * (sd?.cost ?? 1));
+      return { ...r, bruto, total: bruto + r.tax + r.ccs };
+    } }],
+  ["9", "el tiempo de copia escalado solo con las copias (4.590 s)",
+    { costeCopia: (a) => {
+      const r = ciencia.costeCopia(a);
+      return r && { ...r, time: r.time / Math.max(1, a.runsPerCopy) };
+    } }],
+  ["sec", "la banda con la seguridad sin redondear (0,45 → baja)",
+    { secBand: (s) => (s >= 0.5 ? "hi" : s >= 0.1 ? "low" : "null") }],
+];
+
+console.log("\nC) cada cuenta equivocada tumba su caso");
+for (const [id, nombre, cambio] of EQUIVOCADAS) {
+  const caidos = bateria({ ...BUENAS, ...cambio }).filter((c) => !c.pasa).map((c) => c.id);
+  ok(caidos.includes(id), `${nombre}: cae [${id}]${caidos.length ? ` (caen ${caidos.join(", ")})` : " — ¡NO CAE NADA!"}`);
+}
+
+// Y la parte A también tiene que poder fallar: el mismo método (texto viejo ejecutado contra el
+// módulo, igualdad bit a bit) sobre una copia del texto viejo con un cambio pequeño TIENE que ver
+// diferencias. Dos cambios: `ceil` → `round` en la cantidad, y el coste de fabricar con el impuesto
+// GENERAL (lo que haría juntar `costeFabricar` con `costeUnidadFabricar`).
+{
+  const qtyRound = compilar(`${funcion("matQty").replace("Math.ceil(", "Math.round(")} return matQty;`);
+  let d1 = 0;
+  for (let i = 0; i < 2000; i++) {
+    const b = entero(1, 5000), r = entero(1, 50), f = 0.8 + azar() * 0.2;
+    if (!Object.is(qtyRound(b, r, f), cuenta.matQty(b, r, f))) d1++;
+  }
+  ok(d1 > 0, `A ve el cambio de ceil a round en la cantidad (${d1} diferencias de 2.000)`);
+  const textoCost = cuerpo("const cost = useMemo(() => {", "}, [act, adj, runs, idx, bonos, st, st?.has_mfg]);");
+  if (!textoCost.includes('taxFor(st, "mfg")')) throw new Error("el texto viejo de cost ya no tiene taxFor(st, \"mfg\")");
+  const costGeneral = compilar(`${constante("const CCS_SURCHARGE", ";")} ${funcion("taxFor")}
+    return function ({ act, adj, runs, idx, bonos, st }) {${textoCost.replace('taxFor(st, "mfg")', "st.tax")}};`);
+  let d2 = 0;
+  for (let i = 0; i < 2000; i++) {
+    const act = IND[uno(PLANOS_M)].m;
+    const st = fichaAlAzar();
+    const adj = preciosAlAzar(act.in.map(([t]) => t));
+    const idx = indiceAlAzar();
+    const bonos = cuenta.makeBonosFor(st, IR, uno(SEGS), true)?.(uno(CATS), uno(GRPS)) ?? null;
+    if (!isDeepStrictEqual(costGeneral({ act, adj, runs: 1, idx, bonos, st }), cuenta.costeFabricar(act, adj, 1, st, idx, bonos))) d2++;
+  }
+  ok(d2 > 0, `A ve el coste de fabricar con el impuesto general en vez del de fabricación (${d2} diferencias de 2.000)`);
+}
 console.log(`\n${fallos === 0 ? "✓" : "✗"} ${n - fallos}/${n} comprobaciones`);
 process.exit(fallos === 0 ? 0 : 1);
