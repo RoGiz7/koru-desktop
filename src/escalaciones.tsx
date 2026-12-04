@@ -31,6 +31,7 @@ import { loadJson } from "./staticJson";
 import { PilotoNombre } from "./fichaPiloto";
 import type { NeSystem } from "./types";
 import { PLAN_CAMBIADO, type PlanCargado, type PlanResumen } from "./plan";
+import { BorrarEnDosPasos } from "./borrarDosPasos";
 
 type Escalacion = {
   id: number;
@@ -289,7 +290,7 @@ export function EscalacionesView({
   }
   async function borrarPlan(id: number) {
     // Borrar el plan no toca ninguna escalación, pero sí se pierde el orden que hubieras puesto.
-    if (!window.confirm(tr("¿Borrar este plan? Las escalaciones no se tocan."))) return;
+    // La pregunta la hace el botón (BorrarEnDosPasos): `window.confirm` no pregunta en la app.
     try {
       await invoke<boolean>("plan_borrar", { planId: id });
       elegirPlan(null);
@@ -794,9 +795,9 @@ export function EscalacionesView({
           </button>
         )}
         {planSel != null && (
-          <button className="esc-plan-borrar" onClick={() => void borrarPlan(planSel)}>
+          <BorrarEnDosPasos className="esc-plan-borrar" pregunta={tr("¿Borrar este plan? Las escalaciones no se tocan.")} onBorrar={() => borrarPlan(planSel)}>
             {tr("Borrar plan")}
-          </button>
+          </BorrarEnDosPasos>
         )}
         <input
           className="campo-texto"

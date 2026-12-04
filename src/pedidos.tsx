@@ -29,7 +29,8 @@ import {
   type FechaPedido,
 } from "./pedidosCalendario";
 import { ObtencionBlock, Glifo, TID } from "./pedidosObtencion";
-import { FormPedido } from "./pedidoForm";
+import { FormPedido, preguntaBorrarPedido } from "./pedidoForm";
+import { BorrarEnDosPasos } from "./borrarDosPasos";
 import { ESTADOS, PEDIDO_VACIO, productosPedibles } from "./fabPedidos.ts";
 import type { Tab } from "./constants";
 import type { BpIndustry, BpTree, IndustryRigs, Facility } from "./fabCuenta.ts";
@@ -350,7 +351,7 @@ export function PedidosSection({
 
   async function borrar(o: ProductionOrder) {
     if (o.id == null) return;
-    if (!window.confirm(`${tr("¿Borrar el pedido de")} ${o.product_name}?`)) return;
+    // La pregunta la hace el botón (BorrarEnDosPasos): `window.confirm` no pregunta en la app.
     try {
       await invoke("order_delete", { id: o.id });
       await recargar();
@@ -583,9 +584,9 @@ export function PedidosSection({
                     <button className="pp-add small" onClick={() => abrirForm({ ...o })}>
                       ✎
                     </button>
-                    <button className="pp-add small" onClick={() => borrar(o)}>
+                    <BorrarEnDosPasos className="pp-add small" pregunta={preguntaBorrarPedido(o)} onBorrar={() => borrar(o)}>
                       🗑
-                    </button>
+                    </BorrarEnDosPasos>
                   </span>
                 </div>
                 {o.priority !== 0 && (
@@ -714,9 +715,9 @@ export function PedidosSection({
                         </option>
                       ))}
                     </select>{" "}
-                    <button className="pp-add small" onClick={() => borrar(o)}>
+                    <BorrarEnDosPasos className="pp-add small" pregunta={preguntaBorrarPedido(o)} onBorrar={() => borrar(o)}>
                       🗑
-                    </button>
+                    </BorrarEnDosPasos>
                   </td>
                 </tr>
               ))}

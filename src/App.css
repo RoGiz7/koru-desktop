@@ -12239,7 +12239,9 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .fpl .ped-form .ped-borrar { margin-left: auto; }
 .fpl .ped-form .ped-si { color: var(--fg); }
 .fpl .ped-form .ped-mal { border-color: var(--danger-border) !important; }
-.fpl .ped-confirmar { align-items: center; }
+/* Borrar en dos pasos (src/borrarDosPasos.tsx): la pregunta ocupa el sitio del botón. Neutra. */
+.ko-borrar { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.ko-borrar > button { margin-left: 0; }
 .fpl-instalaciones { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.4rem 0 0.8rem; }
 .fpl-filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin-bottom: 0.4rem; }
 .fpl-n { color: var(--fg-muted-2); font-variant-numeric: tabular-nums; }

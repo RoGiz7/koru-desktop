@@ -380,7 +380,6 @@ const EN: Record<string, string> = {
   "has llenado los": "you've filled the",
   "slots de esta estructura": "slots of this structure",
   "hacen falta el nombre y el sistema": "name and system are required",
-  "¿Borrar esta ficha?": "Delete this facility?",
   "sus bonos base se multiplican por": "its base bonuses are multiplied by",
   "elige el sistema para saber cuánto rinden": "pick the system to see how much they give",
   "de aquí salen el índice de coste (ESI, en vivo) y el multiplicador de los rigs":
@@ -4497,6 +4496,9 @@ const EN: Record<string, string> = {
   "cerrado": "closed",
   "un pedido que ya no existe": "an order that no longer exists",
   "su plan no lo usa": "its plan doesn't use it",
+  // Borrar en dos pasos en la página (src/borrarDosPasos.tsx), en vez de window.confirm.
+  "Borrando…": "Deleting…",
+  "¿Borrar la ficha": "Delete the facility",
 };
 
 export function t(s: string, lang: Lang): string {

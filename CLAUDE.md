@@ -70,6 +70,7 @@ npx tsc --noEmit -p tsconfig.json        # siempre
 cargo check                              # si tocaste Rust
 python scripts/audit_i18n.py             # si tocaste textos: 0 cadenas sin inglés
 python scripts/check_privacidad.py       # siempre antes de publicar
+node scripts/verificar_dialogos.mjs      # siempre: ni confirm, ni alert, ni prompt del navegador en src/ (en la app no se ven)
 node scripts/verificar_plan.mjs          # si tocaste src/plan.ts
 node scripts/verificar_salud_intel.mjs   # si tocaste src/saludIntel.ts
 node scripts/verificar_lista_personajes.mjs  # si tocaste src/listaPersonajes.ts

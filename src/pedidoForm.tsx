@@ -14,7 +14,13 @@ import { tr } from "./i18n";
 import { typeIcon } from "./format";
 import { parseIskShorthand, iskCorto } from "./isk";
 import { AnclarPiloto } from "./notas";
+import { BorrarEnDosPasos } from "./borrarDosPasos";
 import type { ProductionOrder } from "./pedidosPlan";
+
+/** La pregunta de borrar un pedido: la misma en el formulario y en la papelera de Plan de producción. */
+export function preguntaBorrarPedido(o: ProductionOrder): string {
+  return `${tr("¿Borrar el pedido de")} ${o.product_name}? ${tr("No se puede deshacer.")}`;
+}
 
 export function FormPedido({
   inicial,
@@ -33,7 +39,7 @@ export function FormPedido({
   /** Lo que una pantalla añade debajo de la nota (Plan de producción: «Jobs y pedidos»). */
   extra?: ReactNode;
   /** Con esto, el formulario de EDITAR lleva «Borrar pedido» con su confirmación en la página. */
-  onBorrar?: () => void;
+  onBorrar?: () => unknown;
   /** Guardando o borrando: los botones esperan, para no mandar dos veces lo mismo. */
   ocupado?: boolean;
 }) {
@@ -41,7 +47,6 @@ export function FormPedido({
   const [q, setQ] = useState(inicial.product_name);
   const [precio, setPrecio] = useState(iskCorto(inicial.price));
   const [anclar, setAnclar] = useState(false);
-  const [confirmar, setConfirmar] = useState(false);
 
   const sugerencias = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -168,25 +173,14 @@ export function FormPedido({
         </button>
         {!o.product_type_id && <span className="muted small">{tr("Elige el producto de la lista")}</span>}
         {precioMal && <span className="muted small">{tr("El precio no se entiende: escribe un número, p. ej. 5,2b")}</span>}
-        {onBorrar && inicial.id != null && !confirmar && (
-          <button className="pp-add ped-borrar" disabled={ocupado} onClick={() => setConfirmar(true)}>
-            {tr("Borrar pedido")}
-          </button>
+        {onBorrar && inicial.id != null && (
+          <span className="ped-borrar">
+            <BorrarEnDosPasos className="pp-add" disabled={ocupado} pregunta={preguntaBorrarPedido(inicial)} onBorrar={onBorrar}>
+              {tr("Borrar pedido")}
+            </BorrarEnDosPasos>
+          </span>
         )}
       </div>
-      {onBorrar && inicial.id != null && confirmar && (
-        <div className="ped-form-fila ped-confirmar">
-          <span className="small">
-            {tr("¿Borrar el pedido de")} {inicial.product_name}? {tr("No se puede deshacer.")}
-          </span>
-          <button className="pp-add" disabled={ocupado} onClick={onBorrar}>
-            {tr("Sí, borrar")}
-          </button>
-          <button className="pp-add" onClick={() => setConfirmar(false)}>
-            {tr("No")}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

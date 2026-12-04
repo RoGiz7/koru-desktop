@@ -63,6 +63,7 @@ import {
 } from "./fabCiencia.ts";
 
 import { Pista } from "./pista";
+import { BorrarEnDosPasos } from "./borrarDosPasos";
 /** Catálogo de nombres (public/market_types.json). Los ítems se muestran en INGLÉS a propósito. */
 type MType = { i: number; n: string; g: number };
 
@@ -2721,12 +2722,10 @@ function FacilitiesBlock({ onChange }: { onChange: () => void }) {
                     <button className="bom-exp" onClick={() => setEdit(f)}>
                       {tr("Editar")}
                     </button>
-                    <button
-                      className="bom-exp"
-                      onClick={() => confirm(tr("¿Borrar esta ficha?")) && remove(f.id)}
-                    >
+                    {/* En dos pasos en la página: `confirm()` no pregunta en la app y borraba sin más. */}
+                    <BorrarEnDosPasos className="bom-exp" pregunta={`${tr("¿Borrar la ficha")} ${f.name}?`} onBorrar={() => remove(f.id)}>
                       ✕
-                    </button>
+                    </BorrarEnDosPasos>
                   </td>
                 </tr>
               );
