@@ -414,6 +414,39 @@ function bateria(F) {
       F.familiaDe(1857) === "minerales" && F.familiaDe(501) === "luna" && F.familiaDe(1033) === "hielo" &&
       F.familiaDe(983) === "gas" && F.familiaDe(1335) === "planetologia" && F.familiaDe(null) === "otros";
   });
+  // B12 · «Todos juntos» en pantalla: el componente 9003 es intermedia del primer objetivo (la nave)
+  //       y casco del segundo. Junto: va con los cascos, suma 2 + 2, y el estado sale de lo sumado.
+  intenta("B12", "todos juntos: suma por tipo, la etapa más alta, el estado con lo sumado", () => {
+    const r = F.fabPlan(mini({
+      orders: [pedido({ id: 1, product_type_id: 9000, priority: 1 }), pedido({ id: 2, product_type_id: 9003, qty: 2 })],
+      owned: todos,
+    }));
+    const j = F.juntarObjetivos(r.objetivos);
+    const c = j.find((p) => p.tid === 9003);
+    return pz(r.objetivos[0], 9003).etapa === "intermedia" && c.etapa === "casco" && c.necesita === 4 && c.aqui === 1 &&
+      c.falta === 3 && c.runs === 2 && c.estado === "falta" && j.filter((p) => p.tid === 9003).length === 1 &&
+      j.find((p) => p.tid === 34).necesita === r.total.get(34).necesita &&
+      juntoTrasCubierto();
+  });
+  // El estado se decide con lo SUMADO: el primer pedido de 9003 lo cubre la unidad del hangar y
+  // sale «cubierto»; el segundo no tiene con qué. Juntos, falta.
+  function juntoTrasCubierto() {
+    const r = F.fabPlan(mini({
+      orders: [pedido({ id: 1, product_type_id: 9003, priority: 1 }), pedido({ id: 2, product_type_id: 9003, qty: 2 })],
+      owned: todos,
+      stock: new Map([[9003, cubo({ aqui: 1 })]]),
+    }));
+    const c = F.juntarObjetivos(r.objetivos).find((p) => p.tid === 9003);
+    return pz(r.objetivos[0], 9003).estado === "cubierto" && c.estado === "falta" && c.necesita === 3;
+  }
+  // B13 · La vía por defecto que enseña el selector: la misma que usa el motor.
+  intenta("B13", "vía por defecto: fabricar con plano tuyo, reaccionar con fórmula tuya, sin decidir sin ellos, comprar sin receta", () => {
+    const bp = cuenta.planoPorProducto(MINI);
+    const fo = reaccion.formulaPorProducto(MINI);
+    const v = (t, owned) => F.viaPorDefecto(t, bp, fo, owned);
+    return v(9003, new Map([[9103, BPO]])) === "fabricar" && v(9004, new Map([[9104, BPO]])) === "reaccionar" &&
+      v(9003, new Map()) === "sin" && v(9004, new Map()) === "sin" && v(34, new Map()) === "comprar";
+  });
   return casos;
 }
 
@@ -547,7 +580,7 @@ const CAMBIOS = [
     ["let resto = q - a.w;", "const b0 = tomarWip(p.tid, q - a.w, order.id, false);\n      let resto = q - a.w - b0.w;"], ["p.enMarcha += a.w + b.w;", "p.enMarcha += a.w + b.w + b0.w;"]]],
   ["B7", "un pedido listo no aparta su producto", [["if (r > 0) r -= sacar(aqui, o.product_type_id, r);", "r = 0;"]]],
   ["B4", "una vía guardada inválida se respeta", [['!(g === "reaccionar" && fo == null)', "true"]]],
-  ["B5", "sin plano tuyo, fabricar por defecto", [["if (bp != null || fo != null) return { via: SIN, elegida: false };", 'if (bp != null) return { via: "fabricar", elegida: false };']]],
+  ["B5", "sin plano tuyo, fabricar por defecto", [["if (bp != null || fo != null) return SIN;", 'if (bp != null) return "fabricar";']]],
   ["B3", "R13: seguir el ciclo como un material más", [["if (c === 1) {", "if (false) {"]]],
   ["A1", "R3: procesar por typeID, sin mirar la profundidad", [["(prof.get(a) ?? 0) - (prof.get(b) ?? 0) || a - b", "a - b"]]],
   ["A1", "R9: el apto más LENTO", [["const sf = Math.min(...ap.map(skillFactor));", "const sf = Math.max(...ap.map(skillFactor));"]]],
@@ -555,7 +588,9 @@ const CAMBIOS = [
   ["A4", "R10: una pieza no espera a sus materiales", [["p.acabaSeg = Math.max(finWip, mats + (p.trabajoSeg ?? 0));", "p.acabaSeg = Math.max(finWip, p.trabajoSeg ?? 0);"]]],
   ["B9", "las copias no gastan runs entre objetivos", [["runsLeft.set(a.receta, Math.max(0, left - runs));", ""]]],
   ["B11", "una familia con otro grupo que el de Pedidos", [["luna: [501],", "luna: [502],"]]],
-  ["A3", "R12: lo que espera a un trabajo en marcha sale «cubierto»", [['p.enMarcha > 0 ? "esperando" : "cubierto"', '"cubierto"']]],
+  ["B12", "todos juntos: la etapa de la primera aparición", [["if (ORDEN_ETAPA.indexOf(p.etapa) < ORDEN_ETAPA.indexOf(j.etapa)) j.etapa = p.etapa;", ""]]],
+  ["B12", "todos juntos: el estado del primer objetivo", [["  for (const p of out)\n    p.estado =", "  for (const p of [])\n    p.estado ="]]],
+  ["A3", "R12: lo que espera a un trabajo en marcha sale «cubierto»", [['      p.estado = p.falta > 0 ? (p.via === SIN ? "sin" : "falta") : p.enMarcha > 0 ? "esperando" : "cubierto"', '      p.estado = p.falta > 0 ? (p.via === SIN ? "sin" : "falta") : "cubierto"']]],
 ];
 
 console.log("\nD) cada cuenta equivocada tumba su caso");

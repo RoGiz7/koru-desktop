@@ -73,6 +73,24 @@ export function viasValidas(
   return v;
 }
 
+/** R2 · La vía de un tipo cuando nadie ha elegido: `fabricar` si el plano es tuyo · `reaccionar`
+ *  si la fórmula es tuya · `sin` (sin decidir) si se puede hacer pero no es tuyo · `comprar` si no
+ *  tiene receta. (El casco va aparte: se fabrica siempre.) La usa también el selector de la tesela,
+ *  para decir qué es «Por defecto». */
+export function viaPorDefecto(
+  t: number,
+  bpByProduct: Map<number, string>,
+  reactByProduct: Map<number, string>,
+  owned: Map<number, OwnedBp>,
+): Via {
+  const bp = bpByProduct.get(t);
+  const fo = reactByProduct.get(t);
+  if (bp != null && owned.has(Number(bp))) return "fabricar";
+  if (fo != null && owned.has(Number(fo))) return "reaccionar";
+  if (bp != null || fo != null) return SIN;
+  return "comprar";
+}
+
 export type FabPlanInput = {
   /** Los pedidos de hoy (`production_order`). Entran los activos, en el orden de `sortOrders`. */
   orders: ProductionOrder[];
@@ -284,10 +302,7 @@ export function fabPlan(inp: FabPlanInput): FabPlanResult {
     const g = inp.vias.get(t);
     if (g != null && g !== "" && !(g === "fabricar" && bp == null) && !(g === "reaccionar" && fo == null))
       return { via: g, elegida: true };
-    if (bp != null && owned.has(Number(bp))) return { via: "fabricar", elegida: false };
-    if (fo != null && owned.has(Number(fo))) return { via: "reaccionar", elegida: false };
-    if (bp != null || fo != null) return { via: SIN, elegida: false };
-    return { via: "comprar", elegida: false };
+    return { via: viaPorDefecto(t, bpByProduct, reactByProduct, owned), elegida: false };
   };
   /** La actividad con que se hace un tipo por esa vía, y cuántas unidades salen por run. */
   const actividad = (t: number, via: Via): { act: BpAct; receta: number; out: number } | null => {
@@ -621,4 +636,55 @@ export function fabPlan(inp: FabPlanInput): FabPlanResult {
     }
 
   return { objetivos, total, libre };
+}
+
+const ORDEN_ETAPA: Etapa[] = ["casco", "componente", "intermedia", "reaccion", "materia"];
+
+/** R14 para la PANTALLA: las piezas de todos los objetivos juntadas por tipo, con la forma de una
+ *  pieza (para pintar las mismas bandas que con un objetivo solo). Las cantidades se suman; la vía,
+ *  la familia y las marcas salen de la primera aparición; la etapa es la MÁS ALTA en la que aparece
+ *  (un tipo que es casco de un objetivo y componente de otro va con los cascos); «acaba», el mayor;
+ *  y el estado se vuelve a decidir con lo sumado. `trabajoSeg` es null si en ALGÚN objetivo tiene
+ *  runs y nadie puede lanzarlo. */
+export function juntarObjetivos(objetivos: ObjetivoPlan[]): Pieza[] {
+  const m = new Map<number, Pieza>();
+  for (const o of objetivos)
+    for (const p of o.piezas) {
+      const j = m.get(p.tid);
+      if (!j) {
+        m.set(p.tid, {
+          ...p,
+          noCuenta: { ...p.noCuenta },
+          partesEnMarcha: [...p.partesEnMarcha],
+          materiales: [...p.materiales],
+          pedidaPor: [...p.pedidaPor],
+        });
+        continue;
+      }
+      j.necesita += p.necesita;
+      j.aqui += p.aqui;
+      j.nave += p.nave;
+      j.fuera += p.fuera;
+      j.enMarcha += p.enMarcha;
+      j.falta += p.falta;
+      j.runs += p.runs;
+      j.unidades += p.unidades;
+      j.sobra += p.sobra;
+      j.trabajoSeg = j.trabajoSeg == null || p.trabajoSeg == null ? null : j.trabajoSeg + p.trabajoSeg;
+      if (j.trabajoSeg == null && j.pideSkills == null) j.pideSkills = p.pideSkills;
+      j.acabaSeg = Math.max(j.acabaSeg, p.acabaSeg);
+      if (ORDEN_ETAPA.indexOf(p.etapa) < ORDEN_ETAPA.indexOf(j.etapa)) j.etapa = p.etapa;
+      j.profundidad = Math.min(j.profundidad, p.profundidad);
+      j.shortRuns = j.shortRuns ?? p.shortRuns;
+      j.sinReactor = j.sinReactor || p.sinReactor;
+      j.ciclo = j.ciclo || p.ciclo;
+      j.estimado = j.estimado || p.estimado;
+      j.partesEnMarcha.push(...p.partesEnMarcha);
+      j.materiales.push(...p.materiales);
+      j.pedidaPor.push(...p.pedidaPor);
+    }
+  const out = [...m.values()];
+  for (const p of out)
+    p.estado = p.falta > 0 ? (p.via === SIN ? "sin" : "falta") : p.enMarcha > 0 ? "esperando" : "cubierto";
+  return out.sort((a, b) => a.profundidad - b.profundidad || a.tid - b.tid);
 }
