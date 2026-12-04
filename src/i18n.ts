@@ -4499,6 +4499,10 @@ const EN: Record<string, string> = {
   // Borrar en dos pasos en la página (src/borrarDosPasos.tsx), en vez de window.confirm.
   "Borrando…": "Deleting…",
   "¿Borrar la ficha": "Delete the facility",
+  // Fabricación: los pedidos se pueden tocar aunque el plan no se calcule.
+  "No se pudieron leer los pedidos: el motivo está arriba.": "The orders couldn't be read: the reason is above.",
+  "falla con el pedido": "it fails with the order",
+  "falla con los pedidos": "it fails with the orders",
 };
 
 export function t(s: string, lang: Lang): string {

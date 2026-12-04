@@ -153,3 +153,33 @@ export function estadoPropuesto(o: ObjetivoPlan): "listo" | "enCurso" | null {
   if (st === "pending" && o.piezas.some((p) => p.partesEnMarcha.length > 0)) return "enCurso";
   return null;
 }
+
+/** Las tarjetas de la fila de objetivos: salen de la LISTA DE PEDIDOS (los activos, en el orden del
+ *  plan), no del resultado del plan. Cada una con su objetivo si el plan lo tiene; sin plan (o sin
+ *  ese objetivo), `objetivo` null y la tarjeta sale igual, sin barra ni fecha.
+ *  ⚠️ Antes salían de `plan.objetivos`: un pedido que hiciera fallar el plan no se podía editar ni
+ *  borrar desde Fabricación, justo el que había que arreglar. */
+export function tarjetasObjetivos(
+  orders: ProductionOrder[],
+  objetivos: ObjetivoPlan[] | null,
+): { order: ProductionOrder; objetivo: ObjetivoPlan | null; indice: number }[] {
+  return pedidosActivos(orders).map((order) => {
+    const indice = objetivos ? objetivos.findIndex((x) => x.order.id === order.id) : -1;
+    return { order, objetivo: indice >= 0 ? objetivos![indice] : null, indice };
+  });
+}
+
+/** Con qué pedido falla el plan, si se sabe: cada activo se calcula SOLO (con los cerrados, que también
+ *  cuentan: uno listo aparta su producto) y salen los que fallan así. Vacío = ninguno falla solo (el
+ *  fallo viene de la combinación) y no se nombra a nadie. Solo para decirlo: el plan no se parte. */
+export function pedidosQueRompen(orders: ProductionOrder[], calcular: (orders: ProductionOrder[]) => unknown): ProductionOrder[] {
+  const cerrados = pedidosCerrados(orders);
+  return pedidosActivos(orders).filter((o) => {
+    try {
+      calcular([o, ...cerrados]);
+      return false;
+    } catch {
+      return true;
+    }
+  });
+}

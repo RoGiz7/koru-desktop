@@ -197,6 +197,33 @@ function bateria(P) {
       isDeepStrictEqual(P.paraDe(usan(12), P.asignacionDe(12, asig, orders)), { tipo: "plan", ids: [2] })
     );
   });
+  // F11 · Las tarjetas salen de la lista de pedidos, con o sin plan.
+  intenta("F11", "tarjetas: los activos en el orden del plan, con su objetivo si lo hay; sin plan, todas sin objetivo", () => {
+    const orders = [pedido({ id: 1 }), pedido({ id: 2, priority: 1 }), pedido({ id: 5, status: "delivered" })];
+    const r = planReal.fabPlan(entrada({ orders }));
+    const con = P.tarjetasObjetivos(orders, r.objetivos);
+    const sin = P.tarjetasObjetivos(orders, null);
+    return (
+      isDeepStrictEqual(con.map((t) => [t.order.id, t.objetivo?.order.id, t.indice]), [[2, 2, 0], [1, 1, 1]]) &&
+      isDeepStrictEqual(sin.map((t) => [t.order.id, t.objetivo, t.indice]), [[2, null, -1], [1, null, -1]]) &&
+      // Un activo que el plan no trae sale igual, sin objetivo.
+      isDeepStrictEqual(P.tarjetasObjetivos(orders, r.objetivos.slice(0, 1)).map((t) => t.objetivo?.order.id ?? null), [2, null])
+    );
+  });
+  // F12 · Con qué pedido falla el plan: cada activo solo, con los cerrados.
+  intenta("F12", "rompen: el que falla solo (no el de al lado, ni un cerrado); si solo falla la mezcla, nadie", () => {
+    const orders = [pedido({ id: 1 }), pedido({ id: 2, product_type_id: 9666 }), pedido({ id: 3, product_type_id: 9666, status: "cancelled" })];
+    const vistos = [];
+    const calcular = (os) => {
+      vistos.push(os.map((o) => o.id));
+      if (os.some((o) => o.product_type_id === 9666 && o.status === "pending")) throw new Error("roto");
+    };
+    const r = P.pedidosQueRompen(orders, calcular).map((o) => o.id);
+    const mezcla = P.pedidosQueRompen(orders, (os) => {
+      if (os.filter((o) => o.status === "pending").length > 1) throw new Error("solo la mezcla");
+    });
+    return isDeepStrictEqual(r, [2]) && isDeepStrictEqual(vistos, [[1, 3], [2, 3]]) && mezcla.length === 0;
+  });
   return casos;
 }
 
@@ -219,6 +246,10 @@ async function mutado(fichero, viejo, nuevo) {
 
 const F = "fabPedidos.ts";
 const CAMBIOS = [
+  ["F11", "las tarjetas salen del plan (sin plan, ninguna)", "return pedidosActivos(orders).map((order) => {", "return (objetivos ?? []).map((x) => x.order).map((order) => {"],
+  ["F11", "la tarjeta se queda con el objetivo de otro pedido del mismo producto", "objetivos.findIndex((x) => x.order.id === order.id)", "objetivos.findIndex((x) => x.order.product_type_id === order.product_type_id)"],
+  ["F12", "se calcula cada activo sin los cerrados", "calcular([o, ...cerrados]);", "calcular([o]);"],
+  ["F12", "se calcula cada activo con todos los demás (la mezcla)", "calcular([o, ...cerrados]);", "calcular(orders);"],
   ["F1", "los activos sin ordenar", "return sortOrders(orders.filter(esActivo));", "return orders.filter(esActivo);"],
   ["F2", "un pedido listo cuenta como cerrado… y uno en curso también", "return orders.filter((o) => !esActivo(o));", "return orders.filter((o) => o.status !== \"pending\");"],
   ["F3", "la lista sin quitar los que no tienen nombre", "    .filter((p) => p.n)\n", ""],

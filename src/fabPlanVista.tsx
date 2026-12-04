@@ -27,12 +27,14 @@ import { FechaObjetivoTexto } from "./fabCalendarioVista";
 import type { Tab } from "./constants";
 import type { OrderStatus, ProductionOrder } from "./pedidosPlan";
 import { FormPedido } from "./pedidoForm";
-import { ESTADOS, PEDIDO_VACIO, estadoPropuesto, pedidosCerrados } from "./fabPedidos.ts";
+import { ESTADOS, PEDIDO_VACIO, estadoPropuesto, pedidosCerrados, tarjetasObjetivos } from "./fabPedidos.ts";
 
 /** Lo que la sección le da al Plan para escribir pedidos (fase 4a). Guardar devuelve el id, o null
  *  si falló: el fallo ya lo enseña la sección en su franja, y el formulario se queda abierto. */
 export type PedidosApi = {
   orders: ProductionOrder[];
+  /** ¿Se ha leído la lista? Sin leer, «No hay pedidos activos» sería mentira. */
+  leidos: "si" | "cargando" | "error";
   productos: { tid: number; n: string }[];
   guardar: (o: ProductionOrder) => Promise<number | null>;
   borrar: (o: ProductionOrder) => Promise<boolean>;
@@ -226,12 +228,73 @@ export function FabPlanVista(props: {
 
   const franjaHangares = <FranjaHangares stock={stock} nombrePj={props.nombrePj} />;
 
+  // ---- Objetivos: de la LISTA DE PEDIDOS, no del plan (fase 4a, retoque del 04-12). Sin plan (aún
+  // no está, o no se pudo calcular) salen igual, sin barra ni fecha, y se pueden editar, cambiar de
+  // prioridad o de estado y borrar: si un pedido rompe el plan, es aquí donde se arregla.
+  const tarjetas = tarjetasObjetivos(pedidos.orders, plan ? objetivos : null);
+  const bloqueObjetivos = (
+    <>
+      <div className="fpl-cab">
+        <span className="ko-etiqueta">{tr("Objetivos")}</span>
+        <button className="linklike small" onClick={() => abrirForm({ ...PEDIDO_VACIO })} disabled={pedidos.productos.length === 0}>
+          {tr("Nuevo pedido")}
+        </button>
+      </div>
+      {pedidos.leidos === "cargando" ? (
+        <p className="muted">{tr("Cargando…")}</p>
+      ) : pedidos.leidos === "error" ? (
+        <p className="muted">{tr("No se pudieron leer los pedidos: el motivo está arriba.")}</p>
+      ) : tarjetas.length === 0 ? (
+        <p className="muted">{tr("No hay pedidos activos. Pulsa «Nuevo pedido» para apuntar el primero.")}</p>
+      ) : (
+        <div className="fpl-objetivos">
+          {plan && objetivos.length >= 2 && (
+            <button className={`fpl-objetivo${!elegido ? " activa" : ""}`} onClick={() => {
+                setSel("todos");
+                setAbierta(null);
+              }}>
+              <span className="ko-rejilla-nombre">{tr("Todos juntos")}</span>
+              <span className="ko-rejilla-nota">
+                {fmtSp(objetivos.length)} {tr("objetivos")}
+              </span>
+            </button>
+          )}
+          {tarjetas.map(({ order: ord, objetivo: o, indice }) => (
+            <TarjetaObjetivo key={ord.id ?? ord.product_type_id} ord={ord} o={o} activa={o != null && elegido === o} onClick={() => {
+                if (ord.id != null) setSel(ord.id);
+                setAbierta(null);
+              }} nombre={nombre} owned={props.owned} fecha={indice >= 0 ? props.fechas?.[indice] : undefined} onAbrirPieza={(tid) => {
+                // Con su objetivo elegido: con otro, la pieza podría no estar en el plan que se ve.
+                // No pasa por `abrir`: ese mira las piezas del objetivo que se ve AHORA.
+                if (ord.id != null) setSel(ord.id);
+                if (abierta == null) alturaPlan.current = contenedorScroll(raiz.current).scrollTop;
+                setAbierta(tid);
+              }} onEditar={() => abrirForm({ ...ord })} onCambiar={cambiar} ocupado={pedidos.ocupado} />
+          ))}
+        </div>
+      )}
+      {form && (
+        <FormPedido
+          key={nForm}
+          inicial={form}
+          productos={pedidos.productos}
+          onCancel={() => setForm(null)}
+          onSave={guardarForm}
+          onBorrar={form.id != null ? borrarForm : undefined}
+          ocupado={pedidos.ocupado}
+        />
+      )}
+      <PedidosCerrados orders={pedidos.orders} nombre={nombre} onEditar={(o) => abrirForm({ ...o })} onCambiar={cambiar} ocupado={pedidos.ocupado} />
+    </>
+  );
+
   if (!plan) {
     return (
-      <>
+      <div ref={raiz}>
         {franjaHangares}
         {props.cargando && <p className="muted">{tr("Cargando el plan…")}</p>}
-      </>
+        {bloqueObjetivos}
+      </div>
     );
   }
 
@@ -358,53 +421,7 @@ export function FabPlanVista(props: {
       </div>
 
       {/* ---- Objetivos ---- */}
-      <div className="fpl-cab">
-        <span className="ko-etiqueta">{tr("Objetivos")}</span>
-        <button className="linklike small" onClick={() => abrirForm({ ...PEDIDO_VACIO })} disabled={pedidos.productos.length === 0}>
-          {tr("Nuevo pedido")}
-        </button>
-      </div>
-      {objetivos.length === 0 ? (
-        <p className="muted">{tr("No hay pedidos activos. Pulsa «Nuevo pedido» para apuntar el primero.")}</p>
-      ) : (
-        <div className="fpl-objetivos">
-          {objetivos.length >= 2 && (
-            <button className={`fpl-objetivo${!elegido ? " activa" : ""}`} onClick={() => {
-                setSel("todos");
-                setAbierta(null);
-              }}>
-              <span className="ko-rejilla-nombre">{tr("Todos juntos")}</span>
-              <span className="ko-rejilla-nota">
-                {fmtSp(objetivos.length)} {tr("objetivos")}
-              </span>
-            </button>
-          )}
-          {objetivos.map((o) => (
-            <TarjetaObjetivo key={o.order.id ?? o.order.product_type_id} o={o} activa={elegido === o} onClick={() => {
-                if (o.order.id != null) setSel(o.order.id);
-                setAbierta(null);
-              }} nombre={nombre} owned={props.owned} fecha={props.fechas?.[objetivos.indexOf(o)]} onAbrirPieza={(tid) => {
-                // Con su objetivo elegido: con otro, la pieza podría no estar en el plan que se ve.
-                // No pasa por `abrir`: ese mira las piezas del objetivo que se ve AHORA.
-                if (o.order.id != null) setSel(o.order.id);
-                if (abierta == null) alturaPlan.current = contenedorScroll(raiz.current).scrollTop;
-                setAbierta(tid);
-              }} onEditar={() => abrirForm({ ...o.order })} onCambiar={cambiar} ocupado={pedidos.ocupado} />
-          ))}
-        </div>
-      )}
-      {form && (
-        <FormPedido
-          key={nForm}
-          inicial={form}
-          productos={pedidos.productos}
-          onCancel={() => setForm(null)}
-          onSave={guardarForm}
-          onBorrar={form.id != null ? borrarForm : undefined}
-          ocupado={pedidos.ocupado}
-        />
-      )}
-      <PedidosCerrados orders={pedidos.orders} nombre={nombre} onEditar={(o) => abrirForm({ ...o })} onCambiar={cambiar} ocupado={pedidos.ocupado} />
+      {bloqueObjetivos}
 
       {/* ---- Instalaciones ---- */}
       <Instalaciones
@@ -616,6 +633,7 @@ function PedidosCerrados({
 }
 
 function TarjetaObjetivo({
+  ord,
   o,
   activa,
   onClick,
@@ -627,7 +645,9 @@ function TarjetaObjetivo({
   onCambiar,
   ocupado,
 }: {
-  o: ObjetivoPlan;
+  ord: ProductionOrder;
+  /** Su objetivo en el plan; null = sin plan (aún no, o no se pudo calcular): sin barra ni fecha. */
+  o: ObjetivoPlan | null;
   activa: boolean;
   onClick: () => void;
   nombre: (t: number) => string;
@@ -638,18 +658,19 @@ function TarjetaObjetivo({
   onCambiar: (o: ProductionOrder) => void;
   ocupado: boolean;
 }) {
-  const ord = o.order;
-  const propuesto = estadoPropuesto(o);
+  const propuesto = o ? estadoPropuesto(o) : null;
   // Las acciones van DENTRO de la tarjeta, que también es pulsable (elige el objetivo): cada una
   // corta su clic para no elegir de paso.
   const accion = (f: () => void) => (e: MouseEvent) => {
     e.stopPropagation();
     f();
   };
-  const casco = o.piezas.find((p) => p.etapa === "casco" && p.tid === o.order.product_type_id);
-  const plano = o.noRecipe
-    ? tr("Sin plano en el catálogo: no se puede fabricar")
-    : planoTexto(casco?.receta != null ? owned.get(casco.receta) : undefined);
+  const casco = o?.piezas.find((p) => p.etapa === "casco" && p.tid === ord.product_type_id);
+  const plano = !o
+    ? null
+    : o.noRecipe
+      ? tr("Sin plano en el catálogo: no se puede fabricar")
+      : planoTexto(casco?.receta != null ? owned.get(casco.receta) : undefined);
   return (
     // ⚠️ Un div con rol de botón y no un <button>: dentro va el nombre de la pieza sin fecha, que es
     // otro botón, y un botón no puede ir dentro de otro.
@@ -666,17 +687,17 @@ function TarjetaObjetivo({
       }}
     >
       <span className="fpl-objetivo-cosa">
-        <img src={typeIcon(o.order.product_type_id, 64)} width={32} height={32} alt="" />
+        <img src={typeIcon(ord.product_type_id, 64)} width={32} height={32} alt="" />
         <span className="ko-rejilla-nombre">
-          {fmtSp(o.order.qty)} × {o.order.product_name || nombre(o.order.product_type_id)}
+          {fmtSp(ord.qty)} × {ord.product_name || nombre(ord.product_type_id)}
         </span>
       </span>
       <span className="ko-rejilla-nota">
-        {o.order.client_name ? `${tr("Para")} ${o.order.client_name}` : tr("Pedido propio")} ·{" "}
-        {o.order.due_date ? o.order.due_date : tr("sin fecha")}
+        {ord.client_name ? `${tr("Para")} ${ord.client_name}` : tr("Pedido propio")} ·{" "}
+        {ord.due_date ? ord.due_date : tr("sin fecha")}
       </span>
-      <span className="ko-rejilla-nota">{plano}</span>
-      <FechaObjetivoTexto o={o} f={fecha} nombre={nombre} onAbrirPieza={onAbrirPieza} />
+      {plano != null && <span className="ko-rejilla-nota">{plano}</span>}
+      {o && <FechaObjetivoTexto o={o} f={fecha} nombre={nombre} onAbrirPieza={onAbrirPieza} />}
       {ord.priority !== 0 && (
         <span className="ko-rejilla-nota">
           {tr("Prioridad manual")}: {ord.priority > 0 ? `+${ord.priority}` : ord.priority}

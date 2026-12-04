@@ -33,7 +33,7 @@ import { ADV_MASS_REACTIONS, MASS_REACTIONS, calcularRanuras, trabajosDeWip } fr
 import { calcularEnMarcha } from "./fabEnMarcha.ts";
 import { calcularPosible } from "./fabPosible.ts";
 import { calendarioDelPlan } from "./fabCalendario.ts";
-import { argsAsignar, productosPedibles } from "./fabPedidos.ts";
+import { argsAsignar, nombrePedido, pedidosQueRompen, productosPedibles } from "./fabPedidos.ts";
 import type { PedidosApi } from "./fabPlanVista";
 
 /** Un job sin entregar, tal como lo devuelve `orders_wip` (el mismo que usa Plan de producción). */
@@ -127,7 +127,18 @@ export function FabricacionSection({
   // ---- Fase 4a: los pedidos y la asignación de trabajos se escriben desde aquí, con los MISMOS
   // comandos que Plan de producción (order_save, order_delete, order_job_set) y en las mismas tablas.
   // Solo se escribe cuando el piloto guarda, cambia, borra o asigna: abrir la sección no toca nada.
-  const recargarPedidos = () => invoke<ProductionOrder[]>("orders_list").then(setOrders).catch(fallo("orders_list"));
+  /** La lista de pedidos no se pudo leer: «No hay pedidos activos» sería mentira. */
+  const [pedidosNoLeidos, setPedidosNoLeidos] = useState(false);
+  const recargarPedidos = () =>
+    invoke<ProductionOrder[]>("orders_list")
+      .then((r) => {
+        setOrders(r);
+        setPedidosNoLeidos(false);
+      })
+      .catch((e) => {
+        fallo("orders_list")(e);
+        setPedidosNoLeidos(true);
+      });
   const recargarAsignados = () =>
     invoke<[number, number][]>("order_jobs_list")
       .then((r) => setAsignados(new Map(r)))
@@ -377,11 +388,11 @@ export function FabricacionSection({
   const listo =
     orders != null && ind != null && tree !== undefined && ir !== undefined && names != null && vias != null &&
     wipJobs != null && asignados != null && bps != null && skills != null && repartido != null && sys != null && facs != null;
-  const { plan, planError } = useMemo((): { plan: FabPlanResult | null; planError: string } => {
-    if (!listo) return { plan: null, planError: "" };
-    try {
-      const r = fabPlan({
-        orders: orders!,
+  const { plan, planError, rompen } = useMemo((): { plan: FabPlanResult | null; planError: string; rompen: ProductionOrder[] } => {
+    if (!listo) return { plan: null, planError: "", rompen: [] };
+    const calcular = (os: ProductionOrder[]) =>
+      fabPlan({
+        orders: os,
         ind: ind!,
         tree: tree ?? null,
         bpByProduct,
@@ -397,11 +408,14 @@ export function FabricacionSection({
         groupOf: (t) => grupos.get(t) ?? null,
         ahora,
       });
-      return { plan: r, planError: "" };
+    try {
+      return { plan: calcular(orders!), planError: "", rompen: [] };
     } catch (e) {
-      // Un dato roto no deja la pantalla en blanco: se dice cuál fue.
+      // Un dato roto no deja la pantalla en blanco: se dice cuál fue y, si falla con un pedido
+      // concreto, con cuál (cada uno se calcula solo, SOLO para decirlo: el plan no se parte). Las
+      // tarjetas de los pedidos salen igual, sin plan, para poder arreglarlo desde aquí.
       console.error("fabPlan", e);
-      return { plan: null, planError: String(e) };
+      return { plan: null, planError: String(e), rompen: pedidosQueRompen(orders!, calcular) };
     }
   }, [listo, orders, ind, tree, bpByProduct, reactByProduct, owned, vias, repartido, wip, bonosFor, timeFor, reactBonosFor, chars, grupos, ahora]);
 
@@ -478,6 +492,7 @@ export function FabricacionSection({
   const productos = useMemo(() => productosPedibles(bpByProduct, names ?? new Map()), [bpByProduct, names]);
   const pedidosApi: PedidosApi = {
     orders: orders ?? [],
+    leidos: orders != null ? "si" : pedidosNoLeidos ? "error" : "cargando",
     productos,
     guardar: guardarPedido,
     borrar: borrarPedido,
@@ -519,6 +534,10 @@ export function FabricacionSection({
       {planError && (
         <div className="ko-franja ojo">
           {tr("El plan no se pudo calcular")}: {planError}
+          {rompen.length > 0 &&
+            ` · ${rompen.length === 1 ? tr("falla con el pedido") : tr("falla con los pedidos")} ${rompen
+              .map((o) => nombrePedido(o, tr("pedido propio"), nombre))
+              .join(", ")}`}
         </div>
       )}
       {pestana === "marcha" && (
