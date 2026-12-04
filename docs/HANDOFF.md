@@ -8,8 +8,9 @@
 
 **Estado:** los pasos 1 y 2 de `documentacion/brief-fabricacion-1-el-plan.md` (no sube; lee también
 sus secciones «Decisión tras tu parada del paso 1» y «Visto bueno al paso 1», al final). Encima de
-`608d3b9`, sin push. **Nadie ha abierto la pantalla todavía**: lo siguiente es que RoGiz7 la mire
-(la lista, en el informe del paso 2). Industria y el Plan de producción no se han tocado (ni
+`608d3b9`, sin push. **RoGiz7 la abrió con su Nyx (04-12, 12:20)**: las cifras cuadran a la unidad
+con la pantalla vieja. Pidió ocho retoques de pantalla (sección «Visto en pantalla» del brief), ya
+hechos en `1e01f42` y SIN volver a ver en pantalla. Industria y el Plan de producción no se han tocado (ni
 `pedidosPlan.ts`, ni `pedidosCalendario.ts`, ni `pedidosObtencion.tsx`), ni el esquema de la BD.
 
 **Paso 2 — la sección «Fabricación»** (clave `fabricacion`, grupo Industria, debajo de Plan de
@@ -27,6 +28,9 @@ producción), una sola pestaña «Plan»:
 - **En `fabPlan.ts`, dos piezas para la pantalla:** `viaPorDefecto` (la regla R2, sacada para que el
   selector diga lo mismo que el motor) y `juntarObjetivos` («Todos juntos»: suma por tipo, la etapa más
   alta en la que aparece, y el estado decidido con lo sumado). `verificar_fab_plan.mjs` pasa a 58/58.
+- **«Listo, como mínimo» NO se pinta** (retoque 5): R10 en una sola ranura daba 121 días con una
+  reacción de 514 runs. El motor la sigue calculando y la prueba la sigue mirando; vuelve a pantalla
+  con el calendario de ranuras (fase 3). En su sitio, «Trabajo por lanzar» en tiempo de ranura.
 - **Los bloques de combustible van en «piezas intermedias», y es la REGLA** (RoGiz7, 04-12): la etapa
   dice qué ES la pieza, no de dónde la sacas. Lo mismo una reacción que compras: sigue en «reacciones».
 - **Sin abrir la pantalla**, la vista se renderizó en Node (esbuild + `renderToString`) con un plan de
@@ -158,7 +162,8 @@ Vistos en la fase 1 (paso 2), tampoco tocados:
 18. **El stock de Plan de producción sigue dando cero en silencio si su lectura falla**
     (`.catch(() => setStockRows([]))` en `pedidos.tsx`). La sección nueva no lo usa.
 19. **«Con plano te llega para N de M» solo sale con UN objetivo elegido**: R8 es por objetivo y en
-    «Todos juntos» no se suma (el «libre» lo comparten).
+    «Todos juntos» no se suma (el «libre» lo comparten). Desde los retoques la sección se abre con
+    el primer objetivo, así que se ve de entrada.
 20. **En «Todos juntos», un tipo que es el casco de un objetivo va con los cascos y sin selector de
     vía**, aunque en otro objetivo sea un componente. Eligiendo ese otro objetivo, el selector sale.
 
