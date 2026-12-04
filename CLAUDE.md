@@ -86,6 +86,7 @@ node scripts/verificar_fabricacion.mjs   # si tocaste src/fabCuenta.ts, src/fabR
 node scripts/verificar_fab_stock.mjs     # si tocaste src/fabStock.ts (y cargo test si tocaste clasificar_fab_stock en Rust)
 node scripts/verificar_pedidos_plan.mjs  # si tocaste src/pedidosPlan.ts o src/pedidosCalendario.ts (o fabCuenta.ts: el plan usa su matFactor, matQty y skillFactor)
 node scripts/verificar_fab_plan.mjs      # si tocaste src/fabPlan.ts (o fabCuenta.ts, fabReaccion.ts, pedidosPlan.ts, pedidosCalendario.ts o pedidosObtencion.tsx: R15 compara con el plan de hoy y las familias se atan a sus grupos)
+node scripts/verificar_fab_pedidos.mjs   # si tocaste src/fabPedidos.ts (o fabPlan.ts: F9 y F10 pasan por el plan de verdad)
 node scripts/verificar_fab_calendario.mjs # si tocaste src/fabRanuras.ts, fabEnMarcha.ts, fabPosible.ts o fabCalendario.ts (o fabPlan.ts, fabCuenta.ts, fabReaccion.ts o pedidosCalendario.ts: las ranuras, quienPuede y lo que pide cada trabajo salen de ahí). Comparte el caso del Nyx con verificar_fab_plan: scripts/caso_nyx_fab.mjs
 ```
 
