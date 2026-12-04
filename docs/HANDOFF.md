@@ -1,10 +1,39 @@
-# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `a847455` (Fabricación fases 0 a 3, sin publicar); en local y sin push: Fabricación fase 4a —los pedidos desde la sección— y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `a847455` (Fabricación fases 0 a 3, sin publicar); en local y sin push: Fabricación fase 4a —los pedidos desde la sección—, sus dos retoques y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 4a: los pedidos desde la sección. En local y SIN push; SIN ver en pantalla
+## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, 4a: los dos retoques de «Visto en pantalla (17:05)». En local y SIN push; SIN ver en pantalla
+
+**Estado:** sección «Visto en pantalla (04-12, 17:05)» del brief de la 4a (no sube). Dos commits encima
+de los de la 4a, `ed0651d` y `63d92c8`, y este HANDOFF. Sin push. Ninguna cuenta cambia.
+
+1. **Fuera `window.confirm`** (`ed0651d`). En la app no pregunta: la papelera de un pedido lo borraba
+   sin más, y así está en la versión publicada. Los tres sitios (pedidos en Plan de producción, la
+   ficha de Industria, el plan de Escalaciones) y el formulario de pedido borran ahora con UNA pieza,
+   **`src/borrarDosPasos.tsx`**: el botón pasa a la pregunta, en su sitio, con «Sí, borrar» y «No»;
+   «No», pulsar fuera o Escape la deshacen; el foco va a «No»; mientras borra, espera. De Industria y
+   Escalaciones solo cambia ese botón. **`scripts/verificar_dialogos.mjs`** (puerta «siempre», 3/3)
+   prohíbe `confirm` / `alert` / `prompt` del navegador en `src/`, con los nueve `alert` que quedan
+   en una lista exacta de pendientes (decidido con RoGiz7: ver el punto 25).
+2. **Los pedidos se tocan aunque el plan no se calcule** (`63d92c8`). Las tarjetas salen de la lista
+   de pedidos (`tarjetasObjetivos`), no del plan: sin plan, sin barra ni fecha, pero con Editar,
+   prioridad, estado y borrar. La franja del error dice con qué pedido falla (`pedidosQueRompen`:
+   cada activo calculado solo; el plan no se parte). Separar «un objetivo roto, el resto con plan»
+   obligaría a tocar `fabPlan.ts`: no se ha hecho. **Ningún pedido real rompe hoy el plan** (los
+   4.093 productos, con 1 y 1.000 unidades, y cantidades raras): el caso es inventado y está pintado
+   en Node. `verificar_fab_pedidos` 27/27 (F11, F12).
+
+**Por mirar en pantalla, en orden:**
+1. La papelera de un pedido en Plan de producción (activos y cerrados): pregunta, «No», Escape y
+   pulsar fuera la deshacen; «Sí, borrar» borra.
+2. Lo mismo con la ficha de Industria (✕) y con «Borrar plan» en Escalaciones.
+3. «Borrar pedido» dentro del formulario de Fabricación.
+4. Que la fila de objetivos de Plan salga igual que antes con el plan calculado, y que mientras
+   carga se vean ya las tarjetas (sin fecha), no «No hay pedidos activos».
+
+## ▶ ANTES (04-12, tarde) · Fabricación, fase 4a: los pedidos desde la sección. VISTO (04-12, 17:05)
 
 **Estado:** `documentacion/brief-fabricacion-4a-pedidos.md` (no sube), encima de `a847455`. Cuatro
 commits, de `0f95ea6` a `2c905de`, y este HANDOFF. Sin push. Rust, tablas, `fabPlan.ts`, el
@@ -396,11 +425,10 @@ Vistos en la fase 1 (paso 2), tampoco tocados:
 
 Vistos en la fase 4a, tampoco tocados:
 
-21. **Si el plan no se puede calcular, la pestaña Plan no enseña los objetivos, y con ellos los
-    pedidos**: un pedido que rompe el plan no se puede editar ni borrar desde Fabricación (sí desde
-    Plan de producción, hasta la 4f).
-22. **Plan de producción sigue borrando con `window.confirm`** y su papelera; solo Fabricación borra
-    en dos pasos en la página.
+21. ~~Si el plan no se puede calcular, la pestaña Plan no enseña los pedidos~~ **CERRADO** (`63d92c8`):
+    las tarjetas salen de la lista de pedidos, y la franja dice con qué pedido falla.
+22. ~~Plan de producción sigue borrando con `window.confirm`~~ **CERRADO** (`ed0651d`): en la app no
+    preguntaba y borraba directamente. Ahora, en dos pasos en la página en todos los borrados.
 23. **«Marcar listo» de Plan de producción y el de Fabricación no salen de la misma cuenta**: el viejo
     mira `planOrders` (`enHangar`, `recienEntregado`); el nuevo, el casco de `fabPlan`. En los casos
     normales coinciden; con stock repartido entre objetivos de otra forma, uno puede proponerlo y el
@@ -408,6 +436,14 @@ Vistos en la fase 4a, tampoco tocados:
 24. **«Jobs y pedidos» de Plan de producción ofrece pedidos cerrados del mismo producto** para
     asignar (`p.product_type_id === t.tid`); el selector de Fabricación, solo los activos (y el
     cerrado que ya tiene guardado).
+25. **Quedan nueve `alert(` del navegador, que en la app con toda probabilidad tampoco se ven**: los
+    cinco avisos de sincronización de `App.tsx` (killmails, histórico, reproceso, minería, wallet) y
+    cuatro de las fichas de Industria, entre ellos «No se pudo guardar la ficha» y «No se pudo borrar
+    la ficha»: **esos fallos estarían pasando en silencio**. No eran de este trozo. Están en la lista
+    de pendientes de `verificar_dialogos.mjs`, que cae si aparece uno nuevo y si uno de la lista ya no
+    está (al quitarlo, se quita de la lista en el mismo commit).
+26. **Un objetivo que rompe el plan se lleva el plan entero**: la franja lo nombra, pero los demás
+    objetivos tampoco tienen plan mientras tanto. Separarlo es de `fabPlan.ts`.
 
 **Lo que esta fase ARREGLA en la sección NUEVA** (en las pantallas viejas sigue igual):
 - **El stock:** se distingue aquí · dentro de una nave · en otra estación, y lo montado en naves, las
