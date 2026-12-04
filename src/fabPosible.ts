@@ -70,6 +70,11 @@ export type TrabajoPosible = {
   /** Los que pueden lanzarlo Y tienen una ranura libre de esa clase, del más rápido al más lento,
    *  con lo que tardarían en las runs que se pueden lanzar (o en todas, si no se puede ninguna). */
   quienYa: { charId: number; seg: number }[];
+  /** Lo que tarda con el más rápido de los que tienen las skills (tenga ranura o no), en las mismas
+   *  runs que `quienYa`. null = nadie puede. */
+  seg: number | null;
+  /** El plano o la fórmula con que se hace (para decir si es tuyo, original o copia). */
+  receta: number | null;
   /** Si nadie con las skills tiene ranura libre: quién la libera primero, y cuándo (ms). */
   primeroQueLibera: { charId: number; cuando: number } | null;
 };
@@ -215,6 +220,8 @@ export function calcularPosible(
         cortos,
         donde: null,
         quienYa,
+        seg: aptos[0]?.seg ?? null,
+        receta: p.receta,
         primeroQueLibera,
       });
     }
