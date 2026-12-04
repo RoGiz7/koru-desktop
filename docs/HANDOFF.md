@@ -1,10 +1,54 @@
-# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `f37460e` (Fabricación fases 0 y 1, sin publicar); en local y sin push: Fabricación fase 2, «la pieza abierta y la vista Tablas», y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `c32dc65` (Fabricación fases 0, 1 y 2, sin publicar); en local y sin push: Fabricación fase 3 paso 1, «la cuenta», y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 2: la pieza abierta y la vista Tablas. En local y SIN push; SIN ver en pantalla
+## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 3 PASO 1: la cuenta de En marcha, Posible y el calendario. En local y SIN push; PARADO esperando el visto bueno
+
+**Estado:** `documentacion/brief-fabricacion-3-en-marcha-posible-calendario.md` (no sube), solo el
+paso 1, encima de `c32dc65` (la fase 2, subida). Sin push. **No hay pantalla todavía**: el paso 2 no
+se empieza hasta que RoGiz7 dé el visto bueno a las fechas del calendario. Rust, sin tocar
+(`orders_wip` ya trae personaje, actividad, estado y fin). `fabPlan.ts` y `pedidosCalendario.ts`,
+sin tocar.
+
+**Piezas (todas puras):**
+- `src/fabRanuras.ts` — ranuras por personaje y clase (`ranurasDe` de Pedidos, importada; reacción
+  con cero sin Reactions), `trabajosDeWip` (de `orders_wip` a trabajos en unidades) y `libreDesde`.
+- `src/fabEnMarcha.ts` — los trabajos sin recoger, su situación y para qué objetivo (por los `jobId`
+  de `partesEnMarcha`), con sus cifras.
+- `src/fabPosible.ts` — runs posibles con lo de «aquí», grupos, quién puede con ranura libre y dónde
+  está lo que falta. `pideMateriales` repite la cuenta de R5/R6 del motor: la prueba exige que dé
+  BIT A BIT los `materiales` de cada pieza.
+- `src/fabCalendario.ts` — el núcleo (`repartir`, no sabe nada del catálogo) y el adaptador
+  (`calendarioDelPlan`).
+- `scripts/verificar_fab_calendario.mjs` (**53/53**, puerta nueva en `CLAUDE.md`) y
+  `scripts/caso_nyx_fab.mjs` (el caso del Nyx, sacado de `verificar_fab_plan.mjs` sin cambiar nada:
+  sigue 77/77).
+
+**El caso fijo de la fase 3 salió a la unidad a la primera:** ranuras, cifras de En marcha y los 19
+trabajos de Posible con todos sus materiales cortos.
+
+**Decidido con RoGiz7 (04-12):** la cota de C6 con troceo es la cadena con la parte MÁS GRANDE de
+cada pieza; la del brief (cada pieza entera) solo vale sin trocear, porque con troceo las partes de
+una pieza corren a la vez (Nyx a 24 h: 17,5 días frente a una cota de 25,9).
+
+**Decisiones que el brief no cubre, para revisar con el visto bueno:**
+- Lo que ESPERA a una pieza que nadie puede lanzar tampoco se programa («bloqueado»): programarlo
+  como si el material ya estuviera daría fechas que no existen en «lo siguiente».
+- Un trabajo PAUSADO ocupa su ranura hasta su fin (si ya pasó, hasta ahora): ESI no dice cuándo se
+  reanuda.
+- Con más trabajos que ranuras (se bajó una skill con trabajos dentro), las ranuras se liberan al
+  ritmo de los ÚLTIMOS en acabar.
+- «Dónde está lo que falta» con una vía guardada que no es ninguna de las conocidas: sale como esa
+  vía, tal cual.
+
+**Pendiente de contrastar con el juego:**
+- **El tope de 30 días por parte de más de una run (C5)** lo dio RoGiz7 de memoria.
+- **No se mira dónde está el plano** al decir «puedes lanzar ya»: tiene que estar en la instalación.
+  La pantalla lo dirá en una línea.
+
+## ▶ ANTES (04-12, tarde) · Fabricación, fase 2: la pieza abierta y la vista Tablas. SUBIDA (`c32dc65`)
 
 **Estado:** `documentacion/brief-fabricacion-2-pieza-y-tablas.md` (no sube), pasos 1 y 2, encima de
 `f37460e` (la fase 1, ya subida). Sin push. Rust, sin tocar. Industria, Plan de producción y el
@@ -57,7 +101,8 @@ resumen con una pieza abierta se queda arriba, como está (decidido con RoGiz7).
 **Deuda para la fase 4** (con Resultados, y cuando se retire Plan de producción):
 - Minar, Planetología y LP solo enlazan a su sección. Las estimaciones de `pedidosObtencion.tsx` (tu
   ritmo de minería por mena, lo que dan tus colonias, la mejor oferta de LP) no se han portado.
-- **El coste COMPLETO de fabricar** (seguirá saliendo de `fabListas.ts` lo que falte por comprar) (el trabajo + lo que te falte por comprar, a varios niveles). Hoy
+- **El coste COMPLETO de fabricar** (el trabajo + lo que te falte por comprar, a varios niveles; lo
+  que falte por comprar seguirá saliendo de `fabListas.ts`). Hoy
   la tarjeta da solo el del trabajo y lo dice; al lado de «Comprar», que sí es todo, se leía como si
   fabricar costara treinta veces menos.
 
