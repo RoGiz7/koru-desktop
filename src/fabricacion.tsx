@@ -57,6 +57,7 @@ type PestanaFab = "plan";
 const esPestana = (v: unknown): v is PestanaFab => v === "plan";
 
 const esId = (v: unknown): v is number => typeof v === "number" && v >= 0;
+const esIdOAuto = (v: unknown): v is number => typeof v === "number" && v >= -1;
 
 export function FabricacionSection({ subject, onIr }: { subject: number | "global"; onIr: (t: Tab) => void }) {
   const es = getLang() === "es";
@@ -65,7 +66,9 @@ export function FabricacionSection({ subject, onIr }: { subject: number | "globa
   // Pedidos, que la escriben como texto («123»); JSON.parse de «123» es el número 123, así que se
   // leen igual en los tres sitios.
   const [pickFab, setPickFab] = usePref<number>(PICK_KEY, 0, esId);
-  const [pickReactor, setPickReactor] = usePref<number>(REACTOR_KEY, 0, esId);
+  // -1 = nunca elegido: con UNA sola ficha con reactor, se elige sola. Elegir «— sin reactor —»
+  // guarda 0, y entonces se respeta (si no, con una sola ficha no habría forma de quitarla).
+  const [pickReactor, setPickReactor] = usePref<number>(REACTOR_KEY, -1, esIdOAuto);
 
   const [errores, setErrores] = useState<string[]>([]);
   const fallo = (que: string) => (e: unknown) => {
@@ -224,7 +227,8 @@ export function FabricacionSection({ subject, onIr }: { subject: number | "globa
   const fabricas = useMemo(() => (facs ?? []).filter((f) => f.eligible && f.has_mfg), [facs]);
   const reactores = useMemo(() => (facs ?? []).filter((f) => f.eligible && f.has_reactor), [facs]);
   const fab = fabricas.find((f) => f.id === pickFab) ?? null;
-  const reactor = reactores.find((f) => f.id === pickReactor) ?? null;
+  const reactor =
+    reactores.find((f) => f.id === pickReactor) ?? (pickReactor === -1 && reactores.length === 1 ? reactores[0] : null);
   const secDe = (f: Facility | null) => (f ? (sys ?? []).find((x) => x.id === f.system_id)?.s ?? null : null);
   const bonosFor = useMemo(() => makeBonosFor(fab, ir ?? null, secDe(fab), es), [fab, ir, sys, es]); // eslint-disable-line react-hooks/exhaustive-deps
   const timeFor = useMemo(() => makeTimeFor(fab, ir ?? null, secDe(fab)), [fab, ir, sys]); // eslint-disable-line react-hooks/exhaustive-deps

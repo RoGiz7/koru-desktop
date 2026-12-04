@@ -94,6 +94,15 @@ function duracion(seg: number): string {
   return `${Math.floor(h / 24)} d ${h % 24} h`;
 }
 
+/** «1 run» / «24 runs». */
+const runsTexto = (n: number) => `${fmtSp(n)} ${n === 1 ? "run" : "runs"}`;
+/** Segundos → días con un decimal («3,5 d»), para sumar tiempo de ranura. */
+function dias(seg: number): string {
+  // Un trabajo de minutos no es «0 d»: eso se leería como que no hay nada.
+  if (seg > 0 && seg < 4320) return "< 0,1 d";
+  return `${(seg / 86400).toLocaleString("es-ES", { maximumFractionDigits: 1 })} d`;
+}
+
 const pasaFiltro = (p: Pieza, f: Filtro) =>
   f === "todo" ||
   (f === "conseguir" && p.falta > 0) ||
@@ -125,12 +134,14 @@ export function FabPlanVista(props: {
 }) {
   const { plan, stock, names, onIr } = props;
   const nombre = (t: number) => names.get(t) ?? `#${t}`;
-  const [sel, setSel] = useState<number | "todos">("todos");
+  // null = el primero (se abre con él). «Todos juntos» solo existe con dos objetivos o más.
+  const [sel, setSel] = useState<number | "todos" | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("todo");
 
   const objetivos = plan?.objetivos ?? [];
-  // Si el pedido elegido desaparece (se entregó, se borró), se vuelve a «Todos juntos».
-  const elegido: ObjetivoPlan | null = sel === "todos" ? null : objetivos.find((o) => o.order.id === sel) ?? null;
+  // Si el pedido elegido desaparece (se entregó, se borró), se vuelve al primero.
+  const elegido: ObjetivoPlan | null =
+    sel === "todos" && objetivos.length >= 2 ? null : objetivos.find((o) => o.order.id === sel) ?? objetivos[0] ?? null;
   const piezas: Pieza[] = useMemo(
     () => (elegido ? elegido.piezas : juntarObjetivos(objetivos)),
     [elegido, objetivos],
@@ -197,9 +208,18 @@ export function FabPlanVista(props: {
   }
   const preciosListos = precios.m != null && precios.clave === compra;
   const sinDecidir = piezas.filter((p) => p.estado === "sin").length;
-  const vistos = elegido ? [elegido] : objetivos;
-  const comoMinimo = vistos.reduce((m, o) => Math.max(m, o.comoMinimoSeg), 0);
-  const sinLanzar = vistos.reduce((s, o) => s + o.sinLanzar, 0);
+  // «Trabajo por lanzar»: lo que duran los trabajos por lanzar, sumados, en tiempo de RANURA. No es
+  // «listo, como mínimo» (R10): con una reacción de 514 runs en una sola ranura aquello daba 121
+  // días, y nadie lo hace así. R10 se sigue calculando y probando; se pinta con el calendario.
+  let segFab = 0;
+  let segReac = 0;
+  let sinLanzar = 0;
+  for (const p of piezas) {
+    if (p.runs <= 0) continue;
+    if (p.trabajoSeg == null) sinLanzar++;
+    else if (p.via === "reaccionar") segReac += p.trabajoSeg;
+    else segFab += p.trabajoSeg;
+  }
 
   const cuenta = (f: Filtro) => piezas.filter((p) => pasaFiltro(p, f)).length;
   const visibles = piezas.filter((p) => pasaFiltro(p, filtro));
@@ -223,16 +243,32 @@ export function FabPlanVista(props: {
           tone={precios.error && aComprar.length > 0 ? "ojo" : undefined}
           pie={
             <>
-              {fmtSp(aComprar.length)} {tr("tipos")} · {tr("a venta en Jita")}
+              {fmtSp(aComprar.length)} {aComprar.length === 1 ? tr("tipo") : tr("tipos")} · {tr("a venta en Jita")}
               {preciosListos && sinPrecio > 0 && ` · ${fmtSp(sinPrecio)} ${tr("sin precio")}`}
+              {sinDecidir > 0 && (
+                <>
+                  <br />
+                  {tr("sin contar")} {fmtSp(sinDecidir)} {tr("sin decidir")}
+                </>
+              )}
             </>
           }
         />
         <Kpi label={tr("Sin decidir")} value={fmtSp(sinDecidir)} tone={sinDecidir > 0 ? "ojo" : undefined} />
         <Kpi
-          label={tr("Listo, como mínimo")}
-          value={objetivos.length === 0 ? "—" : duracion(comoMinimo)}
-          pie={sinLanzar > 0 ? `${tr("sin contar")} ${fmtSp(sinLanzar)} ${tr("que nadie puede lanzar")}` : undefined}
+          label={tr("Trabajo por lanzar")}
+          value={dias(segFab + segReac)}
+          pie={
+            <>
+              {dias(segFab)} {tr("de fabricación")} · {dias(segReac)} {tr("de reacción")}, {tr("en tiempo de ranura")}
+              {sinLanzar > 0 && (
+                <>
+                  <br />
+                  {tr("sin contar")} {fmtSp(sinLanzar)} {tr("que nadie puede lanzar")}
+                </>
+              )}
+            </>
+          }
         />
       </div>
 
@@ -252,14 +288,16 @@ export function FabPlanVista(props: {
         </p>
       ) : (
         <div className="fpl-objetivos">
-          <button className={`fpl-objetivo${sel === "todos" || !elegido ? " activa" : ""}`} onClick={() => setSel("todos")}>
-            <span className="ko-rejilla-nombre">{tr("Todos juntos")}</span>
-            <span className="ko-rejilla-nota">
-              {fmtSp(objetivos.length)} {objetivos.length === 1 ? tr("objetivo") : tr("objetivos")}
-            </span>
-          </button>
+          {objetivos.length >= 2 && (
+            <button className={`fpl-objetivo${!elegido ? " activa" : ""}`} onClick={() => setSel("todos")}>
+              <span className="ko-rejilla-nombre">{tr("Todos juntos")}</span>
+              <span className="ko-rejilla-nota">
+                {fmtSp(objetivos.length)} {tr("objetivos")}
+              </span>
+            </button>
+          )}
           {objetivos.map((o) => (
-            <TarjetaObjetivo key={o.order.id ?? o.order.product_type_id} o={o} activa={elegido === o} onClick={() => o.order.id != null && setSel(o.order.id)} nombre={nombre} />
+            <TarjetaObjetivo key={o.order.id ?? o.order.product_type_id} o={o} activa={elegido === o} onClick={() => o.order.id != null && setSel(o.order.id)} nombre={nombre} owned={props.owned} />
           ))}
         </div>
       )}
@@ -290,6 +328,9 @@ export function FabPlanVista(props: {
               ))}
             </select>
           </label>
+        )}
+        {!props.reactor && piezas.some((p) => p.sinReactor) && (
+          <span className="small muted">{tr("Sin reactor elegido: sin sus bonos")}</span>
         )}
       </div>
 
@@ -393,11 +434,27 @@ function ConteoEstados({ piezas }: { piezas: Pieza[] }) {
   );
 }
 
-function TarjetaObjetivo({ o, activa, onClick, nombre }: { o: ObjetivoPlan; activa: boolean; onClick: () => void; nombre: (t: number) => string }) {
+function TarjetaObjetivo({
+  o,
+  activa,
+  onClick,
+  nombre,
+  owned,
+}: {
+  o: ObjetivoPlan;
+  activa: boolean;
+  onClick: () => void;
+  nombre: (t: number) => string;
+  owned: Map<number, OwnedBp>;
+}) {
   const casco = o.piezas.find((p) => p.etapa === "casco" && p.tid === o.order.product_type_id);
+  const tuyo = casco?.tuyo && casco.receta != null ? owned.get(casco.receta) : undefined;
   let plano: string;
   if (o.noRecipe) plano = tr("Sin plano en el catálogo: no se puede fabricar");
-  else if (casco?.tuyo) plano = `${tr("Tu plano")} · ME ${casco.me} · TE ${casco.te}`;
+  else if (casco && tuyo?.bpo) plano = `${tr("Original tuyo")} · ME ${casco.me} · TE ${casco.te}`;
+  // ⚠️ Las runs son la SUMA de las que quedan en tus copias (así cuenta `owned`, igual que Plan de
+  //   producción), y ME/TE los mejores de entre ellas.
+  else if (casco && tuyo) plano = `${tr("Copia tuya")} · ${runsTexto(tuyo.runs)} · ME ${casco.me} · TE ${casco.te}`;
   else plano = tr("No tienes el plano: estimado a ME 0");
   return (
     <button className={`fpl-objetivo${activa ? " activa" : ""}`} onClick={onClick}>
@@ -408,7 +465,7 @@ function TarjetaObjetivo({ o, activa, onClick, nombre }: { o: ObjetivoPlan; acti
         </span>
       </span>
       <span className="ko-rejilla-nota">
-        {o.order.client_name ? `${tr("Para")} ${o.order.client_name}` : tr("Sin cliente")} ·{" "}
+        {o.order.client_name ? `${tr("Para")} ${o.order.client_name}` : tr("Pedido propio")} ·{" "}
         {o.order.due_date ? o.order.due_date : tr("sin fecha")}
       </span>
       <span className="ko-rejilla-nota">{plano}</span>
@@ -451,7 +508,7 @@ function Tesela(props: {
   if (p.falta > 0) resumen.push(`${tr("faltan")} ${fmtSp(p.falta)}`);
   const todo = p.falta === 0 && p.enMarcha === 0;
   const noCuenta: string[] = [];
-  if (p.noCuenta.montado > 0) noCuenta.push(`${fmtSp(p.noCuenta.montado)} ${tr("montados en naves")}`);
+  if (p.noCuenta.montado > 0) noCuenta.push(`${fmtSp(p.noCuenta.montado)} ${tr("en uso en naves")}`);
   if (p.noCuenta.ensambladas > 0) noCuenta.push(`${fmtSp(p.noCuenta.ensambladas)} ${tr("ensambladas")}`);
   if (p.noCuenta.recuperacion > 0) noCuenta.push(`${fmtSp(p.noCuenta.recuperacion)} ${tr("en recuperación")}`);
   const siH: SiLaHicieras | undefined = props.elegido?.siLaHicieras.get(p.tid);
@@ -480,21 +537,27 @@ function Tesela(props: {
         {p.etapa === "casco" ? (
           <span>{viaTexto(p.via)}</span>
         ) : (
-          <select
-            className={p.via === SIN ? "ko-ojo" : undefined}
-            value={p.viaElegida ? p.via : ""}
-            disabled={props.guardando === p.tid}
-            onChange={(e) => props.onVia(p.tid, e.target.value)}
-          >
-            <option value="">
-              {tr("Por defecto")}: {viaTexto(defecto)}
-            </option>
-            {opciones.map((v) => (
-              <option key={v} value={v}>
-                {viaTexto(v)}
+          // ⚠️ Lo que se VE no es el <select>: un select nativo enseña el texto de la opción elegida, y
+          //   la de por defecto se llama «Por defecto (Fabricar)» en la lista. Encima va el nombre de la
+          //   vía solo (apagado si es la de por defecto), y el select, transparente, recibe el clic.
+          <label className={`fpl-via${p.via === SIN ? " ko-ojo" : p.viaElegida ? "" : " defecto"}`}>
+            <span>{viaTexto(p.via)}</span>
+            <select
+              value={p.viaElegida ? p.via : ""}
+              disabled={props.guardando === p.tid}
+              onChange={(e) => props.onVia(p.tid, e.target.value)}
+              aria-label={tr("Vía")}
+            >
+              <option value="">
+                {tr("Por defecto")} ({viaTexto(defecto)})
               </option>
-            ))}
-          </select>
+              {opciones.map((v) => (
+                <option key={v} value={v}>
+                  {viaTexto(v)}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
       </div>
       <Barra p={p} />
@@ -502,7 +565,7 @@ function Tesela(props: {
       {p.runs > 0 &&
         (p.trabajoSeg != null ? (
           <div className="ko-rejilla-nota">
-            {fmtSp(p.runs)} runs · {duracion(p.trabajoSeg)}
+            {runsTexto(p.runs)} · {duracion(p.trabajoSeg)}
           </div>
         ) : (
           <div className="ko-rejilla-nota">
@@ -539,16 +602,15 @@ function Tesela(props: {
       {p.estado === "sin" && siH && (
         <div className="ko-rejilla-nota">
           {siH.como === "reaccionar" ? tr("Con fórmula te llega para") : tr("Con plano te llega para")} {fmtSp(siH.runsConLoQueTienes)} {tr("de")}{" "}
-          {fmtSp(siH.runs)} runs
+          {runsTexto(siH.runs)}
         </div>
       )}
       {p.estimado && <div className="ko-rejilla-nota">{tr("Estimado a ME 0")}</div>}
       {p.shortRuns && (
         <div className="ko-rejilla-nota">
-          {tr("Tus copias dan")} {fmtSp(p.shortRuns.have)} {tr("de")} {fmtSp(p.shortRuns.need)} runs
+          {tr("Tus copias dan")} {fmtSp(p.shortRuns.have)} {tr("de")} {runsTexto(p.shortRuns.need)}
         </div>
       )}
-      {p.sinReactor && <div className="ko-rejilla-nota">{tr("Sin reactor elegido: sin sus bonos")}</div>}
       {p.ciclo && <div className="ko-rejilla-nota">{tr("Se pide a sí misma más abajo: esa parte cuenta como que falta")}</div>}
     </div>
   );
