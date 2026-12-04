@@ -1,10 +1,57 @@
-# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `608d3b9` (Fabricación fase 0, sin publicar); en local y sin push: Fabricación fase 1, pasos 1 y 2, «el stock, el motor y la pestaña Plan», y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `f37460e` (Fabricación fases 0 y 1, sin publicar); en local y sin push: Fabricación fase 2, «la pieza abierta y la vista Tablas», y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (04-12) · Fabricación, fase 1, PASOS 1 y 2: el stock, el motor y la pestaña Plan. En local y SIN push; SIN ver en pantalla
+## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 2: la pieza abierta y la vista Tablas. En local y SIN push; SIN ver en pantalla
+
+**Estado:** `documentacion/brief-fabricacion-2-pieza-y-tablas.md` (no sube), pasos 1 y 2, encima de
+`f37460e` (la fase 1, ya subida). Sin push. **Nadie la ha visto en pantalla todavía.** Rust, sin
+tocar. Industria, Plan de producción y el esquema de la BD, sin tocar.
+
+**Paso 1 — dos añadidos al motor (`src/fabPlan.ts`):**
+- **`siLaHicieras` ampliado (1a):** ya no es solo de las sin decidir, sino de TODA pieza con plano o
+  fórmula publicados que no despliega (vía comprar, minar…) y a la que le falta algo. Con el plano
+  tuyo, con tu ME; si no, a ME 0. El tipo gana `tuyo` y `me`. El plan no cambia.
+- **`quienPuede(receta, personajes)` (1b)** y **`recetaTrabajo`**: los aptos del más rápido al más
+  lento con su duración, para la vía que la pieza usa o la que no. El primero da `trabajoSeg` bit a
+  bit (A15 lo exige en las 19 piezas con runs del Nyx).
+- `verificar_fab_plan.mjs`: **66/66**. A14 reproduce a la unidad las trece de
+  `fab-plan-caso-nyx-fase2.json`. Ningún número esperado de las 58 de antes cambia: A6 y B5 comparaban
+  el mapa o la entrada ENTEROS y ahora miran lo mismo que miraban (las sin decidir, con sus campos de
+  la fase 1). Seis cuentas equivocadas nuevas, todas caen.
+
+**Paso 2 — la pantalla:**
+- `src/fabPlanComun.tsx` — lo que comparten Visual, Tablas y la pieza abierta (nombres, barra,
+  selector de vía, formatos). Sacado sin cambiar la pantalla (comprobado en Node, texto idéntico).
+- `src/fabPiezaAbierta.tsx` — tablero B. Sustituye a las bandas; Escape o «Volver al plan» vuelven
+  con el mismo filtro, la misma vista y la misma altura. Una tarjeta por vía válida, SIN veredicto.
+  Coste con `costeFabricar` / `costeReaccion` e índice del sistema de la ficha (`get_industry_index`,
+  `get_type_adjusted_prices`, como Industria). La tesela es pulsable con teclado (`role="button"`:
+  no puede ser un <button> porque lleva dentro el selector).
+- `src/fabPlanTablas.tsx` — tablero C, con el conmutador de Planetología (`koru-fab-vista`): piezas
+  por etapa, lista de la compra con «Copiar lista» y lo que hay que mover.
+- **«Copiar lista» (nombre, tabulador, cantidad) NO está probado en el juego.** Lo prueba RoGiz7.
+
+**Deuda para la fase 4** (cuando se retire Plan de producción): las tarjetas Minar, Planetología y LP
+solo enlazan a su sección. Las estimaciones de `pedidosObtencion.tsx` (tu ritmo de minería por
+mena, lo que dan tus colonias, la mejor oferta de LP) no se han portado.
+
+**Visto en la fase 2 y no tocado:**
+- **`costeFabricar` y `costeReaccion` revientan con un plano sin materiales** (`act.in` sin
+  definir: el punto 10 de abajo). La pieza abierta lo esquiva y lo dice; las funciones no se tocan.
+- **Con «Todos juntos», las tarjetas de las vías NO elegidas** de una pieza que sale en varios
+  objetivos no tienen cuenta: `siLaHicieras` va por objetivo y no se suma. La pantalla lo dice y
+  pide elegir un objetivo.
+- **Elegir en una tarjeta la vía que ya es la de por defecto la GUARDA** (queda «Elegida»); para
+  volver a «Por defecto» hay un enlace aparte. Es lo mismo que hace el selector.
+- **La fecha de «acaba» de un trabajo en marcha** sale con el formato del sistema
+  (`toLocaleString`), no con el de Koru.
+- **Escape con un desplegable nativo abierto** depende del navegador: lo normal es que cierre el
+  desplegable y no la pieza, pero no se ha visto.
+
+## ▶ ANTES (04-12) · Fabricación, fase 1, PASOS 1 y 2: el stock, el motor y la pestaña Plan. SUBIDA (`f37460e`)
 
 **Estado:** los pasos 1 y 2 de `documentacion/brief-fabricacion-1-el-plan.md` (no sube; lee también
 sus secciones «Decisión tras tu parada del paso 1» y «Visto bueno al paso 1», al final). Encima de
