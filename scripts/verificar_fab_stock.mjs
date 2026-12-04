@@ -11,6 +11,8 @@
 //   B) Comportamiento de hoy, con datos inventados (ubicaciones con números, sin sitios reales).
 //   C) Dos cuentas equivocadas que TIENEN que tumbar B: una que no distingue la ubicación y otra que
 //      da un 0 en vez de «no lo sé» para una ficha sin estructura.
+//   D) Fase 1: `repartirStock`, el stock bien leído (aquí · nave · fuera; lo que no cuenta, aparte).
+//   E) Que D puede fallar: contar lo montado, contar «nave» como «fuera»… tienen que tumbarla.
 //
 // ⚠️ Necesita la historia de git (parte A): en un clon `--depth 1` da error a propósito.
 import { execFileSync } from "node:child_process";
@@ -133,6 +135,73 @@ console.log("\nC) las equivocadas tienen que caer");
   ok(m1.some((x) => x.startsWith("B2")), `no distinguir la ubicación tumba B2 (cae: ${m1.map((x) => x.slice(0, 2)).join(", ") || "nada"})`);
   const m2 = bateria(ceroPorNoSe, false);
   ok(m2.some((x) => x.startsWith("B3")), `un 0 en vez de «no lo sé» tumba B3 (cae: ${m2.map((x) => x.slice(0, 2)).join(", ") || "nada"})`);
+}
+
+// ---------- Fase 1: repartirStock (el stock bien leído) ----------
+/** La batería D sobre cualquier `repartirStock`. Devuelve los casos que fallan. */
+function bateriaReparto(repartir, informar) {
+  const mal = [];
+  const chk = (c, m) => {
+    if (!c) mal.push(m);
+    if (informar) ok(c, m);
+  };
+  const FAB = 1_000_000_000_001; // la estructura de fabricar
+  const REA = 1_000_000_000_003; // la de reaccionar: en esta fase, el mismo «aquí»
+  const OTRA = 1_000_000_000_002;
+  const filas = [
+    { type_id: 34, quantity: 1000, location_id: FAB, donde: "hangar" },
+    { type_id: 34, quantity: 300, location_id: REA, donde: "hangar" },
+    { type_id: 34, quantity: 40, location_id: FAB, donde: "bodega" },
+    { type_id: 34, quantity: 500, location_id: OTRA, donde: "hangar" },
+    { type_id: 34, quantity: 60, location_id: OTRA, donde: "bodega" },
+    { type_id: 2048, quantity: 3, location_id: FAB, donde: "montado" },
+    { type_id: 2048, quantity: 5, location_id: FAB, donde: "hangar" },
+    { type_id: 587, quantity: 2, location_id: FAB, donde: "ensamblada" },
+    { type_id: 587, quantity: 1, location_id: OTRA, donde: "hangar" },
+    { type_id: 35, quantity: 9, location_id: FAB, donde: "recuperacion" },
+  ];
+  const r = repartir(filas, new Set([FAB, REA]));
+  const de = (t) => r.get(t) ?? {};
+  chk(de(34).aqui === 1300, "D1 aquí = hangar en cualquiera de las dos instalaciones (1.000 + 300)");
+  chk(de(34).nave === 40, "D2 la bodega de una nave EN la instalación es «nave», ni «aquí» ni «fuera» (40)");
+  chk(de(34).fuera === 560, "D3 fuera = hangar o bodega en cualquier otro sitio (500 + 60)");
+  chk(de(2048).montado === 3 && de(2048).aqui === 5, "D4 lo montado no cuenta: va a «montado» (3); el hangar del mismo tipo sí (5)");
+  chk(de(587).ensambladas === 2 && de(587).aqui === 0 && de(587).fuera === 1,
+    "D5 una nave ensamblada no es material (2 aparte); la empaquetada de otro sitio, fuera (1)");
+  chk(de(35).recuperacion === 9 && de(35).aqui === 0 && de(35).fuera === 0, "D6 lo que está en recuperación no cuenta (9 aparte)");
+  const sin = repartir(filas, null);
+  chk(sin.get(34)?.aqui === 1900 && sin.get(34)?.nave === 0 && sin.get(34)?.fuera === 0,
+    "D7 sin instalación conocida: todo lo que cuenta va a «aquí» (1.900), sin inventar viajes");
+  chk(sin.get(2048)?.montado === 3 && sin.get(2048)?.aqui === 5, "D8 sin instalación, lo montado sigue sin contar");
+  const vacia = repartir(filas, new Set());
+  chk(vacia.get(34)?.aqui === 0 && vacia.get(34)?.fuera === 1900, "D9 con el conjunto vacío SÍ se sabe: nada está aquí (1.900 fuera)");
+  return mal;
+}
+
+console.log("\nD) fase 1: repartirStock");
+bateriaReparto(stock.repartirStock, true);
+
+console.log("\nE) las equivocadas del reparto tienen que caer");
+{
+  const real = stock.repartirStock;
+  const cambia = (de, a) => (f, i) => real(f.map((x) => (x.donde === de ? { ...x, donde: a } : x)), i);
+  const equivocadas = [
+    ["contar lo montado", "D4", cambia("montado", "hangar")],
+    ["contar «nave» como «aquí»", "D2", cambia("bodega", "hangar")],
+    ["contar las naves ensambladas", "D5", cambia("ensamblada", "hangar")],
+    ["contar lo que está en recuperación", "D6", cambia("recuperacion", "hangar")],
+    ["contar «nave» como «fuera»", "D2", (f, i) => {
+      const r = real(f, i);
+      for (const v of r.values()) (v.fuera += v.nave), (v.nave = 0);
+      return r;
+    }],
+    ["solo la instalación de fabricar es «aquí»", "D1", (f, i) => real(f, i && new Set([...i].slice(0, 1)))],
+    ["sin instalación, todo a «fuera»", "D7", (f, i) => real(f, i ?? new Set())],
+  ];
+  for (const [nombre, id, impl] of equivocadas) {
+    const m = bateriaReparto(impl, false);
+    ok(m.some((x) => x.startsWith(id)), `${nombre} tumba ${id} (cae: ${m.map((x) => x.slice(0, 2)).join(", ") || "nada"})`);
+  }
 }
 
 console.log(`\n${fallos === 0 ? "✓" : "✗"} ${n - fallos}/${n} comprobaciones`);
