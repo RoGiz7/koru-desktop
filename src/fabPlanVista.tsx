@@ -13,7 +13,8 @@ import { Kpi } from "./charts";
 import { Glifo, TID } from "./pedidosObtencion";
 import { juntarObjetivos } from "./fabPlan.ts";
 import type { FabPlanResult, ObjetivoPlan, Pieza, SiLaHicieras } from "./fabPlan.ts";
-import { Barra, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, dias, duracion, etapaTexto, familiaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
+import { compraDelPlan, moverDelPlan, textoCompra } from "./fabListas.ts";
+import { BotonCopiar, Barra, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, dias, duracion, etapaTexto, familiaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
 import type { Bonos, Facility, IndustryRigs } from "./fabCuenta.ts";
 import type { OwnedBp } from "./pedidosPlan";
 import type { FabStockFila } from "./fabStock.ts";
@@ -22,6 +23,9 @@ import { usePref } from "./usePref";
 import { FabPiezaAbierta, type ContextoReceta } from "./fabPiezaAbierta";
 import { FabPlanTablas } from "./fabPlanTablas";
 import type { Tab } from "./constants";
+
+/** Para sacar solo los TIPOS de la compra (la clave de los precios), sin volúmenes. */
+const SIN_VOL: ReadonlyMap<number, number> = new Map();
 
 type Filtro = "todo" | "conseguir" | "sin" | "marcha" | "cubierto";
 type VistaFab = "visual" | "tablas";
@@ -122,12 +126,32 @@ export function FabPlanVista(props: {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [abierta]);
+  // «Ver lista» desde el resumen: es lo mismo que pulsar «Tablas» en el conmutador (la vista
+  // guardada cambia), cierra la pieza abierta si la hay, y lleva la vista Y EL FOCO a esa tabla, para
+  // que con teclado se llegue igual. Va DESPUÉS del efecto que repone la altura al cerrar la pieza:
+  // los dos corren en el mismo pintado y este tiene que ganar.
+  const [irA, setIrA] = useState<"compra" | "mover" | null>(null);
+  const verLista = (cual: "compra" | "mover") => {
+    setAbierta(null);
+    setVista("tablas");
+    setIrA(cual);
+  };
+  useLayoutEffect(() => {
+    if (irA == null) return;
+    const el = raiz.current?.querySelector<HTMLElement>(`#fpl-lista-${irA}`);
+    if (el) {
+      el.scrollIntoView({ block: "start" });
+      el.focus({ preventScroll: true });
+    }
+    setIrA(null);
+  }, [irA, vista, abierta]);
 
   // Precios de Jita de lo que se COMPRA, de todos los objetivos a la vez: cambiar de objetivo no
   // vuelve a preguntar. Un tipo sin precio NO cuenta 0: se dice cuántos van sin precio.
   const compra = useMemo(() => {
     const s = new Set<number>();
-    for (const o of objetivos) for (const p of o.piezas) if (p.via === "comprar" && p.falta > 0) s.add(p.tid);
+    // El filtro de qué se compra es UNO, el de fabListas (sin precios: aquí solo hacen falta los tipos).
+    for (const o of objetivos) for (const f of compraDelPlan(o.piezas, null, SIN_VOL).filas) s.add(f.tid);
     return [...s].sort((a, b) => a - b).join(",");
   }, [objetivos]);
   const [precios, setPrecios] = useState<{ clave: string; m: Map<number, number> | null; error: boolean }>({ clave: "", m: null, error: false });
@@ -174,15 +198,11 @@ export function FabPlanVista(props: {
   const cubiertas = piezas.filter((p) => p.estado === "cubierto").length;
   const porLanzar = piezas.filter((p) => p.runs > 0).length;
   const enMarchaN = piezas.reduce((s, p) => s + p.partesEnMarcha.length, 0);
-  const aComprar = piezas.filter((p) => p.via === "comprar" && p.falta > 0);
-  let iskCompra = 0;
-  let sinPrecio = 0;
-  for (const p of aComprar) {
-    const v = precios.m?.get(p.tid);
-    if (v == null) sinPrecio++;
-    else iskCompra += v * p.falta;
-  }
+  // Las dos listas para actuar, de la MISMA cuenta que las tablas de abajo (src/fabListas.ts).
   const preciosListos = precios.m != null && precios.clave === compra;
+  const lc = compraDelPlan(piezas, preciosListos ? precios.m : null, props.vols);
+  const lm = moverDelPlan(piezas, props.vols);
+  const aComprar = lc.filas;
   const sinDecidir = piezas.filter((p) => p.estado === "sin").length;
   // «Trabajo por lanzar»: lo que duran los trabajos por lanzar, sumados, en tiempo de RANURA. No es
   // «listo, como mínimo» (R10): con una reacción de 514 runs en una sola ranura aquello daba 121
@@ -236,19 +256,55 @@ export function FabPlanVista(props: {
         <Kpi label={tr("Trabajos por lanzar")} value={fmtSp(porLanzar)} pie={`${fmtSp(enMarchaN)} ${tr("en marcha")}`} />
         <Kpi
           label={tr("A comprar")}
-          value={aComprar.length === 0 ? "0" : precios.error ? "—" : preciosListos ? fmtIsk(iskCompra) : "…"}
+          value={aComprar.length === 0 ? "0" : precios.error ? "—" : preciosListos ? fmtIsk(lc.total) : "…"}
           tone={precios.error && aComprar.length > 0 ? "ojo" : undefined}
           pie={
             <>
-              {fmtSp(aComprar.length)} {aComprar.length === 1 ? tr("tipo") : tr("tipos")} · {tr("a venta en Jita")}
-              {preciosListos && sinPrecio > 0 && ` · ${fmtSp(sinPrecio)} ${tr("sin precio")}`}
+              {fmtSp(aComprar.length)} {aComprar.length === 1 ? tr("tipo") : tr("tipos")}
+              {aComprar.length > 0 && (
+                <>
+                  {" · "}
+                  {fmtSp(Math.ceil(lc.m3))} m³{lc.sinVol > 0 && ` (${tr("sin contar")} ${fmtSp(lc.sinVol)})`}
+                </>
+              )}
+              {" · "}
+              {tr("a venta en Jita")}
+              {preciosListos && lc.sinPrecio > 0 && ` · ${fmtSp(lc.sinPrecio)} ${tr("sin precio")}`}
               {sinDecidir > 0 && (
                 <>
                   <br />
                   {tr("sin contar")} {fmtSp(sinDecidir)} {tr("sin decidir")}
                 </>
               )}
+              {aComprar.length > 0 && (
+                <span className="fpl-acciones">
+                  <BotonCopiar texto={textoCompra(lc, nombre)} onError={props.onError} className="linklike small" />
+                  <button className="linklike small" onClick={() => verLista("compra")}>
+                    {tr("Ver lista")}
+                  </button>
+                </span>
+              )}
             </>
+          }
+        />
+        {/* Neutra, sin tono: mover no es un problema, es trabajo. */}
+        <Kpi
+          label={tr("Hay que mover")}
+          value={lm.filas.length === 0 ? "0" : `${fmtSp(Math.ceil(lm.m3))} m³`}
+          pie={
+            lm.filas.length === 0 ? (
+              tr("todo lo que cuenta el plan está aquí")
+            ) : (
+              <>
+                {fmtSp(lm.filas.length)} {lm.filas.length === 1 ? tr("tipo") : tr("tipos")} · {tr("de otra estación o de dentro de una nave")}
+                {lm.sinVol > 0 && ` · ${tr("sin contar")} ${fmtSp(lm.sinVol)} ${tr("sin volumen")}`}
+                <span className="fpl-acciones">
+                  <button className="linklike small" onClick={() => verLista("mover")}>
+                    {tr("Ver lista")}
+                  </button>
+                </span>
+              </>
+            )
           }
         />
         <Kpi label={tr("Sin decidir")} value={fmtSp(sinDecidir)} tone={sinDecidir > 0 ? "ojo" : undefined} />

@@ -18,6 +18,9 @@
 //      casco, contra el calendario de hoy.
 //   D) Que A y B pueden fallar: cada cuenta equivocada (una copia de src/fabPlan.ts con un cambio
 //      pequeño, en una carpeta temporal) tiene que tumbar al menos el caso que dice.
+//   E) src/fabListas.ts — la lista de la compra y la de mover que usan el resumen y las tablas, sobre
+//      el caso del Nyx con precios y volúmenes INVENTADOS: los tipos y su orden, las sumas, lo que
+//      va sin precio o sin volumen y el texto que se copia. Y sus cuentas equivocadas, que caen.
 //
 // Sin historia de git: no la necesita. Sin nombres reales.
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from "node:fs";
@@ -30,6 +33,7 @@ import * as reaccion from "../src/fabReaccion.ts";
 import * as planHoy from "../src/pedidosPlan.ts";
 import * as calHoy from "../src/pedidosCalendario.ts";
 import * as planReal from "../src/fabPlan.ts";
+import * as listasReal from "../src/fabListas.ts";
 
 let fallos = 0;
 let n = 0;
@@ -510,11 +514,65 @@ function bateria(F) {
   return casos;
 }
 
+// ---------------------------------------------------------------------------------------------
+// E) fabListas sobre el caso del Nyx. Precios y volúmenes INVENTADOS (no son los de Jita ni los del
+// SDE): precio = tid % 97 + 0,25 para todo lo que se compra salvo 57489 (sin precio); volumen =
+// 0,01 × (tid % 5 + 1) salvo 30311 y 2870 (sin volumen); 21025 a 10.000 m³ y 36 a 0,01.
+const NYX_PRECIOS_INV = new Map(
+  NYX_ESPERADO.filter((r) => r[2] === "comprar" && r[0] !== 57489).map((r) => [r[0], (r[0] % 97) + 0.25]),
+);
+const NYX_VOLS_INV = new Map([
+  ...NYX_ESPERADO.filter((r) => r[2] === "comprar" && r[0] !== 30311 && r[0] !== 2870).map((r) => [r[0], 0.01 * ((r[0] % 5) + 1)]),
+  [21025, 10000],
+  [36, 0.01],
+]);
+const NYX_NOMBRE = new Map(NYX_ESPERADO.map((r) => [r[0], r[1]]));
+// [tid, cantidad], de mayor a menor total; 57489 (sin precio) al final.
+const NYX_COMPRA = [[39,54483],[30303,38532],[30309,32694],[30310,22185],[30305,22769],[30311,15179],[40,12929],[30307,11093],[30306,11093],[30304,11093],[16653,5843],[16643,6428],[30308,7590],[16648,1258],[16652,585],[16651,585],[16650,585],[16647,585],[16646,585],[4312,621],[2868,210],[57489,1]];
+// [tid, fuera, nave]
+const NYX_MOVER = [[21025,0,10],[36,140532,1000000],[2870,102,0]];
+
+function bateriaListas(LL) {
+  const casos = [];
+  const intenta = (id, nombre, f) => {
+    try {
+      casos.push({ id, nombre, pasa: !!f() });
+    } catch (e) {
+      casos.push({ id, nombre: `${nombre} — revienta: ${e.message}`, pasa: false });
+    }
+  };
+  const nyx = planReal.fabPlan(entradaNyx()).objetivos[0];
+  intenta("E1", "compra: los 22 tipos con vía Comprar y falta, la cantidad = lo que falta, de mayor a menor total", () => {
+    const l = LL.compraDelPlan(nyx.piezas, NYX_PRECIOS_INV, NYX_VOLS_INV);
+    return isDeepStrictEqual(l.filas.map((f) => [f.tid, f.cantidad]), NYX_COMPRA);
+  });
+  intenta("E2", "compra: total, sin precio, m³ y sin volumen", () => {
+    const l = LL.compraDelPlan(nyx.piezas, NYX_PRECIOS_INV, NYX_VOLS_INV);
+    // Sin precios todavía: nada suma y todas van sin precio (no es un cero).
+    const sin = LL.compraDelPlan(nyx.piezas, null, NYX_VOLS_INV);
+    return cerca(l.total, 11111396.25) && l.sinPrecio === 1 && cerca(l.m3, 8524.45) && l.sinVol === 1 &&
+      sin.total === 0 && sin.sinPrecio === 22 && sin.filas.length === 22;
+  });
+  intenta("E3", "el texto que se copia: «nombre<TAB>cantidad» por línea, en el orden de la lista", () => {
+    const l = LL.compraDelPlan(nyx.piezas, NYX_PRECIOS_INV, NYX_VOLS_INV);
+    const t = LL.textoCompra(l, (x) => NYX_NOMBRE.get(x));
+    return t === NYX_COMPRA.map(([x, q]) => `${NYX_NOMBRE.get(x)}\t${q}`).join("\n") && t.startsWith("Zydrine\t54483\nFulleroferrocene\t38532\n");
+  });
+  intenta("E4", "mover: lo de otra estación y lo de dentro de una nave, con sus m³ y lo que va sin volumen", () => {
+    const l = LL.moverDelPlan(nyx.piezas, NYX_VOLS_INV);
+    return isDeepStrictEqual(l.filas.map((f) => [f.tid, f.fuera, f.nave]), NYX_MOVER) && cerca(l.m3, 111405.32) && l.sinVol === 1;
+  });
+  return casos;
+}
+
 console.log("A) el caso fijo del Nyx · B) casos pequeños, uno por regla");
 for (const c of bateria(planReal)) ok(c.pasa, `[${c.id}] ${c.nombre}`);
 
 // ---------------------------------------------------------------------------------------------
 // C) R15 — lo mismo que hoy, con las vías sin tocar, sobre el catálogo entero.
+console.log("\nE) fabListas: la compra y lo que hay que mover, con el caso del Nyx");
+for (const c of bateriaListas(listasReal)) ok(c.pasa, `[${c.id}] ${c.nombre}`);
+
 console.log("\nC) R15: con las vías sin tocar, lo mismo que el plan de hoy (catálogo entero)");
 {
   const FICHA = ficha({ type_id: 35827, has_mfg: true, rigs: [37181, 43705] });
@@ -604,15 +662,15 @@ console.log("\nC) R15: con las vías sin tocar, lo mismo que el plan de hoy (cat
 const SRC = new URL("../src/", import.meta.url);
 const TMP = mkdtempSync(join(tmpdir(), "koru-fabplan-"));
 let nMut = 0;
-async function mutado(cambios) {
-  let s = readFileSync(new URL("fabPlan.ts", SRC), "utf8").replace(/\r\n/g, "\n");
+async function mutado(cambios, fichero = "fabPlan.ts") {
+  let s = readFileSync(new URL(fichero, SRC), "utf8").replace(/\r\n/g, "\n");
   for (const [viejo, nuevo] of cambios) {
     const veces = s.split(viejo).length - 1;
-    if (veces !== 1) throw new Error(`«${viejo}» sale ${veces} veces en fabPlan.ts: el cambio de prueba ya no apunta a nada`);
+    if (veces !== 1) throw new Error(`«${viejo}» sale ${veces} veces en ${fichero}: el cambio de prueba ya no apunta a nada`);
     s = s.replace(viejo, nuevo);
   }
   s = s.replace(/from "\.\/([^"]+)"/g, (_, f) => `from "${new URL(f, SRC).href}"`);
-  const p = join(TMP, `${nMut++}-fabPlan.ts`);
+  const p = join(TMP, `${nMut++}-${fichero}`);
   writeFileSync(p, s);
   return import(pathToFileURL(p).href);
 }
@@ -660,8 +718,30 @@ const CAMBIOS = [
   ["A3", "R12: lo que espera a un trabajo en marcha sale «cubierto»", [['      p.estado = p.falta > 0 ? (p.via === SIN ? "sin" : "falta") : p.enMarcha > 0 ? "esperando" : "cubierto"', '      p.estado = p.falta > 0 ? (p.via === SIN ? "sin" : "falta") : "cubierto"']]],
 ];
 
+// Las de src/fabListas.ts, contra la batería E.
+const CAMBIOS_LISTAS = [
+  ["E1", "compra: también lo que no falta", [['p.via === "comprar" && p.falta > 0', 'p.via === "comprar"']]],
+  ["E1", "compra: la cantidad es lo que necesitas, no lo que falta", [["cantidad: p.falta", "cantidad: p.necesita"]]],
+  ["E1", "compra: de menor a mayor total", [["(b.total ?? -1) - (a.total ?? -1)", "(a.total ?? -1) - (b.total ?? -1)"]]],
+  ["E2", "compra: sin precio cuenta como cero", [["precios?.get(p.tid) ?? null", "precios?.get(p.tid) ?? 0"]]],
+  ["E3", "texto: espacio en vez de tabulador", [["`${nombre(f.tid)}\\t${f.cantidad}`", "`${nombre(f.tid)} ${f.cantidad}`"]]],
+  ["E4", "mover: solo lo de otra estación", [["p.fuera > 0 || p.nave > 0", "p.fuera > 0"]]],
+  ["E4", "mover: los m³ sin lo de dentro de la nave", [["vol * (p.fuera + p.nave)", "vol * p.fuera"]]],
+];
+
 console.log("\nD) cada cuenta equivocada tumba su caso");
 try {
+  for (const [id, nombre, cambios] of CAMBIOS_LISTAS) {
+    let caidos;
+    try {
+      const m = await mutado(cambios, "fabListas.ts");
+      caidos = bateriaListas(m).filter((c) => !c.pasa).map((c) => c.id);
+    } catch (e) {
+      ok(false, `${nombre}: ${e.message}`);
+      continue;
+    }
+    ok(caidos.includes(id), `${nombre}: cae [${id}]${caidos.length ? ` (caen ${caidos.join(", ")})` : " — ¡NO CAE NADA!"}`);
+  }
   for (const [id, nombre, cambios] of CAMBIOS) {
     let caidos;
     try {

@@ -1,17 +1,17 @@
 // Fabricación · Plan, vista Tablas (tablero C del boceto): el MISMO plan que Visual, en filas, y dos
 // listas para actuar: qué comprar y qué mover. No es otra cuenta: todo sale de las piezas de
 // `fabPlan` (con «Todos juntos», de `juntarObjetivos`, R14). Lo único que se multiplica aquí es
-// cantidad × precio y cantidad × volumen, como la cifra «A comprar».
+// cantidad × precio y cantidad × volumen, y eso tampoco se hace aquí: las dos listas, sus sumas y el
+// texto que se copia salen de src/fabListas.ts, lo mismo que las cifras del resumen.
 //
-// ⚠️ «Copiar lista» deja una línea por pieza, «nombre<TAB>cantidad»: el formato que acepta la compra
-//   múltiple del juego. NO está probado en el juego (lo prueba RoGiz7). El nombre es el inglés de
-//   `market_types.json`, el mismo que sale en el resto de Industria.
-import { useState } from "react";
+// «Copiar lista» deja una línea por pieza, «nombre<TAB>cantidad»: la compra múltiple del juego lo
+// acepta (probado por RoGiz7, 04-12). El nombre es el inglés de `market_types.json`.
 import { tr } from "./i18n";
 import { fmtIsk, fmtSp, typeIcon } from "./format";
 import type { Pieza } from "./fabPlan.ts";
 import type { OwnedBp } from "./pedidosPlan";
-import { ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, duracion, etapaTexto, familiaTexto, viaTexto } from "./fabPlanComun";
+import { BotonCopiar, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, duracion, etapaTexto, familiaTexto, viaTexto } from "./fabPlanComun";
+import { compraDelPlan, moverDelPlan, textoCompra } from "./fabListas.ts";
 
 /** El precio POR UNIDAD de la lista de la compra. Por debajo de 1.000 ISK, con dos decimales: con
  *  `fmtIsk` el Pyerite salía «15» y el total no era cantidad × 15 (en minerales, un 3 % de
@@ -57,40 +57,11 @@ export function FabPlanTablas(props: {
       });
   }
 
-  // ---- Lista de la compra: vía Comprar y algo que falta, de mayor a menor total ----
-  const compra = piezas
-    .filter((p) => p.via === "comprar" && p.falta > 0)
-    .map((p) => {
-      const precio = props.precios?.get(p.tid) ?? null;
-      const vol = props.vols.get(p.tid);
-      return { p, precio, total: precio != null ? precio * p.falta : null, m3: vol != null ? vol * p.falta : null };
-    })
-    // Sin precio, al final: no se sabe cuánto pesa, y no es un 0.
-    .sort((a, b) => (b.total ?? -1) - (a.total ?? -1) || a.p.tid - b.p.tid);
-  const sumaCompra = compra.reduce((s, c) => s + (c.total ?? 0), 0);
-  const sinPrecio = compra.filter((c) => c.precio == null).length;
-  const sumaM3 = compra.reduce((s, c) => s + (c.m3 ?? 0), 0);
-  const sinVol = compra.filter((c) => c.m3 == null).length;
-  const [copiado, setCopiado] = useState(false);
-  const copiar = () => {
-    const txt = compra.map((c) => `${nombre(c.p.tid)}\t${c.p.falta}`).join("\n");
-    navigator.clipboard
-      .writeText(txt)
-      .then(() => {
-        setCopiado(true);
-        window.setTimeout(() => setCopiado(false), 2500);
-      })
-      .catch(props.onError("portapapeles"));
-  };
-
-  // ---- Hay que mover: lo que el plan cubre con stock de otra estación o de dentro de una nave ----
-  const mover = piezas.filter((p) => p.fuera > 0 || p.nave > 0);
-  const m3Mover = (p: Pieza) => {
-    const v = props.vols.get(p.tid);
-    return v != null ? v * (p.fuera + p.nave) : null;
-  };
-  const sumaMover = mover.reduce((s, p) => s + (m3Mover(p) ?? 0), 0);
-  const sinVolMover = mover.filter((p) => m3Mover(p) == null).length;
+  // ---- Las dos listas para actuar: de src/fabListas.ts, como las cifras del resumen ----
+  const lc = compraDelPlan(piezas, props.precios, props.vols);
+  const compra = lc.filas;
+  const lm = moverDelPlan(piezas, props.vols);
+  const mover = lm.filas;
 
   const precioTexto = (v: number | null, fmt: (n: number) => string = fmtIsk) =>
     props.preciosError ? "—" : props.precios == null ? "…" : v == null ? `— (${tr("sin precio")})` : fmt(v);
@@ -169,16 +140,12 @@ export function FabPlanTablas(props: {
       {visibles.length === 0 && <p className="muted">{tr("Ninguna pieza con este filtro.")}</p>}
 
       {/* ---- Lista de la compra ---- */}
-      <div className="fpl-cab">
+      <div className="fpl-cab" id="fpl-lista-compra" tabIndex={-1}>
         <span className="ko-etiqueta">{tr("Lista de la compra")}</span>
         <span className="muted small">
           {fmtSp(compra.length)} {compra.length === 1 ? tr("tipo") : tr("tipos")} · {tr("a venta en Jita")} · {tr("lo que ya tienes está descontado")}
         </span>
-        {compra.length > 0 && (
-          <button className="fpl-elegir small" onClick={copiar}>
-            {copiado ? tr("Copiada") : tr("Copiar lista")}
-          </button>
-        )}
+        {compra.length > 0 && <BotonCopiar texto={textoCompra(lc, nombre)} onError={props.onError} />}
       </div>
       {compra.length === 0 ? (
         <p className="muted small">{tr("Nada con vía Comprar a lo que le falte algo.")}</p>
@@ -196,14 +163,14 @@ export function FabPlanTablas(props: {
             </thead>
             <tbody>
               {compra.map((c) => (
-                <tr key={c.p.tid} className="fpl-fila" tabIndex={0} onClick={() => props.onAbrir(c.p.tid)} onKeyDown={(e) => e.key === "Enter" && props.onAbrir(c.p.tid)}>
+                <tr key={c.tid} className="fpl-fila" tabIndex={0} onClick={() => props.onAbrir(c.tid)} onKeyDown={(e) => e.key === "Enter" && props.onAbrir(c.tid)}>
                   <td>
                     <span className="ko-rejilla-cosa">
-                      <img src={typeIcon(c.p.tid, 32)} alt="" width={20} height={20} />
-                      {nombre(c.p.tid)}
+                      <img src={typeIcon(c.tid, 32)} alt="" width={20} height={20} />
+                      {nombre(c.tid)}
                     </span>
                   </td>
-                  <td className="num">{fmtSp(c.p.falta)}</td>
+                  <td className="num">{fmtSp(c.cantidad)}</td>
                   <td className="num">{c.m3 != null ? fmtSp(Math.ceil(c.m3)) : "—"}</td>
                   <td className="num">{precioTexto(c.precio, precioUnidad)}</td>
                   <td className="num">{precioTexto(c.total)}</td>
@@ -215,13 +182,13 @@ export function FabPlanTablas(props: {
                 <td>{tr("Total")}</td>
                 <td />
                 <td className="num">
-                  {fmtSp(Math.ceil(sumaM3))}
-                  {sinVol > 0 && ` (${tr("sin contar")} ${fmtSp(sinVol)})`}
+                  {fmtSp(Math.ceil(lc.m3))}
+                  {lc.sinVol > 0 && ` (${tr("sin contar")} ${fmtSp(lc.sinVol)})`}
                 </td>
                 <td />
                 <td className="num">
-                  {props.preciosError ? "—" : props.precios == null ? "…" : `≈ ${fmtIsk(sumaCompra)} ISK`}
-                  {props.precios != null && sinPrecio > 0 && ` (${fmtSp(sinPrecio)} ${tr("sin precio")})`}
+                  {props.preciosError ? "—" : props.precios == null ? "…" : `≈ ${fmtIsk(lc.total)} ISK`}
+                  {props.precios != null && lc.sinPrecio > 0 && ` (${fmtSp(lc.sinPrecio)} ${tr("sin precio")})`}
                 </td>
               </tr>
             </tfoot>
@@ -230,7 +197,7 @@ export function FabPlanTablas(props: {
       )}
 
       {/* ---- Hay que mover ---- */}
-      <div className="fpl-cab">
+      <div className="fpl-cab" id="fpl-lista-mover" tabIndex={-1}>
         <span className="ko-etiqueta">{tr("Hay que mover")}</span>
       </div>
       {mover.length === 0 ? (
@@ -249,7 +216,7 @@ export function FabPlanTablas(props: {
             </thead>
             <tbody>
               {mover.map((p) => {
-                const m3 = m3Mover(p);
+                const m3 = p.m3;
                 return (
                   <tr key={p.tid}>
                     <td>
@@ -276,8 +243,8 @@ export function FabPlanTablas(props: {
                 <td />
                 <td />
                 <td className="num">
-                  {fmtSp(Math.ceil(sumaMover))}
-                  {sinVolMover > 0 && ` (${tr("sin contar")} ${fmtSp(sinVolMover)})`}
+                  {fmtSp(Math.ceil(lm.m3))}
+                  {lm.sinVol > 0 && ` (${tr("sin contar")} ${fmtSp(lm.sinVol)})`}
                 </td>
                 <td />
               </tr>

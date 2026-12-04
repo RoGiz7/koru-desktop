@@ -1,6 +1,7 @@
 // Fabricación · Plan: lo que comparten la vista Visual, la vista Tablas y la pieza abierta. Nombres
 // (con `tr` de LITERALES: audit_i18n no ve `tr(variable)`), formatos de tiempo, la barra, el recuento
 // por estado y el selector de vía. Aquí no se cuenta nada.
+import { useState } from "react";
 import { tr } from "./i18n";
 import { fmtSp } from "./format";
 import { TID } from "./pedidosObtencion";
@@ -192,5 +193,26 @@ export function SelectorVia({
         ))}
       </select>
     </label>
+  );
+}
+
+/** «Copiar lista»: el MISMO botón en el resumen y en la lista de la compra (el texto sale de
+ *  `textoCompra`, src/fabListas.ts). «Copiada» dos segundos y medio. Si el portapapeles falla, se
+ *  dice (`onError`), no se traga. */
+export function BotonCopiar({ texto, onError, className }: { texto: string; onError: (que: string) => (e: unknown) => void; className?: string }) {
+  const [copiado, setCopiado] = useState(false);
+  const copiar = () => {
+    navigator.clipboard
+      .writeText(texto)
+      .then(() => {
+        setCopiado(true);
+        window.setTimeout(() => setCopiado(false), 2500);
+      })
+      .catch(onError("portapapeles"));
+  };
+  return (
+    <button className={className ?? "fpl-elegir small"} onClick={copiar}>
+      {copiado ? tr("Copiada") : tr("Copiar lista")}
+    </button>
   );
 }

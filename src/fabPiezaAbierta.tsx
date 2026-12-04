@@ -65,7 +65,11 @@ export function FabPiezaAbierta(props: {
   // Planetología y LP hoy solo enlazan, así que van en un renglón debajo, salvo la que sea la vía
   // VIGENTE, que sigue siendo tarjeta con su borde y su insignia.
   const enTarjeta = (v: Via) => v === "fabricar" || v === "reaccionar" || v === "comprar" || v === p.via;
-  const tarjetas = vias.filter(enTarjeta);
+  // Una vía guardada que no es de las válidas (`traer`, o cualquier otra que haya en la base de un
+  // piloto) es por fuerza la vigente: se enseña como tarjeta más, con su texto. No se puede ELEGIR
+  // desde ninguna parte; para salir de ella, «Volver a la vía por defecto». El dato no se toca.
+  const rara = !esCasco && p.via !== SIN && !vias.includes(p.via);
+  const tarjetas = rara ? [...vias.filter(enTarjeta), p.via] : vias.filter(enTarjeta);
   const otras = vias.filter((v) => !enTarjeta(v));
 
   // ---- Lo que hace falta leer de Rust: precios ajustados (VEO), índices de los sistemas, Jita. ----
@@ -226,7 +230,9 @@ export function FabPiezaAbierta(props: {
                   )
                 )}
               </div>
-              {v === "fabricar" || v === "reaccionar" ? (
+              {rara && v === p.via ? (
+                <div className="fpl-viacard-cuerpo small muted">{tr("Una vía guardada que Koru no sabe contar: se respeta tal cual.")}</div>
+              ) : v === "fabricar" || v === "reaccionar" ? (
                 <TarjetaHacer {...props} como={v === "fabricar" ? "fabricar" : "reaccionar"} idx={v === "fabricar" ? idxFab : idxReac} adj={adj} />
               ) : v === "comprar" ? (
                 <TarjetaComprar p={p} jita={jita} vol={props.vols.get(p.tid)} />

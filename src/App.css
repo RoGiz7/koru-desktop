@@ -12298,6 +12298,8 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
    nunca por la mitad de uno. */
 .fpl-otras { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1.1rem; margin: 0.2rem 0 0.5rem; }
 .fpl-otra { display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; }
+/* Las acciones de una cifra del resumen («Copiar lista», «Ver lista»): en línea propia, bajo el pie. */
+.fpl-acciones { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; margin-top: 0.2rem; }
 .fpl-viacard { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.6rem 0.7rem; border: 1px solid var(--border); background: var(--bg-tint); }
 .fpl-viacard.vigente { border-color: var(--accent-border); background: var(--bg-panel-accent); }
 .fpl-viacard-cab { display: flex; align-items: center; gap: 0.4rem; }
