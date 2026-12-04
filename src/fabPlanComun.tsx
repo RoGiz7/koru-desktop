@@ -105,6 +105,13 @@ export function fechaCorta(ms: number): string {
   });
 }
 
+const ROMANO = ["0", "I", "II", "III", "IV", "V"];
+/** Los niveles de skill de TODA la sección, en romanos como el juego: «Advanced Industry V». Antes
+ *  la tarjeta y la cola decían «V» y la tesela y la pieza abierta «5». */
+export function skillsTexto(pide: [number, number][] | null | undefined, skillNames: Record<string, string>): string {
+  return (pide ?? []).map(([s, l]) => `${skillNames[String(s)] ?? `#${s}`} ${ROMANO[l] ?? l}`).join(" · ");
+}
+
 /** «1 run» / «24 runs». */
 export const runsTexto = (n: number) => `${fmtSp(n)} ${n === 1 ? "run" : "runs"}`;
 /** Segundos → días con un decimal («3,5 d»), para sumar tiempo de ranura. */

@@ -12,14 +12,8 @@ import { tr } from "./i18n";
 import { fmtSp, typeIcon } from "./format";
 import type { ObjetivoPlan, Pieza } from "./fabPlan.ts";
 import type { Calendario, DadoPorPuesto, FechaObjetivo, TrabajoCalendario } from "./fabCalendario.ts";
-import { fechaCorta } from "./fabPlanComun";
-
-const ROMANO = ["0", "I", "II", "III", "IV", "V"];
-
-/** «Hydromagnetic Physics V, Mechanical Engineering V». */
-export function skillsTexto(pide: [number, number][] | null, skillNames: Record<string, string>): string {
-  return (pide ?? []).map(([s, l]) => `${skillNames[String(s)] ?? `#${s}`} ${ROMANO[l] ?? l}`).join(", ");
-}
+import { fechaCorta, skillsTexto } from "./fabPlanComun";
+import type { Posible } from "./fabPosible.ts";
 
 /** Las piezas que nadie puede lanzar de las que cuelga `tid` (ella misma, si es una). */
 function aQueEspera(o: ObjetivoPlan, tid: number, nadie: Set<number>): Pieza[] {
@@ -53,25 +47,40 @@ export function porQueNoSeLanza(o: ObjetivoPlan, f: FechaObjetivo, tid: number, 
     .join(" · ");
 }
 
-/** En la tarjeta del objetivo: «Listo hacia el 24 oct 11:18 · ✓» o «Sin fecha: nadie puede lanzar …». */
+/** En la tarjeta del objetivo: «Listo hacia el 24 oct 11:18 · ✓» o «Sin fecha: nadie puede lanzar
+ *  <pieza>», con la pieza pulsable. Las skills NO van aquí (era demasiado texto para una tarjeta):
+ *  están en la tesela, en la pieza abierta y en «No se pueden programar». */
 export function FechaObjetivoTexto({
   o,
   f,
   nombre,
-  skillNames,
+  onAbrirPieza,
 }: {
   o: ObjetivoPlan;
   f: FechaObjetivo | undefined;
   nombre: (t: number) => string;
-  skillNames: Record<string, string>;
+  onAbrirPieza: (tid: number) => void;
 }) {
   if (!f) return null;
   if (f.fin == null) {
-    const p = o.piezas.find((x) => x.tid === f.nadie[0]);
     return (
       <span className="ko-rejilla-nota">
-        {tr("Sin fecha: nadie puede lanzar")} {f.nadie.map(nombre).join(", ")}
-        {p?.pideSkills && ` (${tr("pide")} ${skillsTexto(p.pideSkills, skillNames)})`}
+        {tr("Sin fecha: nadie puede lanzar")}{" "}
+        {f.nadie.map((tid, i) => (
+          <span key={tid}>
+            {i > 0 && ", "}
+            <button
+              className="linklike"
+              onClick={(e) => {
+                // La tarjeta entera también es pulsable (elige el objetivo): este clic es solo de la pieza.
+                e.stopPropagation();
+                onAbrirPieza(tid);
+              }}
+            >
+              {nombre(tid)}
+            </button>
+          </span>
+        ))}
       </span>
     );
   }
@@ -98,6 +107,19 @@ export function FechaObjetivoTexto({
   );
 }
 
+/** «Material de fuera» de una fila de la cola. ⚠️ La regla C4 da lo de fuera por puesto para la
+ *  FECHA, y por eso la cola dice «ya» de trabajos que hoy no se pueden lanzar: esta columna dice qué
+ *  falta conseguir antes. Lo que sale de un trabajo anterior de la cola no cuenta: para eso está el
+ *  orden. */
+function deFueraTexto(posible: Posible | null, t: TrabajoCalendario, nombre: (t: number) => string): string {
+  const x = posible?.trabajos.find((p) => p.tid === t.tid && p.objetivo === t.orderId);
+  if (!x) return "—";
+  const fuera = x.cortos.filter((c) => c.deFuera);
+  if (fuera.length === 0) return tr("lo tienes");
+  if (fuera.length === 1) return `${tr("te falta")} ${nombre(fuera[0].tid)}`;
+  return `${tr("te faltan")} ${fmtSp(fuera.length)} ${tr("tipos")}`;
+}
+
 /** Lo dado por puesto, sumado en todos los objetivos. */
 function sumaPuesto(cal: Calendario): DadoPorPuesto {
   const s: DadoPorPuesto = { comprar: 0, traer: 0, otrasVias: 0, sinDecidir: 0 };
@@ -119,6 +141,8 @@ export function ColaSiguiente({
   nombreObjetivo,
   skillNames,
   ahora,
+  posible,
+  onAbrir,
 }: {
   cal: Calendario | null;
   objetivos: ObjetivoPlan[];
@@ -129,6 +153,9 @@ export function ColaSiguiente({
   nombreObjetivo: (orderId: number | null) => string;
   skillNames: Record<string, string>;
   ahora: number;
+  /** De aquí sale «Material de fuera» (los cortos de cada pieza, para sus runs enteras). */
+  posible: Posible | null;
+  onAbrir: (tid: number, orderId: number | null) => void;
 }) {
   const [todos, setTodos] = useState(false);
   // El calendario da los trabajos por su fin; aquí se leen como «qué lanzar y cuándo»: por el
@@ -185,12 +212,19 @@ export function ColaSiguiente({
                 <th>{tr("Empieza")}</th>
                 <th>{tr("Acaba")}</th>
                 <th className="num">{tr("Runs")}</th>
+                <th>{tr("Material de fuera")}</th>
                 <th>{tr("Para qué")}</th>
               </tr>
             </thead>
             <tbody>
               {visibles.map((t, i) => (
-                <tr key={i}>
+                <tr
+                  key={i}
+                  className="fpl-fila"
+                  tabIndex={0}
+                  onClick={() => onAbrir(t.tid, t.orderId)}
+                  onKeyDown={(e) => e.key === "Enter" && onAbrir(t.tid, t.orderId)}
+                >
                   <td>
                     <span className="ko-rejilla-cosa">
                       <img src={typeIcon(t.tid, 32)} alt="" width={20} height={20} />
@@ -208,6 +242,7 @@ export function ColaSiguiente({
                   <td className="small">{t.inicio <= ahora ? tr("ya") : fechaCorta(t.inicio)}</td>
                   <td className="small">{fechaCorta(t.fin)}</td>
                   <td className="num">{fmtSp(t.runs)}</td>
+                  <td className="small">{deFueraTexto(posible, t, nombre)}</td>
                   <td className="small">{nombreObjetivo(t.orderId)}</td>
                 </tr>
               ))}

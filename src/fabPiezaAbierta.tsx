@@ -21,7 +21,7 @@ import { quienPuede, recetaTrabajo, viasValidas, SIN } from "./fabPlan.ts";
 import type { FabPlanInput, Pieza, SiLaHicieras, Via } from "./fabPlan.ts";
 import type { CharSkills } from "./fabricacion";
 import type { Tab } from "./constants";
-import { Barra, duracion, fechaCorta, precioUnidad, etapaTexto, noCuentaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
+import { Barra, duracion, fechaCorta, precioUnidad, skillsTexto, etapaTexto, noCuentaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
 
 export type ContextoReceta = Pick<FabPlanInput, "ind" | "tree" | "bpByProduct" | "reactByProduct" | "owned" | "timeFor" | "reactBonosFor">;
 
@@ -459,7 +459,7 @@ function TarjetaHacer(
           <div className="ko-rejilla-nota">
             {quien.length > 0
               ? `${tr("Pueden lanzarlo")}: ${quien.map((q) => `${q.personaje.name} (${duracion(q.seg)})`).join(" · ")}`
-              : `${tr("Nadie")}: ${tr("pide")} ${(act?.sk ?? []).map(([s, l]) => `${props.skillNames[String(s)] ?? `#${s}`} ${l}`).join(" · ")}`}
+              : `${tr("Nadie")}: ${tr("pide")} ${skillsTexto(act?.sk, props.skillNames)}`}
           </div>
           <Dato label={tr("Coste del trabajo")} valor={coste} pie={costeNota ?? undefined} />
           {/* ⚠️ Al lado de «Comprar» (que SÍ es todo) se leía como si fabricar costara treinta veces

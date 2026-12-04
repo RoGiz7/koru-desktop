@@ -12320,3 +12320,20 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .fpl-tramo { position: absolute; top: 0; bottom: 0; background: var(--fg); opacity: 0.55; }
 .fpl-tramo.hueco { background: transparent; opacity: 1; border: 1px solid var(--fg-muted-2); }
 .fpl-tramo.recoger { width: 0.6rem; background: var(--ok); opacity: 1; }
+/* Un personaje sin trabajos: una sola línea (retrato, nombre y ranuras), sin la pista vacía. */
+.fpl-pj.vacio { padding: 0.25rem 0; }
+.fpl-pj.vacio .fpl-pj-cab { margin-bottom: 0; }
+/* La tarjeta del objetivo es un div con rol de botón (lleva dentro el botón de la pieza sin fecha):
+   el foco, a mano, con el marco del acento como la elegida. */
+.fpl-objetivo:focus-visible { outline: 1px solid var(--accent-border); outline-offset: 1px; }
+/* Las siete cifras del Plan, en UNA fila a ancho normal: cada celda se reparte el ancho y los pies
+   («Copiar lista · Ver lista», los m³) parten línea en vez de ensanchar la celda. Con la franja
+   normal (flex que envuelve) la séptima caía sola a otra fila y ocupaba todo el ancho. En estrecho,
+   4 + 3: nunca una celda sola. */
+.kpis.fpl-cifras { width: 100%; flex-wrap: nowrap; }
+.kpis.fpl-cifras .ko-cifra { min-width: 0; flex: 1 1 0; }
+.kpis.fpl-cifras .ko-cifra-pie { overflow-wrap: anywhere; }
+@media (max-width: 1100px) {
+  .kpis.fpl-cifras { flex-wrap: wrap; }
+  .kpis.fpl-cifras .ko-cifra { flex-basis: calc(25% - 1px); }
+}

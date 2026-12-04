@@ -421,6 +421,11 @@ export function FabricacionSection({
     () => (plan && ctxFase3 && vivos ? calendarioDelPlan(plan.objetivos, ctxFase3, chars, vivos, { ahora, chunkH }) : null),
     [plan, ctxFase3, vivos, chars, ahora, chunkH],
   );
+  /** Desde Posible o desde la cola de En marcha: esa pieza, abierta en Plan. */
+  const abrirEnPlanDesde = (tid: number, orderId: number | null) => {
+    setAbrirEnPlan((x) => ({ tid, orderId, n: (x?.n ?? 0) + 1 }));
+    setPestana("plan");
+  };
   const fichas = { fabricas, reactores, fab, reactor, onFab: setPickFab, onReactor: setPickReactor };
 
   return (
@@ -470,6 +475,8 @@ export function FabricacionSection({
           skillNames={skillNames}
           vista={vista}
           setVista={setVista}
+          posible={posible}
+          onAbrir={abrirEnPlanDesde}
           {...fichas}
         />
       )}
@@ -487,10 +494,7 @@ export function FabricacionSection({
               nombrePj={nombrePj}
               nombreObjetivo={nombreObjetivo}
               skillNames={skillNames}
-              onAbrir={(tid, orderId) => {
-                setAbrirEnPlan((x) => ({ tid, orderId, n: (x?.n ?? 0) + 1 }));
-                setPestana("plan");
-              }}
+              onAbrir={abrirEnPlanDesde}
               onIrPlan={() => setPestana("plan")}
               {...fichas}
             />

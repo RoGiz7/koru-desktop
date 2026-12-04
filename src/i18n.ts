@@ -4409,6 +4409,13 @@ const EN: Record<string, string> = {
   "No se pudo leer": "Could not read",
   "Lo que te encargan, pieza a pieza: qué tienes, dónde está, qué hay que lanzar y qué falta": "What you're asked to build, piece by piece: what you have, where it is, what to start and what's missing",
   // Fabricación fase 3: En marcha, Posible y la fecha en Plan
+  "Material de fuera": "Outside material",
+  "lo tienes": "you have it",
+  "te falta": "missing",
+  "te faltan": "missing",
+  "el resto": "the rest",
+  "está en la lista de la compra": "it is on the shopping list",
+  "sale de": "comes from",
   "A falta de un material": "One material short",
   "Cada trabajo está contado por separado, con todo el material para él solo. Si dos piden lo mismo, al lanzar uno baja el otro.": "Each job is counted on its own, with all the material for it alone. If two need the same thing, launching one lowers the other.",
   "Con qué plano": "Blueprint",

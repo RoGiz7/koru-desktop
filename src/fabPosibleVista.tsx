@@ -10,12 +10,11 @@ import { tr } from "./i18n";
 import { fmtSp, typeIcon } from "./format";
 import { Kpi } from "./charts";
 import type { ObjetivoPlan } from "./fabPlan.ts";
-import type { Donde, Posible, TrabajoPosible } from "./fabPosible.ts";
+import type { Donde, DondeResto, Posible, TrabajoPosible } from "./fabPosible.ts";
 import type { Ranuras } from "./fabRanuras.ts";
 import type { OwnedBp } from "./pedidosPlan";
 import type { Facility } from "./fabCuenta.ts";
-import { Instalaciones, duracion, fechaCorta, planoTexto, viaTexto } from "./fabPlanComun";
-import { skillsTexto } from "./fabCalendarioVista";
+import { Instalaciones, duracion, fechaCorta, planoTexto, runsTexto, skillsTexto, viaTexto } from "./fabPlanComun";
 
 export function FabPosibleVista(props: {
   posible: Posible | null;
@@ -214,17 +213,27 @@ function dondeTexto(d: Donde, nombre: (t: number) => string): string {
         d.enOtraEstacion > 0 ? `${fmtSp(d.enOtraEstacion)} ${tr("en otra estación")}` : null,
         d.enNave > 0 ? `${fmtSp(d.enNave)} ${tr("dentro de una nave")}` : null,
       ].filter(Boolean);
-      return `${partes.join(" y ")}: ${d.llega ? tr("con eso llega") : tr("con eso no llega")}`;
+      if (d.llega || !d.resto) return `${partes.join(` ${tr("y")} `)}: ${d.llega ? tr("con eso llega") : tr("con eso no llega")}`;
+      // Lo de fuera no cubre: la frase sigue con de dónde sale lo demás.
+      return `${partes.join(` ${tr("y")} `)}; ${tr("el resto")}, ${restoTexto(d.resto, nombre)}`;
     }
+    default:
+      return restoTexto(d, nombre, true);
+  }
+}
+
+/** El texto de una pista que no es «traer»: sola (con mayúscula) o detrás de «el resto,». */
+function restoTexto(d: DondeResto, nombre: (t: number) => string, solo = false): string {
+  switch (d.tipo) {
     case "enMarcha":
       return `${fmtSp(d.unidades)} ${tr("en marcha")}${d.fin != null ? `, ${tr("acaba")} ${fechaCorta(d.fin)}` : ""}`;
     case "trabajo":
-      return `${tr("Sale de")} ${nombre(d.tid)} (${fmtSp(d.runs)} runs), ${d.sePuedeYa ? tr("que puedes lanzar ya") : tr("que aún no puedes lanzar")}`;
+      return `${solo ? tr("Sale de") : tr("sale de")} ${nombre(d.tid)} (${runsTexto(d.runs)}), ${d.sePuedeYa ? tr("que puedes lanzar ya") : tr("que aún no puedes lanzar")}`;
     case "comprar":
-      return tr("Está en la lista de la compra");
+      return solo ? tr("Está en la lista de la compra") : tr("está en la lista de la compra");
     case "via":
-      return `${tr("Sale de")} ${viaTexto(d.via)}`;
+      return `${solo ? tr("Sale de") : tr("sale de")} ${viaTexto(d.via)}`;
     case "sin":
-      return tr("Sin decidir de dónde sale");
+      return solo ? tr("Sin decidir de dónde sale") : tr("sin decidir");
   }
 }

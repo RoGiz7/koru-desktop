@@ -172,7 +172,7 @@ function bateria(M) {
   });
   intenta("A7", "posible: dónde está lo que falta (las Plates, en otra estación y llega; los drones y el cadmio, a comprar)", () => {
     const d = (t) => po.trabajos.find((x) => x.tid === t).donde;
-    return isDeepStrictEqual(d(21017), { tipo: "traer", enOtraEstacion: 120, enNave: 0, llega: true }) &&
+    return isDeepStrictEqual(d(21017), { tipo: "traer", enOtraEstacion: 120, enNave: 0, llega: true, resto: null }) &&
       isDeepStrictEqual(d(24558), { tipo: "comprar" }) && isDeepStrictEqual(d(16655), { tipo: "comprar" }) &&
       po.trabajos.filter((x) => x.grupo !== "uno").every((x) => x.donde == null);
   });
@@ -247,13 +247,22 @@ function bateria(M) {
   });
 
   // Posible, con un catálogo inventado: 9200 ← 9201 (3 × 34, sale 1, sin skills), 10 s por run.
+  intenta("A11", "posible: lo de fuera — ni de otro trabajo del plan ni cubierto por lo que está en marcha", () => {
+    const f = (t) => po.trabajos.find((x) => x.tid === t).cortos.filter((c) => c.deFuera).map((c) => c.tid).sort((a, b) => a - b);
+    // Las Plates, en otra estación; el 57456, solo lo sin decidir (el 16661 lo cubre su reacción en
+    // marcha); el casco, lo sin decidir y lo de comprar (de las 11 cortas, 8 salen de trabajos del
+    // plan y la 21035 la cubre su trabajo en marcha); el 57476, sus 9 de comprar.
+    return isDeepStrictEqual(f(21017), [2870]) && isDeepStrictEqual(f(57456), [57454]) &&
+      isDeepStrictEqual(f(23913), [57472, 57489]) && f(57476).length === 9 && !f(57476).includes(17317) &&
+      isDeepStrictEqual(f(21019), []);
+  });
   const IND_P = { 9201: { m: { t: 10, in: [[34, 3]], out: [[9200, 1]], sk: [] } } };
   const posibleMini = (o = {}) => {
     const e = {
       orders: [pedido({ product_type_id: 9200, qty: 5 })], ind: IND_P, tree: null,
       bpByProduct: cuenta.planoPorProducto(IND_P), reactByProduct: reaccion.formulaPorProducto(IND_P),
       owned: new Map([[9201, o.copia ?? { me: 10, te: 0, bpo: true, runs: 0 }]]), vias: new Map(),
-      stock: new Map([[34, cubo({ aqui: o.aqui ?? 11 })]]), wip: new Map(), bonosFor: null, timeFor: () => 1, reactBonosFor: null,
+      stock: new Map([[34, cubo({ aqui: o.aqui ?? 11, fuera: o.fuera ?? 0 })]]), wip: new Map(), bonosFor: null, timeFor: () => 1, reactBonosFor: null,
       chars: o.pjs ?? [{ character_id: 1, name: "x", levels: {} }], groupOf: () => null, ahora: AHORA,
     };
     const pl = fabPlan(e).objetivos;
@@ -276,6 +285,13 @@ function bateria(M) {
     const u = posibleMini({ pjs, vivos: [viv(1, 1, 5), viv(2, 2, 3, "ready")] });
     return t.quienYa.length === 0 && isDeepStrictEqual(t.primeroQueLibera, { charId: 2, cuando: AHORA + 3 * H }) &&
       isDeepStrictEqual(u.quienYa.map((x) => x.charId), []) && isDeepStrictEqual(u.primeroQueLibera, { charId: 2, cuando: AHORA });
+  });
+
+  intenta("B8", "posible: lo de otra estación no llega — la frase sigue con de dónde sale el resto", () => {
+    const t = posibleMini({ aqui: 0, fuera: 5 });
+    const u = posibleMini({ aqui: 0, fuera: 20 });
+    return t.grupo === "uno" && isDeepStrictEqual(t.donde, { tipo: "traer", enOtraEstacion: 5, enNave: 0, llega: false, resto: { tipo: "comprar" } }) &&
+      isDeepStrictEqual(u.donde, { tipo: "traer", enOtraEstacion: 20, enNave: 0, llega: true, resto: null }) && t.cortos[0].deFuera;
   });
 
   // ---------- C) propiedades sobre el Nyx ----------
@@ -438,6 +454,9 @@ const CAMBIOS = [
   ["B6", "fabPosible.ts", "sin el tope de las copias", [["runsPosibles = Math.min(runsPosibles, topeCopia(ctx.owned, p.receta));", ""]]],
   ["B7", "fabPosible.ts", "quién puede ya, sin mirar las ranuras", [[".filter((a) => libres(a.personaje.character_id, clase) > 0)", ""]]],
   ["A7", "fabPosible.ts", "dónde está: lo de comprar antes que lo de otra estación", [["if (c.enOtraEstacion + c.enNave > 0)", 'if (c.via === "comprar") t.donde = { tipo: "comprar" };\n      else if (c.enOtraEstacion + c.enNave > 0)']]],
+  ["A11", "fabPosible.ts", "de fuera, también lo que sale de otro trabajo del plan", [["deFuera: !(pm && pm.runs > 0 && despliega(pm.via)) && em.u < m.qty - aqui,", "deFuera: em.u < m.qty - aqui,"]]],
+  ["A11", "fabPosible.ts", "de fuera, también lo que cubre lo que está en marcha", [["deFuera: !(pm && pm.runs > 0 && despliega(pm.via)) && em.u < m.qty - aqui,", "deFuera: !(pm && pm.runs > 0 && despliega(pm.via)),"]]],
+  ["B8", "fabPosible.ts", "con lo de otra estación que no llega, sin decir de dónde sale el resto", [["resto: llega ? null : pista(c)", "resto: null"]]],
   ["A4", "fabPosible.ts", "la reacción con el mínimo de una por run", [["pide = (base) => Math.ceil(base * runs * fr);", "pide = (base) => Math.max(runs, Math.ceil(base * runs * fr));"]]],
 ];
 

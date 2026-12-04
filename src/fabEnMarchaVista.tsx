@@ -17,6 +17,7 @@ import type { ObjetivoPlan } from "./fabPlan.ts";
 import type { EnMarcha, FilaEnMarcha } from "./fabEnMarcha.ts";
 import type { Ranuras, RanurasPj } from "./fabRanuras.ts";
 import type { Calendario, TrabajoCalendario } from "./fabCalendario.ts";
+import type { Posible } from "./fabPosible.ts";
 import { Instalaciones, SelectorVista, duracion, fechaCorta, runsTexto, type VistaFab } from "./fabPlanComun";
 import type { Facility } from "./fabCuenta.ts";
 import { ColaSiguiente } from "./fabCalendarioVista";
@@ -47,6 +48,9 @@ export function FabEnMarchaVista(props: {
   onReactor: (id: number) => void;
   vista: VistaFab;
   setVista: (v: VistaFab) => void;
+  posible: Posible | null;
+  /** Abrir esta pieza en Plan (pulsar una fila de la cola). */
+  onAbrir: (tid: number, orderId: number | null) => void;
 }) {
   const { vista, setVista } = props;
   const [escala, setEscala] = usePref<Escala>("koru-fab-escala", "36h", esEscala);
@@ -130,7 +134,7 @@ export function FabEnMarchaVista(props: {
               <input type="checkbox" checked={verProgramado} onChange={(e) => setVerProgramado(e.target.checked)} /> {tr("Ver lo programado")}
             </label>
           </div>
-          {ranuras.porPersonaje.map((r) => (
+          {ordenPj(ranuras.porPersonaje, em.filas).map((r) => (
             <FilaPersonaje
               key={r.charId}
               r={r}
@@ -196,12 +200,24 @@ export function FabEnMarchaVista(props: {
         nombreObjetivo={props.nombreObjetivo}
         skillNames={props.skillNames}
         ahora={ahora}
+        posible={props.posible}
+        onAbrir={props.onAbrir}
       />
 
       <p className="muted small">
         {tr("Koru lo lee solo de tus personajes: un trabajo que lanzas en el juego aparece aquí y se descuenta del plan sin que marques nada.")}
       </p>
     </>
+  );
+}
+
+/** Primero los que tienen trabajos; luego, por ranuras totales de mayor a menor; luego por nombre.
+ *  Con nueve personajes sin nada, por el orden de la cuenta la cola quedaba dos pantallas abajo. */
+function ordenPj(pjs: RanurasPj[], filas: FilaEnMarcha[]): RanurasPj[] {
+  const con = new Set(filas.map((f) => f.charId));
+  const total = (r: RanurasPj) => (r.fabricacion?.total ?? 0) + (r.reaccion?.total ?? 0);
+  return [...pjs].sort(
+    (a, b) => Number(con.has(b.charId)) - Number(con.has(a.charId)) || total(b) - total(a) || a.nombre.localeCompare(b.nombre),
   );
 }
 
@@ -258,13 +274,13 @@ function FilaPersonaje({
   const ancho = escala === "36h" ? 36 * H : escala === "7d" ? 7 * 24 * H : Math.max(H, ...fines.map((f) => f - ahora));
   const pct = (ms: number) => `${Math.max(0, Math.min(100, ((ms - ahora) / ancho) * 100))}%`;
   return (
-    <div className="fpl-pj">
+    // Sin trabajos (ni corriendo ni, con «Ver lo programado», en la cola): una sola línea.
+    <div className={`fpl-pj${filas.length === 0 && programado.length === 0 ? " vacio" : ""}`}>
       <div className="fpl-pj-cab">
         <img className="fpl-retrato" src={`https://images.evetech.net/characters/${r.charId}/portrait?size=64`} alt="" width={28} height={28} />
         <span className="ko-rejilla-nombre">{r.nombre}</span>
         <span className={`small ${r.leido ? "muted" : "ko-ojo"}`}>{res}</span>
       </div>
-      {filas.length === 0 && programado.length === 0 && <p className="muted small">{tr("Sin trabajos.")}</p>}
       {filas.map((f) => (
         <div className="fpl-linea" key={f.jobId}>
           <span className="fpl-linea-que small">

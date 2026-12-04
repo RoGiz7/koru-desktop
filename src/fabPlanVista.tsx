@@ -14,7 +14,7 @@ import { Glifo } from "./pedidosObtencion";
 import { juntarObjetivos } from "./fabPlan.ts";
 import type { FabPlanResult, ObjetivoPlan, Pieza, SiLaHicieras } from "./fabPlan.ts";
 import { compraDelPlan, moverDelPlan, textoCompra } from "./fabListas.ts";
-import { BotonCopiar, Barra, FranjaHangares, Instalaciones, SelectorVista, type VistaFab, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, dias, duracion, etapaTexto, familiaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
+import { BotonCopiar, Barra, FranjaHangares, skillsTexto, Instalaciones, SelectorVista, type VistaFab, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, dias, duracion, etapaTexto, familiaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
 import type { Bonos, Facility, IndustryRigs } from "./fabCuenta.ts";
 import type { OwnedBp } from "./pedidosPlan";
 import type { FabStockFila } from "./fabStock.ts";
@@ -245,7 +245,7 @@ export function FabPlanVista(props: {
         </p>
       )}
 
-      <div className="kpis">
+      <div className="kpis fpl-cifras">
         <Kpi label={tr("Objetivos")} value={fmtSp(objetivos.length)} />
         <Kpi label={tr("Piezas")} value={fmtSp(piezas.length)} pie={`${fmtSp(cubiertas)} ${cubiertas === 1 ? tr("cubierta") : tr("cubiertas")}`} />
         <Kpi label={tr("Trabajos por lanzar")} value={fmtSp(porLanzar)} pie={`${fmtSp(enMarchaN)} ${tr("en marcha")}`} />
@@ -351,7 +351,13 @@ export function FabPlanVista(props: {
             <TarjetaObjetivo key={o.order.id ?? o.order.product_type_id} o={o} activa={elegido === o} onClick={() => {
                 if (o.order.id != null) setSel(o.order.id);
                 setAbierta(null);
-              }} nombre={nombre} owned={props.owned} fecha={props.fechas?.[objetivos.indexOf(o)]} skillNames={props.skillNames} />
+              }} nombre={nombre} owned={props.owned} fecha={props.fechas?.[objetivos.indexOf(o)]} onAbrirPieza={(tid) => {
+                // Con su objetivo elegido: con otro, la pieza podría no estar en el plan que se ve.
+                // No pasa por `abrir`: ese mira las piezas del objetivo que se ve AHORA.
+                if (o.order.id != null) setSel(o.order.id);
+                if (abierta == null) alturaPlan.current = contenedorScroll(raiz.current).scrollTop;
+                setAbierta(tid);
+              }} />
           ))}
         </div>
       )}
@@ -489,7 +495,7 @@ function TarjetaObjetivo({
   nombre,
   owned,
   fecha,
-  skillNames,
+  onAbrirPieza,
 }: {
   o: ObjetivoPlan;
   activa: boolean;
@@ -497,14 +503,27 @@ function TarjetaObjetivo({
   nombre: (t: number) => string;
   owned: Map<number, OwnedBp>;
   fecha: FechaObjetivo | undefined;
-  skillNames: Record<string, string>;
+  onAbrirPieza: (tid: number) => void;
 }) {
   const casco = o.piezas.find((p) => p.etapa === "casco" && p.tid === o.order.product_type_id);
   const plano = o.noRecipe
     ? tr("Sin plano en el catálogo: no se puede fabricar")
     : planoTexto(casco?.receta != null ? owned.get(casco.receta) : undefined);
   return (
-    <button className={`fpl-objetivo${activa ? " activa" : ""}`} onClick={onClick}>
+    // ⚠️ Un div con rol de botón y no un <button>: dentro va el nombre de la pieza sin fecha, que es
+    // otro botón, y un botón no puede ir dentro de otro.
+    <div
+      role="button"
+      tabIndex={0}
+      className={`fpl-objetivo${activa ? " activa" : ""}`}
+      onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onClick();
+        }
+      }}
+    >
       <span className="fpl-objetivo-cosa">
         <img src={typeIcon(o.order.product_type_id, 64)} width={32} height={32} alt="" />
         <span className="ko-rejilla-nombre">
@@ -516,8 +535,8 @@ function TarjetaObjetivo({
         {o.order.due_date ? o.order.due_date : tr("sin fecha")}
       </span>
       <span className="ko-rejilla-nota">{plano}</span>
-      <FechaObjetivoTexto o={o} f={fecha} nombre={nombre} skillNames={skillNames} />
-    </button>
+      <FechaObjetivoTexto o={o} f={fecha} nombre={nombre} onAbrirPieza={onAbrirPieza} />
+    </div>
   );
 }
 
@@ -594,7 +613,7 @@ function Tesela(props: {
           <div className="ko-rejilla-nota">
             {tr("Nadie puede lanzarlo")}
             {p.pideSkills && p.pideSkills.length > 0 &&
-              `: ${tr("pide")} ${p.pideSkills.map(([s, l]) => `${props.skillNames[String(s)] ?? `#${s}`} ${l}`).join(" · ")}`}
+              `: ${tr("pide")} ${skillsTexto(p.pideSkills, props.skillNames)}`}
           </div>
         ))}
       {p.via === "comprar" && p.falta > 0 && props.precio != null && (

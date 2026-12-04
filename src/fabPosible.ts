@@ -43,11 +43,19 @@ export type Corto = {
   enMarchaFin: number | null;
   /** Si sale de otro trabajo del plan: sus runs. */
   suTrabajo: { runs: number } | null;
+  /** «De fuera» (la columna de la cola): ni sale de otro trabajo del plan ni lo cubre lo que ya
+   *  está en marcha. Es lo de otra estación o de una nave, lo de comprar, lo de las otras vías y lo
+   *  sin decidir: lo que hay que conseguir antes de lanzar. */
+  deFuera: boolean;
 };
 
-/** Dónde está lo que falta (grupo «uno»): solo lo primero que aplica, en este orden. */
+/** Dónde está lo que falta (grupo «uno»): lo primero que aplica, en este orden. Si es «traer» y lo
+ *  de la otra estación o la nave NO llega, `resto` dice de dónde sale lo demás (la siguiente pista
+ *  que aplique): con solo la primera, la frase se quedaba en «con eso no llega». */
 export type Donde =
-  | { tipo: "traer"; enOtraEstacion: number; enNave: number; llega: boolean }
+  | { tipo: "traer"; enOtraEstacion: number; enNave: number; llega: boolean; resto: DondeResto | null }
+  | DondeResto;
+export type DondeResto =
   | { tipo: "enMarcha"; unidades: number; fin: number | null }
   | { tipo: "trabajo"; tid: number; runs: number; sePuedeYa: boolean }
   | { tipo: "comprar" }
@@ -164,6 +172,7 @@ export function calcularPosible(
           enMarcha: em.u,
           enMarchaFin: em.fin,
           suTrabajo: pm && pm.runs > 0 && despliega(pm.via) ? { runs: pm.runs } : null,
+          deFuera: !(pm && pm.runs > 0 && despliega(pm.via)) && em.u < m.qty - aqui,
         });
       }
 
@@ -227,17 +236,22 @@ export function calcularPosible(
     }
     // Dónde está lo que falta, en el grupo «uno». Va después: «sale de otro trabajo del plan» dice
     // si ESE se puede lanzar ya, y para eso tienen que estar todos contados.
+    // Lo que sigue a «traer»: en marcha, otro trabajo, comprar, sin decidir u otra vía.
+    const pista = (c: Corto): DondeResto => {
+      if (c.enMarcha > 0) return { tipo: "enMarcha", unidades: c.enMarcha, fin: c.enMarchaFin };
+      if (c.suTrabajo)
+        return { tipo: "trabajo", tid: c.tid, runs: c.suTrabajo.runs, sePuedeYa: deEste.some((x) => x.tid === c.tid && x.grupo === "ya") };
+      if (c.via === "comprar") return { tipo: "comprar" };
+      if (c.via == null || c.via === SIN) return { tipo: "sin" };
+      return { tipo: "via", via: c.via };
+    };
     for (const t of deEste) {
       if (t.grupo !== "uno") continue;
       const c = t.cortos[0];
-      if (c.enOtraEstacion + c.enNave > 0)
-        t.donde = { tipo: "traer", enOtraEstacion: c.enOtraEstacion, enNave: c.enNave, llega: c.aqui + c.enOtraEstacion + c.enNave >= c.pide };
-      else if (c.enMarcha > 0) t.donde = { tipo: "enMarcha", unidades: c.enMarcha, fin: c.enMarchaFin };
-      else if (c.suTrabajo)
-        t.donde = { tipo: "trabajo", tid: c.tid, runs: c.suTrabajo.runs, sePuedeYa: deEste.some((x) => x.tid === c.tid && x.grupo === "ya") };
-      else if (c.via === "comprar") t.donde = { tipo: "comprar" };
-      else if (c.via == null || c.via === SIN) t.donde = { tipo: "sin" };
-      else t.donde = { tipo: "via", via: c.via };
+      if (c.enOtraEstacion + c.enNave > 0) {
+        const llega = c.aqui + c.enOtraEstacion + c.enNave >= c.pide;
+        t.donde = { tipo: "traer", enOtraEstacion: c.enOtraEstacion, enNave: c.enNave, llega, resto: llega ? null : pista(c) };
+      } else t.donde = pista(c);
     }
     trabajos.push(...deEste);
   }
