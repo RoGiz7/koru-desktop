@@ -4268,7 +4268,6 @@ const EN: Record<string, string> = {
   "En marcha": "In progress",
   "Estimado a ME 0": "Estimated at ME 0",
   "Fabricar en": "Build at",
-  "Gestionar pedidos": "Manage orders",
   "Leyendo hangares": "Reading hangars",
   "Llegó incompleta la lectura de los hangares de": "The hangar reading came back incomplete for",
   "Lo tienes todo": "You have it all",
@@ -4278,7 +4277,6 @@ const EN: Record<string, string> = {
   "Nadie puede lanzarlo": "Nobody can start it",
   "Ninguna ficha elegida tiene estructura conocida: todo tu stock cuenta como «aquí» y no se distingue lo que hay que traer.": "No chosen facility has a known structure: all your stock counts as “here” and what needs hauling can't be told apart.",
   "Ninguna pieza con este filtro.": "No pieces with this filter.",
-  "No hay pedidos activos. Apunta lo que te encargan en Plan de producción y aquí sale el plan, pieza a pieza.": "No active orders. Note down what you're asked to build in Production plan and the plan shows up here, piece by piece.",
   "No tienes el plano: estimado a ME 0": "You don't have the blueprint: estimated at ME 0",
   "Piezas": "Pieces",
   "Piezas intermedias": "Intermediate pieces",
@@ -4485,6 +4483,13 @@ const EN: Record<string, string> = {
   "piezas sin decidir": "undecided pieces",
   "que nadie puede lanzar: pide": "which nobody can launch: needs",
   "sin plano tuyo: estimado": "no blueprint of yours: estimated",
+  // Fabricación · fase 4a: los pedidos desde la sección (src/pedidoForm.tsx, fabPlanVista.tsx).
+  "Borrar pedido": "Delete order",
+  "No se puede deshacer.": "This can't be undone.",
+  "Sí, borrar": "Yes, delete",
+  "No": "No",
+  "El precio no se entiende: escribe un número, p. ej. 5,2b": "The price can't be read: type a number, e.g. 5.2b",
+  "No se pudo guardar": "Couldn't save",
 };
 
 export function t(s: string, lang: Lang): string {

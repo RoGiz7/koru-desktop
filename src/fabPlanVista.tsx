@@ -1,11 +1,12 @@
 // Fabricación · Plan (tablero A del boceto): pinta lo que sale de `fabPlan` (src/fabPlan.ts). No
 // cuenta nada que no sea sumar lo que ya está en las piezas. De arriba abajo: hangares que no se
-// leyeron · cifras · objetivos · instalaciones · filtros · bandas por etapa con sus teselas.
+// leyeron · cifras · objetivos (con los pedidos: nuevo, editar, prioridad, estado, cerrados —
+// fase 4a) · instalaciones · filtros · bandas por etapa con sus teselas.
 //
 // ⚠️ Color: todo neutro. Verde SOLO para «cubierto»; ámbar SOLO para «sin decidir» y para lo que no
 //   se pudo leer. La barra de cada pieza distingue sus cuatro trozos por CLARIDAD, no por color: un
 //   color por trozo habría competido con el juicio (docs/ESTILO.md, regla 1).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { tr } from "./i18n";
 import { fmtIsk, fmtSp, typeIcon } from "./format";
@@ -24,6 +25,19 @@ import { FabPlanTablas } from "./fabPlanTablas";
 import type { FechaObjetivo } from "./fabCalendario.ts";
 import { FechaObjetivoTexto } from "./fabCalendarioVista";
 import type { Tab } from "./constants";
+import type { OrderStatus, ProductionOrder } from "./pedidosPlan";
+import { FormPedido } from "./pedidoForm";
+import { ESTADOS, PEDIDO_VACIO, estadoPropuesto, pedidosCerrados } from "./fabPedidos.ts";
+
+/** Lo que la sección le da al Plan para escribir pedidos (fase 4a). Guardar devuelve el id, o null
+ *  si falló: el fallo ya lo enseña la sección en su franja, y el formulario se queda abierto. */
+export type PedidosApi = {
+  orders: ProductionOrder[];
+  productos: { tid: number; n: string }[];
+  guardar: (o: ProductionOrder) => Promise<number | null>;
+  borrar: (o: ProductionOrder) => Promise<boolean>;
+  ocupado: boolean;
+};
 
 /** Para sacar solo los TIPOS de la compra (la clave de los precios), sin volúmenes. */
 const SIN_VOL: ReadonlyMap<number, number> = new Map();
@@ -80,12 +94,35 @@ export function FabPlanVista(props: {
   fechas: FechaObjetivo[] | null;
   /** Abrir esta pieza de este objetivo (desde Posible). `n` cambia en cada petición. */
   abrirPieza: { tid: number; orderId: number | null; n: number } | null;
+  pedidos: PedidosApi;
 }) {
-  const { plan, stock, names, onIr } = props;
+  const { plan, stock, names, onIr, pedidos } = props;
   const nombre = (t: number) => names.get(t) ?? `#${t}`;
   // null = el primero (se abre con él). «Todos juntos» solo existe con dos objetivos o más.
   const [sel, setSel] = useState<number | "todos" | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("todo");
+  // El formulario de pedido, en la página debajo de los objetivos. `nForm` lo monta de nuevo en cada
+  // apertura: su estado se lee de `inicial` solo al montarse.
+  const [form, setForm] = useState<ProductionOrder | null>(null);
+  const [nForm, setNForm] = useState(0);
+  const abrirForm = (o: ProductionOrder) => {
+    setForm(o);
+    setNForm((x) => x + 1);
+  };
+  const guardarForm = async (o: ProductionOrder) => {
+    const id = await pedidos.guardar(o);
+    if (id == null) return; // se queda abierto, con lo escrito; el fallo lo dice la sección
+    setForm(null);
+    // Un pedido NUEVO queda elegido como objetivo (si es activo, que lo es al nacer).
+    if (o.id == null) {
+      setSel(id);
+      setAbierta(null);
+    }
+  };
+  const borrarForm = async () => {
+    if (form && (await pedidos.borrar(form))) setForm(null);
+  };
+  const cambiar = (o: ProductionOrder) => void pedidos.guardar(o);
 
   const objetivos = plan?.objetivos ?? [];
   // Si el pedido elegido desaparece (se entregó, se borró), se vuelve al primero.
@@ -323,17 +360,12 @@ export function FabPlanVista(props: {
       {/* ---- Objetivos ---- */}
       <div className="fpl-cab">
         <span className="ko-etiqueta">{tr("Objetivos")}</span>
-        <button className="linklike small" onClick={() => onIr("pedidos")}>
-          {tr("Gestionar pedidos")}
+        <button className="linklike small" onClick={() => abrirForm({ ...PEDIDO_VACIO })} disabled={pedidos.productos.length === 0}>
+          {tr("Nuevo pedido")}
         </button>
       </div>
       {objetivos.length === 0 ? (
-        <p className="muted">
-          {tr("No hay pedidos activos. Apunta lo que te encargan en Plan de producción y aquí sale el plan, pieza a pieza.")}{" "}
-          <button className="linklike" onClick={() => onIr("pedidos")}>
-            {tr("Gestionar pedidos")}
-          </button>
-        </p>
+        <p className="muted">{tr("No hay pedidos activos. Pulsa «Nuevo pedido» para apuntar el primero.")}</p>
       ) : (
         <div className="fpl-objetivos">
           {objetivos.length >= 2 && (
@@ -357,10 +389,22 @@ export function FabPlanVista(props: {
                 if (o.order.id != null) setSel(o.order.id);
                 if (abierta == null) alturaPlan.current = contenedorScroll(raiz.current).scrollTop;
                 setAbierta(tid);
-              }} />
+              }} onEditar={() => abrirForm({ ...o.order })} onCambiar={cambiar} ocupado={pedidos.ocupado} />
           ))}
         </div>
       )}
+      {form && (
+        <FormPedido
+          key={nForm}
+          inicial={form}
+          productos={pedidos.productos}
+          onCancel={() => setForm(null)}
+          onSave={guardarForm}
+          onBorrar={form.id != null ? borrarForm : undefined}
+          ocupado={pedidos.ocupado}
+        />
+      )}
+      <PedidosCerrados orders={pedidos.orders} nombre={nombre} onEditar={(o) => abrirForm({ ...o })} onCambiar={cambiar} ocupado={pedidos.ocupado} />
 
       {/* ---- Instalaciones ---- */}
       <Instalaciones
@@ -488,6 +532,89 @@ export function FabPlanVista(props: {
   );
 }
 
+/** El selector de los cinco estados. Al cambiarlo se guarda (como en Plan de producción). */
+function SelectorEstado({ o, onCambiar, ocupado }: { o: ProductionOrder; onCambiar: (o: ProductionOrder) => void; ocupado: boolean }) {
+  return (
+    <select
+      className="small"
+      value={o.status}
+      disabled={ocupado}
+      aria-label={tr("Estado")}
+      onClick={(e) => e.stopPropagation()}
+      onChange={(e) => onCambiar({ ...o, status: e.target.value as OrderStatus })}
+    >
+      {ESTADOS.map((s) => (
+        <option key={s.k} value={s.k}>
+          {tr(s.label)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** «Pedidos cerrados (N)»: listos, entregados y cancelados, plegados debajo de los objetivos. Desde
+ *  aquí se reabre uno (con el selector de estado) o se edita. */
+function PedidosCerrados({
+  orders,
+  nombre,
+  onEditar,
+  onCambiar,
+  ocupado,
+}: {
+  orders: ProductionOrder[];
+  nombre: (t: number) => string;
+  onEditar: (o: ProductionOrder) => void;
+  onCambiar: (o: ProductionOrder) => void;
+  ocupado: boolean;
+}) {
+  const cerrados = pedidosCerrados(orders);
+  if (cerrados.length === 0) return null;
+  return (
+    <details className="fpl-cerrados">
+      <summary className="small">
+        {tr("Pedidos cerrados")} ({fmtSp(cerrados.length)})
+      </summary>
+      <div className="ko-rejilla-tabla">
+        <table className="km-table">
+          <thead>
+            <tr>
+              <th>{tr("Producto")}</th>
+              <th className="num">{tr("Cantidad")}</th>
+              <th>{tr("Cliente")}</th>
+              <th>{tr("Estado")}</th>
+              <th>{tr("Fecha de entrega")}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {cerrados.map((o) => (
+              <tr key={o.id ?? 0}>
+                <td>
+                  <span className="ko-rejilla-cosa">
+                    <img src={typeIcon(o.product_type_id, 32)} alt="" width={20} height={20} />
+                    {o.product_name || nombre(o.product_type_id)}
+                  </span>
+                </td>
+                <td className="num">{fmtSp(o.qty)}</td>
+                <td className="small">{o.client_name || tr("Pedido propio")}</td>
+                <td className="small">
+                  <SelectorEstado o={o} onCambiar={onCambiar} ocupado={ocupado} />
+                </td>
+                <td className="small">{o.due_date ?? tr("sin fecha")}</td>
+                <td>
+                  <button className="linklike small" onClick={() => onEditar(o)}>
+                    {tr("Editar")}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
 function TarjetaObjetivo({
   o,
   activa,
@@ -496,6 +623,9 @@ function TarjetaObjetivo({
   owned,
   fecha,
   onAbrirPieza,
+  onEditar,
+  onCambiar,
+  ocupado,
 }: {
   o: ObjetivoPlan;
   activa: boolean;
@@ -504,7 +634,18 @@ function TarjetaObjetivo({
   owned: Map<number, OwnedBp>;
   fecha: FechaObjetivo | undefined;
   onAbrirPieza: (tid: number) => void;
+  onEditar: () => void;
+  onCambiar: (o: ProductionOrder) => void;
+  ocupado: boolean;
 }) {
+  const ord = o.order;
+  const propuesto = estadoPropuesto(o);
+  // Las acciones van DENTRO de la tarjeta, que también es pulsable (elige el objetivo): cada una
+  // corta su clic para no elegir de paso.
+  const accion = (f: () => void) => (e: MouseEvent) => {
+    e.stopPropagation();
+    f();
+  };
   const casco = o.piezas.find((p) => p.etapa === "casco" && p.tid === o.order.product_type_id);
   const plano = o.noRecipe
     ? tr("Sin plano en el catálogo: no se puede fabricar")
@@ -536,6 +677,36 @@ function TarjetaObjetivo({
       </span>
       <span className="ko-rejilla-nota">{plano}</span>
       <FechaObjetivoTexto o={o} f={fecha} nombre={nombre} onAbrirPieza={onAbrirPieza} />
+      {ord.priority !== 0 && (
+        <span className="ko-rejilla-nota">
+          {tr("Prioridad manual")}: {ord.priority > 0 ? `+${ord.priority}` : ord.priority}
+        </span>
+      )}
+      {ord.note && <span className="ko-rejilla-nota">{ord.note}</span>}
+      <span className="fpl-objetivo-acciones small">
+        <button className="linklike" onClick={accion(onEditar)}>
+          {tr("Editar")}
+        </button>
+        <button className="linklike" disabled={ocupado} title={tr("Subir prioridad")} aria-label={tr("Subir prioridad")} onClick={accion(() => onCambiar({ ...ord, priority: ord.priority + 1 }))}>
+          ▲
+        </button>
+        <button className="linklike" disabled={ocupado} title={tr("Bajar prioridad")} aria-label={tr("Bajar prioridad")} onClick={accion(() => onCambiar({ ...ord, priority: ord.priority - 1 }))}>
+          ▼
+        </button>
+        {/* Koru PROPONE el cambio con lo que ve; el clic es tuyo (un producto en tu hangar puede ser
+            tuyo y no del cliente). La regla, en `estadoPropuesto` (src/fabPedidos.ts). */}
+        {propuesto === "enCurso" && (
+          <button className="linklike" disabled={ocupado} onClick={accion(() => onCambiar({ ...ord, status: "in_progress" }))}>
+            {tr("Marcar en curso")}
+          </button>
+        )}
+        {propuesto === "listo" && (
+          <button className="linklike" disabled={ocupado} onClick={accion(() => onCambiar({ ...ord, status: "ready" }))}>
+            {tr("Marcar listo")}
+          </button>
+        )}
+        <SelectorEstado o={ord} onCambiar={onCambiar} ocupado={ocupado} />
+      </span>
     </div>
   );
 }

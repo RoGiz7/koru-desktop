@@ -33,6 +33,8 @@ import { ADV_MASS_REACTIONS, MASS_REACTIONS, calcularRanuras, trabajosDeWip } fr
 import { calcularEnMarcha } from "./fabEnMarcha.ts";
 import { calcularPosible } from "./fabPosible.ts";
 import { calendarioDelPlan } from "./fabCalendario.ts";
+import { productosPedibles } from "./fabPedidos.ts";
+import type { PedidosApi } from "./fabPlanVista";
 
 /** Un job sin entregar, tal como lo devuelve `orders_wip` (el mismo que usa Plan de producción). */
 type WipJob = {
@@ -122,8 +124,49 @@ export function FabricacionSection({
   const [skills, setSkills] = useState<CharSkills[] | null>(null);
   const [ahora, setAhora] = useState(() => Date.now());
 
+  // ---- Fase 4a: los pedidos y la asignación de trabajos se escriben desde aquí, con los MISMOS
+  // comandos que Plan de producción (order_save, order_delete, order_job_set) y en las mismas tablas.
+  // Solo se escribe cuando el piloto guarda, cambia, borra o asigna: abrir la sección no toca nada.
+  const recargarPedidos = () => invoke<ProductionOrder[]>("orders_list").then(setOrders).catch(fallo("orders_list"));
+  const recargarAsignados = () =>
+    invoke<[number, number][]>("order_jobs_list")
+      .then((r) => setAsignados(new Map(r)))
+      .catch(fallo("order_jobs_list"));
+  /** Lo último que NO se pudo guardar. Aparte de «No se pudo leer»: lo que no se guardó no está en
+   *  la base, y quien lo escribió tiene que saberlo aunque la lectura vaya bien. */
+  const [errorGuardar, setErrorGuardar] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  async function escribir<T>(que: string, f: () => Promise<T>): Promise<{ ok: true; v: T } | { ok: false }> {
+    setOcupado(true);
+    try {
+      const v = await f();
+      setErrorGuardar("");
+      return { ok: true, v };
+    } catch (e) {
+      console.error(que, e);
+      setErrorGuardar(`${que}: ${String(e)}`);
+      return { ok: false };
+    } finally {
+      setOcupado(false);
+    }
+  }
+  async function guardarPedido(o: ProductionOrder): Promise<number | null> {
+    const r = await escribir("order_save", () => invoke<number>("order_save", { order: o }));
+    if (!r.ok) return null;
+    await recargarPedidos();
+    return r.v;
+  }
+  async function borrarPedido(o: ProductionOrder): Promise<boolean> {
+    if (o.id == null) return false;
+    const r = await escribir("order_delete", () => invoke("order_delete", { id: o.id }));
+    if (!r.ok) return false;
+    // Rust borra también sus asignaciones: esos trabajos vuelven a automático.
+    await Promise.all([recargarPedidos(), recargarAsignados()]);
+    return true;
+  }
+
   useEffect(() => {
-    invoke<ProductionOrder[]>("orders_list").then(setOrders).catch(fallo("orders_list"));
+    void recargarPedidos();
     loadJson<BpIndustry | null>("/bp_industry.json", null).then((d) => {
       // ⚠️ loadJson cae a su valor por defecto si el fichero no se lee: con `{}` el plan saldría
       // vacío como si no hubiera nada que fabricar. Con null se dice.
@@ -156,9 +199,7 @@ export function FabricacionSection({
     invoke<[number, string][]>("sourcing_list")
       .then((r) => setVias(new Map(r)))
       .catch(fallo("sourcing_list"));
-    invoke<[number, number][]>("order_jobs_list")
-      .then((r) => setAsignados(new Map(r)))
-      .catch(fallo("order_jobs_list"));
+    void recargarAsignados();
     invoke<Character[]>("list_characters").then(setPersonajes).catch(fallo("list_characters"));
     // Los trabajos en marcha: al entrar y cada 5 minutos (el auto_sync los refresca cada 30).
     let vivo = true;
@@ -426,6 +467,14 @@ export function FabricacionSection({
     setAbrirEnPlan((x) => ({ tid, orderId, n: (x?.n ?? 0) + 1 }));
     setPestana("plan");
   };
+  const productos = useMemo(() => productosPedibles(bpByProduct, names ?? new Map()), [bpByProduct, names]);
+  const pedidosApi: PedidosApi = {
+    orders: orders ?? [],
+    productos,
+    guardar: guardarPedido,
+    borrar: borrarPedido,
+    ocupado,
+  };
   const fichas = { fabricas, reactores, fab, reactor, onFab: setPickFab, onReactor: setPickReactor };
 
   return (
@@ -452,6 +501,11 @@ export function FabricacionSection({
         <div className="ko-franja ojo">
           {tr("No se leyeron las skills de")} {sinSkills.length} {sinSkills.length === 1 ? tr("personaje") : tr("personajes")} (
           {sinSkills.join(", ")}): {tr("no cuentan para lanzar trabajos.")}
+        </div>
+      )}
+      {errorGuardar && (
+        <div className="ko-franja ojo">
+          {tr("No se pudo guardar")}: {errorGuardar}
         </div>
       )}
       {planError && (
@@ -536,6 +590,7 @@ export function FabricacionSection({
         ir={ir ?? null}
         bonosFor={bonosFor}
         chars={chars}
+        pedidos={pedidosApi}
       />
       </div>
     </div>

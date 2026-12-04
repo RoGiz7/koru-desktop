@@ -12222,6 +12222,21 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 /* La elegida, por el MARCO (acento) y no por el relleno: el acento va al marco, no a los datos. */
 .fpl-objetivo.activa { border-color: var(--accent-border); background: var(--bg-panel-accent); }
 .fpl-objetivo-cosa { display: flex; align-items: center; gap: 0.5rem; }
+/* Fase 4a: las acciones del pedido dentro de su tarjeta, y los cerrados plegados debajo. Neutro. */
+.fpl-objetivo-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.7rem; margin-top: 0.2rem; color: var(--fg-muted-2); }
+.fpl-objetivo-acciones .linklike:hover:not(:disabled) { color: var(--fg); }
+.fpl-objetivo-acciones .linklike:disabled { opacity: 0.5; cursor: default; }
+.fpl-cerrados { margin: 0 0 0.8rem; }
+.fpl-cerrados > summary { cursor: pointer; color: var(--fg-muted-2); margin-bottom: 0.3rem; }
+/* El formulario común (src/pedidoForm.tsx) dentro de Fabricación: marco con la facción y colores del
+   tema. En Plan de producción sigue con los suyos (`.ped-form`) hasta la 4f. */
+.fpl .ped-form { border-color: var(--accent-border); background: var(--bg-tint); margin: 0 0 0.8rem; }
+.fpl .ped-form h4 { font-family: var(--font-display); color: var(--accent-text); }
+.fpl .ped-form .pp-add { margin-left: 0; }
+.fpl .ped-form .ped-borrar { margin-left: auto; }
+.fpl .ped-form .ped-si { color: var(--fg); }
+.fpl .ped-form .ped-mal { border-color: var(--danger-border) !important; }
+.fpl .ped-confirmar { align-items: center; }
 .fpl-instalaciones { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.4rem 0 0.8rem; }
 .fpl-filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin-bottom: 0.4rem; }
 .fpl-n { color: var(--fg-muted-2); font-variant-numeric: tabular-nums; }
