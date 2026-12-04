@@ -12307,3 +12307,16 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .fpl-viacard-cab .fpl-elegir { margin-left: auto; }
 .fpl-viacard-cuerpo { display: flex; flex-direction: column; gap: 0.45rem; }
 .fpl-dato { display: flex; flex-direction: column; gap: 0.05rem; }
+/* ===== Fabricación fase 3: En marcha (línea de tiempo por personaje) =====
+   Lo que corre, barra LLENA en neutro; lo programado, en HUECO (solo borde); lo que está para
+   recoger, un trozo corto al principio con el verde de «listo» (ESTILO, regla 1). El retrato va
+   recto, como las miniaturas: aquí no hay retrato circular con piezas montadas encima. */
+.fpl-pj { border-top: 1px solid var(--border); padding: 0.5rem 0 0.6rem; }
+.fpl-pj-cab { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem; flex-wrap: wrap; }
+.fpl-retrato { display: block; }
+.fpl-linea { display: grid; grid-template-columns: minmax(14rem, 26rem) 1fr; align-items: center; gap: 0.75rem; margin: 0.15rem 0; }
+.fpl-linea-que { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; min-width: 0; }
+.fpl-pista { position: relative; height: 0.7rem; background: var(--bg-control); border: 1px solid var(--border-2); overflow: hidden; }
+.fpl-tramo { position: absolute; top: 0; bottom: 0; background: var(--fg); opacity: 0.55; }
+.fpl-tramo.hueco { background: transparent; opacity: 1; border: 1px solid var(--fg-muted-2); }
+.fpl-tramo.recoger { width: 0.6rem; background: var(--ok); opacity: 1; }

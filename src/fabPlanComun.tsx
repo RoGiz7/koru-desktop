@@ -4,7 +4,10 @@
 import { useState } from "react";
 import { getLang, tr } from "./i18n";
 import { fmtIsk, fmtSp } from "./format";
-import { TID } from "./pedidosObtencion";
+import { Glifo, TID } from "./pedidosObtencion";
+import type { Facility } from "./fabCuenta.ts";
+import type { FabStockFila } from "./fabStock.ts";
+import type { FalloStock } from "./fabricacion";
 import { viaPorDefecto, viasValidas, SIN } from "./fabPlan.ts";
 import type { Etapa, Familia, Pieza, Via } from "./fabPlan.ts";
 import type { OwnedBp } from "./pedidosPlan";
@@ -234,5 +237,101 @@ export function BotonCopiar({ texto, onError, className }: { texto: string; onEr
     <button className={className ?? "fpl-elegir small"} onClick={copiar}>
       {copiado ? tr("Copiada") : tr("Copiar lista")}
     </button>
+  );
+}
+
+// ---- Lo que comparten las tres pestañas (En marcha, Posible, Plan) ----
+
+export type VistaFab = "visual" | "tablas";
+export const esVista = (v: unknown): v is VistaFab => v === "visual" || v === "tablas";
+/** La MISMA clave en las tres pestañas: quien elige Tablas, la ve en todas (como Planetología). */
+export const VISTA_KEY = "koru-fab-vista";
+
+/** El conmutador Visual / Tablas, arriba a la derecha. */
+export function SelectorVista({ vista, setVista }: { vista: VistaFab; setVista: (v: VistaFab) => void }) {
+  return (
+    <div className="fpl-arriba">
+      <div className="seg">
+        <button className={vista === "visual" ? "active" : ""} onClick={() => setVista("visual")}>
+          {tr("Visual")}
+        </button>
+        <button className={vista === "tablas" ? "active" : ""} onClick={() => setVista("tablas")}>
+          {tr("Tablas")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export type CargaStock = { filas: FabStockFila[]; fallos: FalloStock[]; leidos: number; total: number; listo: boolean };
+
+function FranjaFallos({ fallos, nombrePj, texto }: { fallos: FalloStock[]; nombrePj: (id: number) => string; texto: string }) {
+  if (fallos.length === 0) return null;
+  return (
+    <div className="ko-franja ojo">
+      {texto} {fmtSp(fallos.length)} {fallos.length === 1 ? tr("personaje") : tr("personajes")} (
+      {fallos.map((f) => nombrePj(f.personaje)).join(", ")}): {tr("el plan cuenta sin ellos.")}
+    </div>
+  );
+}
+
+/** La franja de los hangares: lo que no se leyó NO es un cero. */
+export function FranjaHangares({ stock, nombrePj }: { stock: CargaStock | null; nombrePj: (id: number) => string }) {
+  if (!stock) return null;
+  return (
+    <>
+      {!stock.listo && (
+        <div className="ko-franja">
+          {tr("Leyendo hangares")}: {fmtSp(stock.leidos)} {tr("de")} {fmtSp(stock.total)} {tr("personajes")}…
+        </div>
+      )}
+      <FranjaFallos fallos={stock.fallos.filter((f) => f.motivo === "error")} nombrePj={nombrePj} texto={tr("No se pudieron leer los hangares de")} />
+      <FranjaFallos fallos={stock.fallos.filter((f) => f.motivo === "incompleta")} nombrePj={nombrePj} texto={tr("Llegó incompleta la lectura de los hangares de")} />
+      <FranjaFallos fallos={stock.fallos.filter((f) => f.motivo === "permiso")} nombrePj={nombrePj} texto={tr("Sin permiso para leer los assets de")} />
+    </>
+  );
+}
+
+/** «Fabricar en» / «Reaccionar en»: las mismas fichas para las tres pestañas (de ellas salen lo que
+ *  hay «aquí», los bonos de material y la duración de cada trabajo). */
+export function Instalaciones(props: {
+  fabricas: Facility[];
+  reactores: Facility[];
+  fab: Facility | null;
+  reactor: Facility | null;
+  onFab: (id: number) => void;
+  onReactor: (id: number) => void;
+  /** Alguna pieza reacciona sin reactor elegido: se dice. */
+  sinReactor: boolean;
+}) {
+  return (
+    <div className="fpl-instalaciones">
+      <label className="small">
+        <Glifo t={TID.fabricar} /> {tr("Fabricar en")}{" "}
+        <select value={props.fab?.id ?? 0} onChange={(e) => props.onFab(Number(e.target.value))}>
+          <option value={0}>{tr("— sin instalación (solo ME) —")}</option>
+          {props.fabricas.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {/* Sin ninguna ficha con reactor, el selector no se enseña: no habría nada que elegir. */}
+      {props.reactores.length > 0 && (
+        <label className="small">
+          <Glifo t={TID.reaccionar} /> {tr("Reaccionar en")}{" "}
+          <select value={props.reactor?.id ?? 0} onChange={(e) => props.onReactor(Number(e.target.value))}>
+            <option value={0}>{tr("— sin reactor —")}</option>
+            {props.reactores.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {!props.reactor && props.sinReactor && <span className="small muted">{tr("Sin reactor elegido: sin sus bonos")}</span>}
+    </div>
   );
 }
