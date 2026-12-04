@@ -7421,6 +7421,326 @@ mod tests_pi_hangar_stock {
     }
 }
 
+/* ---- Fabricación: el stock bien leído (fase 1) ---- */
+
+/// Dónde está un montón, para el plan de Fabricación. Solo `hangar` y `bodega` cuentan como
+/// material; los otros tres van para poder DECIRLO («3 montados en naves: no cuentan»).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DondeStock {
+    /// Suelto o en un contenedor, en una estación, estructura o en el espacio.
+    Hangar,
+    /// En la bodega de una nave ensamblada (o en un contenedor dentro de esa bodega).
+    Bodega,
+    /// Montado en una nave: ranuras, dron, cazas, subsistemas… y cualquier sitio de la nave que no
+    /// sea una bodega de las de `es_bodega`.
+    Montado,
+    /// Es una nave ensamblada. No es material: no se fabrica con ella sin reempaquetarla.
+    Ensamblada,
+    /// Él o algo que lo contiene está en recuperación de bienes (`AssetSafety`).
+    Recuperacion,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct FabStockFila {
+    pub type_id: i64,
+    pub quantity: i64,
+    /// Ubicación RAÍZ (estación, estructura o sistema), subiendo por contenedores y naves.
+    pub location_id: i64,
+    pub donde: DondeStock,
+}
+
+#[derive(Debug, Serialize)]
+pub struct FabStock {
+    pub filas: Vec<FabStockFila>,
+    /// `false` = alguna página de assets se perdió: lo leído vale, pero puede faltar. NO es «cero».
+    pub completa: bool,
+}
+
+/// ¿Este `location_flag`, colgando DIRECTAMENTE de una nave, es una bodega?
+///
+/// La lista sale del enum de `location_flag` de `/characters/{id}/assets/` de ESI (89 valores,
+/// mirado el 04-12): `Cargo`, `FleetHangar`, `ShipHangar` y los 16 que acaban en `Hold`
+/// (`SpecializedOreHold`, `SpecializedPlanetaryCommoditiesHold`, `ExpeditionHold`…).
+///
+/// ⚠️ Lo que NO está aquí va a `montado`, y hay almacenes de verdad entre ellos: los que acaban en
+/// `Bay` (`SpecializedFuelBay`, `SpecializedMaterialBay`, `MoonMaterialBay`, `SubSystemBay`,
+/// `QuafeBay`, `BoosterBay`, `CorpseBay`, `StructureDeedBay`, `FrigateEscapeBay`) y el
+/// `InfrastructureHangar`. Es a propósito: ante la duda, quedarse corto y decirlo («montado: no
+/// cuenta»), nunca contar como material algo que quizá está metido en la nave para usarlo.
+fn es_bodega(flag: &str) -> bool {
+    matches!(flag, "Cargo" | "FleetHangar" | "ShipHangar") || flag.ends_with("Hold")
+}
+
+/// Clasifica cada montón de los assets (`donde`), lo sube a su ubicación raíz y agrupa por
+/// (tipo, raíz, dónde) sumando `quantity.max(1)`. Pura: `naves` son los typeIDs que son naves.
+///
+/// Orden de las preguntas, y por qué: la recuperación va primero porque lo que está ahí no se puede
+/// usar esté como esté; luego «es una nave ensamblada», porque una nave dentro de la bodega de otra
+/// (un Orca con fragatas) sigue siendo una nave y no material; y solo entonces «está dentro de una
+/// nave». Para eso cuenta la nave ensamblada MÁS CERCANA hacia arriba: lo que va en la bodega de una
+/// fragata que a su vez va en el hangar de naves de un carrier es bodega de la fragata.
+fn clasificar_fab_stock(items: &[assets::AssetItem], naves: &HashSet<i64>) -> Vec<FabStockFila> {
+    let por_id: HashMap<i64, &assets::AssetItem> = items.iter().map(|i| (i.item_id, i)).collect();
+    let item_loc: HashMap<i64, i64> = items.iter().map(|i| (i.item_id, i.location_id)).collect();
+    let es_nave = |it: &assets::AssetItem| it.is_singleton && naves.contains(&it.type_id);
+
+    let donde_de = |it: &assets::AssetItem| -> DondeStock {
+        // La cadena hacia arriba: el propio montón y cada cosa nuestra que lo contiene. Con tope,
+        // como `root_location`: unos assets con un ciclo no pueden colgar la lectura.
+        let mut cadena: Vec<&assets::AssetItem> = vec![it];
+        let mut cur = it;
+        while cadena.len() < 33 {
+            match por_id.get(&cur.location_id) {
+                Some(&padre) if padre.item_id != cur.item_id => {
+                    cadena.push(padre);
+                    cur = padre;
+                }
+                _ => break,
+            }
+        }
+        if cadena
+            .iter()
+            .any(|x| x.location_flag.as_deref() == Some("AssetSafety"))
+        {
+            return DondeStock::Recuperacion;
+        }
+        if es_nave(it) {
+            return DondeStock::Ensamblada;
+        }
+        // cadena[k] es la nave más cercana; cadena[k-1] es lo que cuelga directamente de ella.
+        if let Some(k) = (1..cadena.len()).find(|&k| es_nave(cadena[k])) {
+            let flag = cadena[k - 1].location_flag.as_deref().unwrap_or("");
+            return if es_bodega(flag) {
+                DondeStock::Bodega
+            } else {
+                DondeStock::Montado
+            };
+        }
+        DondeStock::Hangar
+    };
+
+    let mut m: HashMap<(i64, i64, DondeStock), i64> = HashMap::new();
+    for it in items {
+        let raiz = assets::root_location(&item_loc, it.location_id);
+        *m.entry((it.type_id, raiz, donde_de(it))).or_insert(0) += it.quantity.max(1);
+    }
+    let mut filas: Vec<FabStockFila> = m
+        .into_iter()
+        .map(|((type_id, location_id, donde), quantity)| FabStockFila {
+            type_id,
+            quantity,
+            location_id,
+            donde,
+        })
+        .collect();
+    // Orden fijo: el HashMap no lo tiene, y una respuesta que baila de una lectura a otra no se
+    // puede comparar.
+    filas.sort_by_key(|f| (f.type_id, f.location_id, f.donde as u8));
+    filas
+}
+
+/// Fabricación · Plan: los assets de UN personaje, clasificados para el plan (`clasificar_fab_stock`).
+///
+/// Mismo patrón que `get_pi_hangar_stock`, y por lo mismo: no usa `assets::detail` (que tira el
+/// «foto completa» y devuelve Ok a medias), no resuelve nombres (lo lento), no escribe en la BD.
+/// Una página perdida vuelve como `completa: false`: la pantalla tiene que decirlo, no contar 0.
+#[tauri::command]
+pub async fn get_fab_stock(character_id: i64, state: State<'_, AppState>) -> AppResult<FabStock> {
+    let token = token_with_scope(
+        &state,
+        character_id,
+        "esi-assets.read_assets.v1",
+        "Assets / industria",
+    )
+    .await?;
+    let (items, completa) =
+        assets::fetch_all_assets_checked(&state.esi, &state.db, character_id, &token).await;
+    Ok(FabStock {
+        filas: clasificar_fab_stock(&items, ship_type_ids()),
+        completa,
+    })
+}
+
+#[cfg(test)]
+mod tests_fab_stock {
+    use super::*;
+
+    // typeIDs: 34 tritanio · 587 Rifter (nave) · 3651 un módulo · 3467 un contenedor.
+    const RIFTER: i64 = 587;
+    const ESTACION: i64 = 60_003_760;
+
+    fn it(
+        item_id: i64,
+        type_id: i64,
+        q: i64,
+        loc: i64,
+        flag: &str,
+        single: bool,
+    ) -> assets::AssetItem {
+        serde_json::from_value(serde_json::json!({
+            "item_id": item_id, "type_id": type_id, "quantity": q, "location_id": loc,
+            "location_flag": flag, "is_singleton": single
+        }))
+        .unwrap()
+    }
+    fn naves() -> HashSet<i64> {
+        [RIFTER].into_iter().collect()
+    }
+    fn donde(filas: &[FabStockFila], type_id: i64) -> Vec<(DondeStock, i64, i64)> {
+        filas
+            .iter()
+            .filter(|f| f.type_id == type_id)
+            .map(|f| (f.donde, f.quantity, f.location_id))
+            .collect()
+    }
+
+    #[test]
+    fn la_lista_de_bodegas() {
+        for f in [
+            "Cargo",
+            "FleetHangar",
+            "ShipHangar",
+            "SpecializedOreHold",
+            "ExpeditionHold",
+            "MobileDepotHold",
+        ] {
+            assert!(es_bodega(f), "{f} es bodega");
+        }
+        for f in [
+            "HiSlot0",
+            "RigSlot2",
+            "SubSystemSlot1",
+            "DroneBay",
+            "FighterBay",
+            "FighterTube3",
+            "SpecializedFuelBay",
+            "SubSystemBay",
+            "FrigateEscapeBay",
+            "InfrastructureHangar",
+            "Hangar",
+            "Unlocked",
+            "",
+            "AutoFit",
+        ] {
+            assert!(!es_bodega(f), "{f} no es bodega: va a montado");
+        }
+    }
+
+    #[test]
+    fn hangar_suelto_y_en_contenedor_suben_a_la_estacion() {
+        let items = vec![
+            it(1, 34, 100, ESTACION, "Hangar", false),
+            it(2, 3467, 1, ESTACION, "Hangar", true), // contenedor
+            it(3, 34, 50, 2, "Unlocked", false),      // dentro del contenedor
+        ];
+        let f = clasificar_fab_stock(&items, &naves());
+        assert_eq!(
+            donde(&f, 34),
+            vec![(DondeStock::Hangar, 150, ESTACION)],
+            "se agrupan los dos montones"
+        );
+    }
+
+    #[test]
+    fn nave_ensamblada_montado_y_bodega() {
+        let items = vec![
+            it(10, RIFTER, 1, ESTACION, "Hangar", true),
+            it(11, 3651, 1, 10, "HiSlot0", true),   // montado
+            it(12, 3651, 2, 10, "Cargo", false),    // en la bodega
+            it(13, 2488, 5, 10, "DroneBay", false), // bahía de drones: montado
+            it(14, 3467, 1, 10, "Cargo", true),     // contenedor en la bodega…
+            it(15, 34, 7, 14, "Unlocked", false),   // …y lo de dentro también es bodega
+            it(16, 34, 9, 10, "SpecializedFuelBay", false), // ante la duda, montado
+        ];
+        let f = clasificar_fab_stock(&items, &naves());
+        assert_eq!(
+            donde(&f, RIFTER),
+            vec![(DondeStock::Ensamblada, 1, ESTACION)]
+        );
+        assert_eq!(
+            donde(&f, 3651),
+            vec![
+                (DondeStock::Bodega, 2, ESTACION),
+                (DondeStock::Montado, 1, ESTACION)
+            ]
+        );
+        assert_eq!(donde(&f, 2488), vec![(DondeStock::Montado, 5, ESTACION)]);
+        assert_eq!(
+            donde(&f, 34),
+            vec![
+                (DondeStock::Bodega, 7, ESTACION),
+                (DondeStock::Montado, 9, ESTACION)
+            ]
+        );
+    }
+
+    #[test]
+    fn nave_empaquetada_es_hangar_y_una_nave_en_otra_es_ensamblada() {
+        let items = vec![
+            it(20, RIFTER, 3, ESTACION, "Hangar", false), // empaquetadas: material como otro
+            it(21, RIFTER, 1, ESTACION, "Hangar", true),  // nodriza
+            it(22, RIFTER, 1, 21, "ShipHangar", true),    // ensamblada dentro de otra
+            it(23, 34, 4, 22, "Cargo", false),            // bodega de la de dentro
+            it(24, 3651, 1, 22, "LoSlot0", true),         // montado en la de dentro
+        ];
+        let f = clasificar_fab_stock(&items, &naves());
+        assert_eq!(
+            donde(&f, RIFTER),
+            vec![
+                (DondeStock::Hangar, 3, ESTACION),
+                (DondeStock::Ensamblada, 2, ESTACION)
+            ]
+        );
+        assert_eq!(donde(&f, 34), vec![(DondeStock::Bodega, 4, ESTACION)]);
+        assert_eq!(donde(&f, 3651), vec![(DondeStock::Montado, 1, ESTACION)]);
+    }
+
+    #[test]
+    fn recuperacion_gana_a_todo() {
+        let items = vec![
+            it(30, 60, 1, ESTACION, "AssetSafety", true), // el paquete de recuperación
+            it(31, 34, 500, 30, "Hangar", false),
+            it(32, RIFTER, 1, 30, "Hangar", true),
+            it(33, 3651, 1, 32, "Cargo", false),
+            it(34, 35, 8, ESTACION, "AssetSafety", false),
+        ];
+        let f = clasificar_fab_stock(&items, &naves());
+        assert_eq!(
+            donde(&f, 34),
+            vec![(DondeStock::Recuperacion, 500, ESTACION)]
+        );
+        assert_eq!(
+            donde(&f, RIFTER),
+            vec![(DondeStock::Recuperacion, 1, ESTACION)]
+        );
+        assert_eq!(
+            donde(&f, 3651),
+            vec![(DondeStock::Recuperacion, 1, ESTACION)]
+        );
+        assert_eq!(donde(&f, 35), vec![(DondeStock::Recuperacion, 8, ESTACION)]);
+    }
+
+    #[test]
+    fn sin_cantidad_cuenta_uno_y_un_ciclo_no_cuelga() {
+        let items = vec![
+            it(40, 34, 0, ESTACION, "Hangar", false),
+            // Dos ítems que se contienen el uno al otro (datos rotos): no puede colgarse.
+            it(41, 3467, 1, 42, "Hangar", true),
+            it(42, 3467, 1, 41, "Hangar", true),
+        ];
+        let f = clasificar_fab_stock(&items, &naves());
+        assert_eq!(donde(&f, 34), vec![(DondeStock::Hangar, 1, ESTACION)]);
+        assert_eq!(
+            f.iter()
+                .filter(|x| x.type_id == 3467)
+                .map(|x| x.quantity)
+                .sum::<i64>(),
+            2
+        );
+    }
+}
+
 /// Lista detallada de assets de un personaje (para el buscador).
 #[tauri::command]
 pub async fn get_assets_detail(

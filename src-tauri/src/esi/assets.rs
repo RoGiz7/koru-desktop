@@ -139,7 +139,7 @@ pub async fn fetch_all_assets_checked(
 /// Sube desde una ubicación anidada (un contenedor o nave que posees, cuyo id aparece como
 /// `item_id` de otro asset) hasta la ubicación EXTERNA raíz (estación/estructura/espacio).
 /// Así los assets dentro de contenedores/naves dejan de salir con sistema "—".
-fn root_location(item_loc: &HashMap<i64, i64>, mut loc: i64) -> i64 {
+pub(crate) fn root_location(item_loc: &HashMap<i64, i64>, mut loc: i64) -> i64 {
     let mut hops = 0;
     while hops < 32 {
         match item_loc.get(&loc) {
