@@ -7460,16 +7460,23 @@ pub struct FabStock {
 /// ¿Este `location_flag`, colgando DIRECTAMENTE de una nave, es una bodega?
 ///
 /// La lista sale del enum de `location_flag` de `/characters/{id}/assets/` de ESI (89 valores,
-/// mirado el 04-12): `Cargo`, `FleetHangar`, `ShipHangar` y los 16 que acaban en `Hold`
-/// (`SpecializedOreHold`, `SpecializedPlanetaryCommoditiesHold`, `ExpeditionHold`…).
+/// mirado el 04-12): `Cargo`, `FleetHangar`, `ShipHangar`, los 16 que acaban en `Hold`
+/// (`SpecializedOreHold`, `SpecializedPlanetaryCommoditiesHold`, `ExpeditionHold`…) y dos bahías,
+/// `SpecializedMaterialBay` y `MoonMaterialBay`.
 ///
-/// ⚠️ Lo que NO está aquí va a `montado`, y hay almacenes de verdad entre ellos: los que acaban en
-/// `Bay` (`SpecializedFuelBay`, `SpecializedMaterialBay`, `MoonMaterialBay`, `SubSystemBay`,
-/// `QuafeBay`, `BoosterBay`, `CorpseBay`, `StructureDeedBay`, `FrigateEscapeBay`) y el
-/// `InfrastructureHangar`. Es a propósito: ante la duda, quedarse corto y decirlo («montado: no
+/// ⚠️ Esas dos bahías van a bodega POR EL NOMBRE (decisión de RoGiz7, 04-12): guardan material, y
+/// el de luna es justo lo que pide un plan. No hay un dato de ESI que lo diga.
+///
+/// ⚠️ Lo que NO está aquí va a `montado`, y hay almacenes de verdad entre ellos: el resto de las
+/// `Bay` (`SpecializedFuelBay`, que es lo que la nave va a quemar; `SubSystemBay`, `QuafeBay`,
+/// `BoosterBay`, `CorpseBay`, `StructureDeedBay`, `FrigateEscapeBay`) y el `InfrastructureHangar`,
+/// que no guardan material de fabricación. Ante la duda, quedarse corto y decirlo («montado: no
 /// cuenta»), nunca contar como material algo que quizá está metido en la nave para usarlo.
 fn es_bodega(flag: &str) -> bool {
-    matches!(flag, "Cargo" | "FleetHangar" | "ShipHangar") || flag.ends_with("Hold")
+    matches!(
+        flag,
+        "Cargo" | "FleetHangar" | "ShipHangar" | "SpecializedMaterialBay" | "MoonMaterialBay"
+    ) || flag.ends_with("Hold")
 }
 
 /// Clasifica cada montón de los assets (`donde`), lo sube a su ubicación raíz y agrupa por
@@ -7604,6 +7611,8 @@ mod tests_fab_stock {
             "SpecializedOreHold",
             "ExpeditionHold",
             "MobileDepotHold",
+            "SpecializedMaterialBay",
+            "MoonMaterialBay",
         ] {
             assert!(es_bodega(f), "{f} es bodega");
         }
@@ -7673,6 +7682,25 @@ mod tests_fab_stock {
                 (DondeStock::Montado, 9, ESTACION)
             ]
         );
+    }
+
+    #[test]
+    fn las_bahias_de_material_y_de_luna_son_bodega() {
+        let items = vec![
+            it(50, RIFTER, 1, ESTACION, "Hangar", true),
+            it(51, 16633, 900, 50, "MoonMaterialBay", false), // material de luna
+            it(52, 34, 300, 50, "SpecializedMaterialBay", false),
+            it(53, 16633, 100, 50, "SpecializedFuelBay", false), // la de combustible, no
+        ];
+        let f = clasificar_fab_stock(&items, &naves());
+        assert_eq!(
+            donde(&f, 16633),
+            vec![
+                (DondeStock::Bodega, 900, ESTACION),
+                (DondeStock::Montado, 100, ESTACION)
+            ]
+        );
+        assert_eq!(donde(&f, 34), vec![(DondeStock::Bodega, 300, ESTACION)]);
     }
 
     #[test]
