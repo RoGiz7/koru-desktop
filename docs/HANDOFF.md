@@ -1,10 +1,31 @@
-# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `c32dc65` (Fabricación fases 0, 1 y 2, sin publicar); en local y sin push: Fabricación fase 3 pasos 1 y 2 —la cuenta y las pantallas— y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `c32dc65` (Fabricación fases 0, 1 y 2, sin publicar); en local y sin push: Fabricación fase 3 pasos 1 y 2 —la cuenta y las pantallas—, sus seis retoques y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 3 PASO 2: las pantallas En marcha, Posible y la fecha en Plan. En local y SIN push; SIN ver en pantalla
+## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 3: los seis retoques vistos en pantalla. En local y SIN push; SIN volver a ver
+
+**Estado:** sección «Visto en pantalla (04-12, 14:40)» del brief de la fase 3 (no sube). RoGiz7 vio
+el paso 2 con su plan (sin trabajos en marcha): ranuras, Posible, el objetivo sin fecha y las cifras
+cuadran. Seis retoques en `5f1fe63`, **sin volver a ver en pantalla**:
+1. Cola: columna «Material de fuera» («lo tienes» / «te falta X» / «te faltan N tipos»); la fila abre
+   la pieza en Plan. Sale de `Corto.deFuera` en `fabPosible.ts`: ni de otro trabajo del plan ni
+   cubierto por lo que está en marcha. Lo que la cola dice «ya» sigue siendo la regla C4 (para la
+   fecha); la columna dice qué falta conseguir antes.
+2. Posible: con lo de otra estación o una nave que no llega, `Donde.resto` (la siguiente pista) y
+   «…; el resto, <pista>».
+3. En marcha: personaje sin trabajos = una línea; orden: con trabajos, ranuras, nombre.
+4. Plan: las siete cifras en una fila (`.kpis.fpl-cifras`); por debajo de 1100 px, 4 + 3.
+5. Tarjeta sin fecha: la pieza pulsable, sin skills. La tarjeta es ahora un div con rol de botón.
+6. Niveles de skill en romanos en toda la sección: `skillsTexto` en `fabPlanComun.tsx`.
+
+`verificar_fab_calendario.mjs`: **58/58** (A11, B8 y tres versiones equivocadas nuevas).
+
+**Por mirar en pantalla:** que la columna «Material de fuera» case con Posible pieza a pieza, y la
+franja de cifras del Plan a tu ancho de ventana (el corte de 1100 px está puesto a ojo).
+
+## ▶ ANTES (04-12, tarde) · Fabricación, fase 3 PASO 2: las pantallas En marcha, Posible y la fecha en Plan. VISTO (04-12, 14:40)
 
 **Estado:** sección «Visto bueno al paso 1 (04-12, 14:20)» del brief de la fase 3 (no sube), encima
 del paso 1. Commits `f79db83` (el precio por unidad en la tarjeta Comprar y `fechaCorta`, LA forma
@@ -30,7 +51,8 @@ tres pestañas: conmutador, franja de hangares y fichas de instalación.
   decía «comprar y traer»; las otras vías también se dan por puestas).
 - Trocear comparte preferencia con Plan de producción (`koru_ped_trozo`).
 
-**Sin ver:** todo lo de este paso. Solo pintado en Node con el caso del Nyx.
+**Visto por RoGiz7 (04-12, 14:40)** sin trabajos en marcha: lo de trabajos corriendo (pausado, más
+trabajos que ranuras, para recoger, lo programado en hueco) sigue solo pintado en Node.
 
 ## ▶ ANTES (04-12, tarde) · Fabricación, fase 3 PASO 1: la cuenta de En marcha, Posible y el calendario. VISTO BUENO (04-12, 14:20)
 
