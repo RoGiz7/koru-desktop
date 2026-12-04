@@ -1,17 +1,39 @@
-# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `608d3b9` (Fabricación fase 0, sin publicar); en local y sin push: Fabricación fase 1, paso 1, «el stock y el motor», y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `608d3b9` (Fabricación fase 0, sin publicar); en local y sin push: Fabricación fase 1, pasos 1 y 2, «el stock, el motor y la pestaña Plan», y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (04-12) · Fabricación, fase 1, PASO 1: el stock y el motor del plan. En local y SIN push; SIN pantalla
+## ▶ RETOMAR AQUÍ (04-12) · Fabricación, fase 1, PASOS 1 y 2: el stock, el motor y la pestaña Plan. En local y SIN push; SIN ver en pantalla
 
-**Estado:** el paso 1 de `documentacion/brief-fabricacion-1-el-plan.md` (no sube; lee también su
-«Decisión tras tu parada del paso 1» al final). Encima de `608d3b9`, sin push. **El paso 2 (la
-sección «Fabricación» con la pestaña Plan) NO está empezado**: espera el visto bueno de RoGiz7.
-Industria y el Plan de producción no se han tocado (ni `pedidosPlan.ts` ni `pedidosObtencion.tsx`).
+**Estado:** los pasos 1 y 2 de `documentacion/brief-fabricacion-1-el-plan.md` (no sube; lee también
+sus secciones «Decisión tras tu parada del paso 1» y «Visto bueno al paso 1», al final). Encima de
+`608d3b9`, sin push. **Nadie ha abierto la pantalla todavía**: lo siguiente es que RoGiz7 la mire
+(la lista, en el informe del paso 2). Industria y el Plan de producción no se han tocado (ni
+`pedidosPlan.ts`, ni `pedidosCalendario.ts`, ni `pedidosObtencion.tsx`), ni el esquema de la BD.
 
-**Piezas nuevas:**
+**Paso 2 — la sección «Fabricación»** (clave `fabricacion`, grupo Industria, debajo de Plan de
+producción), una sola pestaña «Plan»:
+- **`src/fabricacion.tsx` solo carga.** El stock, personaje a personaje con `get_fab_stock`, tres a la
+  vez. El que no tiene el permiso de assets (o tiene el acceso retirado), el que falla y el que llega
+  INCOMPLETO no entran a medias: salen en una franja ámbar y el plan cuenta sin ellos, diciéndolo.
+  Igual con las skills: `get_skill_levels_all` (Rust) omite sin avisar al personaje sin token, y la
+  sección lo dice en otra franja. Cada error de carga sale en pantalla (no hay catch vacío).
+- **`src/fabPlanVista.tsx` pinta el tablero A:** cifras · objetivos (uno, o «Todos juntos») ·
+  instalaciones («Fabricar en» con la clave de siempre, `koru_bom_facility`; «Reaccionar en» con la
+  nueva `koru_fab_reactor`, oculto si ninguna ficha tiene reactor) · filtros con su cuenta y la
+  leyenda · bandas por etapa (la materia prima, por familias) con sus teselas. El selector de vía de
+  la tesela guarda con `sourcing_set` y el plan se rehace entero; «Por defecto» borra la guardada.
+- **En `fabPlan.ts`, dos piezas para la pantalla:** `viaPorDefecto` (la regla R2, sacada para que el
+  selector diga lo mismo que el motor) y `juntarObjetivos` («Todos juntos»: suma por tipo, la etapa más
+  alta en la que aparece, y el estado decidido con lo sumado). `verificar_fab_plan.mjs` pasa a 58/58.
+- **Los bloques de combustible van en «piezas intermedias», y es la REGLA** (RoGiz7, 04-12): la etapa
+  dice qué ES la pieza, no de dónde la sacas. Lo mismo una reacción que compras: sigue en «reacciones».
+- **Sin abrir la pantalla**, la vista se renderizó en Node (esbuild + `renderToString`) con un plan de
+  prueba: con pedidos, sin pedidos, sin plan y con un plano sin materiales. No revienta. Eso NO
+  sustituye a mirarla.
+
+**Paso 1 — piezas:**
 - **`get_fab_stock` (Rust, `commands.rs`)** — los assets de UN personaje, cada montón subido a su
   raíz y clasificado: hangar · bodega · montado · ensamblada · recuperación (`clasificar_fab_stock`,
   pura, 7 pruebas de `cargo test`). Bodega = lo que cuelga de la nave ensamblada más cercana con
@@ -124,11 +146,30 @@ Vistos en la fase 1 (paso 1), tampoco tocados:
 15. **El plan de hoy (`planOrders`) revienta con un pedido del Apotheosis** («act.in is not
     iterable»): es el mismo plano sin materiales del punto 10, ahora en Pedidos. El motor nuevo lo
     calcula (1 run, nada que pedir); `pedidosPlan.ts` no se toca.
-16. **R11 al pie de la letra pone los bloques de combustible en «intermedia»**: tienen plano
-    publicado, aunque su vía sea comprar. Pendiente de que RoGiz7 diga si van a materia prima.
 
-En el motor NUEVO ya no pasan el 9 (los 40 ciclos: R13 no los despliega, y se marcan) ni el 10 en
-Pedidos (el 15). En las pantallas viejas siguen igual.
+Vistos en la fase 1 (paso 2), tampoco tocados:
+
+16. **Una vía «fabricar» guardada desde Fabricación rompe el botón ↗ de la tabla de obtención de
+    Plan de producción**: `pedidosObtencion.tsx` no conoce esa vía (`VIA["fabricar"]` no existe) y al
+    pulsar revienta. Solo si ese tipo sale además como «falta» en el plan viejo. El fichero no se toca
+    en esta fase.
+17. **`get_skill_levels_all` (Rust) se salta en silencio al personaje sin token vivo.** La sección
+    nueva lo dice; el calendario de Plan de producción, no.
+18. **El stock de Plan de producción sigue dando cero en silencio si su lectura falla**
+    (`.catch(() => setStockRows([]))` en `pedidos.tsx`). La sección nueva no lo usa.
+19. **«Con plano te llega para N de M» solo sale con UN objetivo elegido**: R8 es por objetivo y en
+    «Todos juntos» no se suma (el «libre» lo comparten).
+20. **En «Todos juntos», un tipo que es el casco de un objetivo va con los cascos y sin selector de
+    vía**, aunque en otro objetivo sea un componente. Eligiendo ese otro objetivo, el selector sale.
+
+**Lo que esta fase ARREGLA en la sección NUEVA** (en las pantallas viejas sigue igual):
+- **El stock:** se distingue aquí · dentro de una nave · en otra estación, y lo montado en naves, las
+  naves ensambladas y lo que está en recuperación NO cuentan y se dice. Una lectura que falla o llega
+  incompleta ya no es un cero.
+- **Las vías:** `fabricar` y `reaccionar` despliegan su receta; sin plano tuyo la pieza sale «sin
+  decidir» con su «si la hicieras», en vez de pedirse entera o fabricarse a ME 0 sin decirlo.
+- **El 9** (los 40 ciclos: R13 no los despliega, y se marcan) **y el 10** (planos sin materiales, también
+  el 15 en Pedidos): el motor nuevo los calcula sin reventar.
 
 ## ▶ ANTES (02-12, noche) · Planetología 3B, «Quién puede hacerlo»: en local y SIN push; SIN ver en pantalla
 
