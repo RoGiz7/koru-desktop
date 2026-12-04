@@ -33,7 +33,7 @@ import { ADV_MASS_REACTIONS, MASS_REACTIONS, calcularRanuras, trabajosDeWip } fr
 import { calcularEnMarcha } from "./fabEnMarcha.ts";
 import { calcularPosible } from "./fabPosible.ts";
 import { calendarioDelPlan } from "./fabCalendario.ts";
-import { productosPedibles } from "./fabPedidos.ts";
+import { argsAsignar, productosPedibles } from "./fabPedidos.ts";
 import type { PedidosApi } from "./fabPlanVista";
 
 /** Un job sin entregar, tal como lo devuelve `orders_wip` (el mismo que usa Plan de producción). */
@@ -162,6 +162,14 @@ export function FabricacionSection({
     if (!r.ok) return false;
     // Rust borra también sus asignaciones: esos trabajos vuelven a automático.
     await Promise.all([recargarPedidos(), recargarAsignados()]);
+    return true;
+  }
+  /** De qué pedido es un trabajo (En marcha). `valor`: «auto», «0» o el id del pedido. Tras guardar
+   *  se releen las asignaciones, y el plan (que las usa) se rehace solo. */
+  async function asignarTrabajo(jobId: number, valor: string): Promise<boolean> {
+    const r = await escribir("order_job_set", () => invoke("order_job_set", argsAsignar(jobId, valor)));
+    if (!r.ok) return false;
+    await recargarAsignados();
     return true;
   }
 
@@ -531,6 +539,10 @@ export function FabricacionSection({
           setVista={setVista}
           posible={posible}
           onAbrir={abrirEnPlanDesde}
+          orders={orders ?? []}
+          asignados={asignados}
+          onAsignar={asignarTrabajo}
+          ocupado={ocupado}
           {...fichas}
         />
       )}

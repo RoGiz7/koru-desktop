@@ -4490,6 +4490,13 @@ const EN: Record<string, string> = {
   "No": "No",
   "El precio no se entiende: escribe un número, p. ej. 5,2b": "The price can't be read: type a number, e.g. 5.2b",
   "No se pudo guardar": "Couldn't save",
+  // Fase 4a: de qué pedido es un trabajo, en En marcha (src/fabEnMarchaVista.tsx).
+  "De qué pedido es": "Which order it's for",
+  "Si un trabajo era para otro pedido, cámbialo en su fila.": "If a job was for another order, change it on its row.",
+  "asignado a mano": "assigned by hand",
+  "cerrado": "closed",
+  "un pedido que ya no existe": "an order that no longer exists",
+  "su plan no lo usa": "its plan doesn't use it",
 };
 
 export function t(s: string, lang: Lang): string {

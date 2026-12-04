@@ -12227,6 +12227,9 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .fpl-objetivo-acciones .linklike:hover:not(:disabled) { color: var(--fg); }
 .fpl-objetivo-acciones .linklike:disabled { opacity: 0.5; cursor: default; }
 .fpl-cerrados { margin: 0 0 0.8rem; }
+/* En marcha: «Para: …» y el selector de pedido del trabajo, en la misma línea mientras quepan. */
+.fpl-para { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; }
+.fpl-para-sel { max-width: 18rem; }
 .fpl-cerrados > summary { cursor: pointer; color: var(--fg-muted-2); margin-bottom: 0.3rem; }
 /* El formulario común (src/pedidoForm.tsx) dentro de Fabricación: marco con la facción y colores del
    tema. En Plan de producción sigue con los suyos (`.ped-form`) hasta la 4f. */

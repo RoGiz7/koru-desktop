@@ -9,6 +9,12 @@
 //
 // ⚠️ Color: neutro. Verde solo en «Para recoger» (confirma que algo está listo: ESTILO, regla 1).
 //   Pausado NO es ámbar: no es un dato sin leer, es un estado (decidido el 04-12).
+//
+// Fase 4a: cada trabajo lleva su «Para: …» y un selector para decir de qué pedido es (antes, escondido
+// en el formulario de un pedido de Plan de producción). Se guarda con `order_job_set`, en la misma
+// tabla. La regla de qué dice «Para:», en `paraDe` (src/fabPedidos.ts): el plan manda; lo asignado
+// a un pedido cerrado no cuenta para nadie y se enseña tal cual, no como «sin objetivo».
+import { useState, type ReactNode } from "react";
 import { usePref } from "./usePref";
 import { tr } from "./i18n";
 import { fmtSp, typeIcon } from "./format";
@@ -21,6 +27,8 @@ import type { Posible } from "./fabPosible.ts";
 import { Instalaciones, SelectorVista, duracion, fechaCorta, runsTexto, type VistaFab } from "./fabPlanComun";
 import type { Facility } from "./fabCuenta.ts";
 import { ColaSiguiente } from "./fabCalendarioVista";
+import type { ProductionOrder } from "./pedidosPlan";
+import { aMano, asignacionDe, nombrePedido, opcionesAsignar, paraDe, valorAsignacion, type OpcionAsignar } from "./fabPedidos.ts";
 
 type Escala = "36h" | "7d" | "todo";
 const esEscala = (v: unknown): v is Escala => v === "36h" || v === "7d" || v === "todo";
@@ -51,6 +59,11 @@ export function FabEnMarchaVista(props: {
   posible: Posible | null;
   /** Abrir esta pieza en Plan (pulsar una fila de la cola). */
   onAbrir: (tid: number, orderId: number | null) => void;
+  /** Fase 4a: todos los pedidos, lo asignado a mano (null = aún no leído) y cómo guardarlo. */
+  orders: ProductionOrder[];
+  asignados: Map<number, number> | null;
+  onAsignar: (jobId: number, valor: string) => Promise<boolean>;
+  ocupado: boolean;
 }) {
   const { vista, setVista } = props;
   const [escala, setEscala] = usePref<Escala>("koru-fab-escala", "36h", esEscala);
@@ -62,8 +75,33 @@ export function FabEnMarchaVista(props: {
   if (!em || !ranuras) return <p className="muted">{tr("Cargando…")}</p>;
   const c = em.cifras;
   const recoger = em.filas.filter((f) => f.situacion === "paraRecoger");
-  const para = (f: FilaEnMarcha) =>
-    !props.planListo ? "…" : f.objetivos.length ? `${tr("Para")}: ${f.objetivos.map(props.nombreObjetivo).join(", ")}` : tr("Sin objetivo");
+  const para = (f: FilaEnMarcha) => {
+    if (!props.planListo || !props.asignados) return "…";
+    const a = asignacionDe(f.jobId, props.asignados, props.orders);
+    const p = paraDe(f.objetivos, a);
+    const txt =
+      p.tipo === "plan"
+        ? `${tr("Para")}: ${p.ids.map(props.nombreObjetivo).join(", ")}`
+        : p.tipo === "cerrado"
+          ? `${tr("Para")}: ${p.order ? `${nombrePedido(p.order, tr("pedido propio"), props.nombre)} (${tr("cerrado")})` : tr("un pedido que ya no existe")}`
+          : p.tipo === "noLoUsa"
+            ? `${tr("Para")}: ${nombrePedido(p.order, tr("pedido propio"), props.nombre)} (${tr("su plan no lo usa")})`
+            : p.tipo === "ninguno"
+              ? tr("De ningún pedido")
+              : tr("Sin objetivo");
+    return aMano(a) ? `${txt} · ${tr("asignado a mano")}` : txt;
+  };
+  const selector = (f: FilaEnMarcha) =>
+    props.asignados ? (
+      <SelectorPedido
+        jobId={f.jobId}
+        asignados={props.asignados}
+        orders={props.orders}
+        nombre={props.nombre}
+        onAsignar={props.onAsignar}
+        ocupado={props.ocupado}
+      />
+    ) : null;
 
   const cupo = (k: "fabricacion" | "reaccion") => `${fmtSp(c.libres[k].libres)} ${tr("de")} ${fmtSp(c.libres[k].total)}`;
 
@@ -145,6 +183,7 @@ export function FabEnMarchaVista(props: {
               nombre={props.nombre}
               nombreObjetivo={props.nombreObjetivo}
               para={para}
+              selector={selector}
             />
           ))}
         </>
@@ -181,7 +220,11 @@ export function FabEnMarchaVista(props: {
                       <Situacion f={f} />
                     </td>
                     <td className="small">{f.fin != null ? fechaCorta(f.fin) : "—"}</td>
-                    <td className="small">{para(f)}</td>
+                    <td className="small">
+                      <span className="fpl-para">
+                        {para(f)} {selector(f)}
+                      </span>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -205,9 +248,60 @@ export function FabEnMarchaVista(props: {
       />
 
       <p className="muted small">
-        {tr("Koru lo lee solo de tus personajes: un trabajo que lanzas en el juego aparece aquí y se descuenta del plan sin que marques nada.")}
+        {tr("Koru lo lee solo de tus personajes: un trabajo que lanzas en el juego aparece aquí y se descuenta del plan sin que marques nada.")}{" "}
+        {tr("Si un trabajo era para otro pedido, cámbialo en su fila.")}
       </p>
     </>
+  );
+}
+
+/** De qué pedido es un trabajo: automático, cada pedido activo (en el orden del plan), «de ningún
+ *  pedido», y el cerrado si es el que tiene guardado. Al cambiarlo se guarda en el momento. */
+function SelectorPedido({
+  jobId,
+  asignados,
+  orders,
+  nombre,
+  onAsignar,
+  ocupado,
+}: {
+  jobId: number;
+  asignados: Map<number, number>;
+  orders: ProductionOrder[];
+  nombre: (t: number) => string;
+  onAsignar: (jobId: number, valor: string) => Promise<boolean>;
+  ocupado: boolean;
+}) {
+  const [guardando, setGuardando] = useState(false);
+  const actual = asignacionDe(jobId, asignados, orders);
+  const texto = (o: OpcionAsignar) =>
+    o.tipo === "auto"
+      ? tr("Automático")
+      : o.tipo === "ninguno"
+        ? tr("De ningún pedido")
+        : o.order
+          ? `${nombrePedido(o.order, tr("pedido propio"), nombre)}${o.cerrado ? ` (${tr("cerrado")})` : ""}`
+          : tr("un pedido que ya no existe");
+  return (
+    <select
+      className="small fpl-para-sel"
+      value={valorAsignacion(actual)}
+      disabled={guardando || ocupado}
+      aria-label={tr("De qué pedido es")}
+      onChange={async (e) => {
+        setGuardando(true);
+        // Si falla, la sección lo dice en su franja y el selector vuelve a lo guardado (su valor
+        // sale de lo leído, no de lo elegido).
+        await onAsignar(jobId, e.target.value);
+        setGuardando(false);
+      }}
+    >
+      {opcionesAsignar(orders, actual).map((o) => (
+        <option key={o.valor} value={o.valor}>
+          {texto(o)}
+        </option>
+      ))}
+    </select>
   );
 }
 
@@ -258,6 +352,7 @@ function FilaPersonaje({
   nombre,
   nombreObjetivo,
   para,
+  selector,
 }: {
   r: RanurasPj;
   filas: FilaEnMarcha[];
@@ -267,6 +362,7 @@ function FilaPersonaje({
   nombre: (t: number) => string;
   nombreObjetivo: (orderId: number | null) => string;
   para: (f: FilaEnMarcha) => string;
+  selector: (f: FilaEnMarcha) => ReactNode;
 }) {
   const res = resumenRanuras(r, filas);
   // La escala: 36 h, 7 días o hasta lo último que se pinta (como poco una hora).
@@ -285,7 +381,7 @@ function FilaPersonaje({
         <div className="fpl-linea" key={f.jobId}>
           <span className="fpl-linea-que small">
             <img src={typeIcon(f.tid, 32)} alt="" width={18} height={18} /> {nombre(f.tid)} · {fmtSp(f.unidades)}
-            <span className="muted"> · {para(f)}</span>
+            <span className="muted"> · {para(f)}</span> {selector(f)}
             {f.situacion !== "enMarcha" && (
               <>
                 {" · "}
