@@ -91,6 +91,57 @@ export function viaPorDefecto(
   return "comprar";
 }
 
+/** Lo que hace falta para saber cuánto dura un trabajo: la actividad, cuántas runs, el TE del plano
+ *  (0 en reacciones) y el factor de tiempo de la ficha (`timeFor` al fabricar, `reactBonosFor().time`
+ *  al reaccionar; 1 sin ficha). Lo arma `recetaTrabajo`. */
+export type RecetaTrabajo = {
+  como: "fabricar" | "reaccionar";
+  act: BpAct;
+  runs: number;
+  te: number;
+  factorTiempo: number;
+};
+
+/** La receta de trabajo de un tipo por una vía, con las MISMAS piezas que usa el motor (el plano o la
+ *  fórmula publicados, su categoría y grupo de `bp_tree`, el TE de tu plano). Vale para la vía que
+ *  la pieza usa y para la que no (la de `siLaHicieras`). null si esa vía no tiene receta. */
+export function recetaTrabajo(
+  tid: number,
+  como: "fabricar" | "reaccionar",
+  runs: number,
+  ctx: Pick<FabPlanInput, "ind" | "tree" | "bpByProduct" | "reactByProduct" | "owned" | "timeFor" | "reactBonosFor">,
+): RecetaTrabajo | null {
+  const id = (como === "fabricar" ? ctx.bpByProduct : ctx.reactByProduct).get(tid);
+  if (id == null) return null;
+  const act = como === "fabricar" ? ctx.ind[id]?.m : ctx.ind[id]?.r;
+  if (!act) return null;
+  const [cat, grp] = ctx.tree?.bp[String(id)] ?? [null, null];
+  if (como === "fabricar")
+    return { como, act, runs, te: ctx.owned.get(Number(id))?.te ?? 0, factorTiempo: ctx.timeFor(cat, grp) };
+  return { como, act, runs, te: 0, factorTiempo: ctx.reactBonosFor ? ctx.reactBonosFor(grp).time : 1 };
+}
+
+/** R9, personaje a personaje: quién puede lanzar ese trabajo (cumple TODAS las skills de la receta),
+ *  del más rápido al más lento, con lo que tardaría cada uno. El primero es el que usa el motor: su
+ *  duración es la de `trabajoSeg`, BIT A BIT (misma cuenta y en el mismo orden; la prueba lo exige).
+ *  Vacío = nadie puede. A igual duración, en el orden en que llegan. */
+export function quienPuede<C extends { levels: Record<number, number> }>(
+  r: RecetaTrabajo,
+  personajes: C[],
+): { personaje: C; seg: number }[] {
+  const req = r.act.sk ?? [];
+  const out: { personaje: C; seg: number }[] = [];
+  for (const c of personajes) {
+    if (!req.every(([s, l]) => (c.levels[s] ?? 0) >= l)) continue;
+    const seg =
+      r.como === "fabricar"
+        ? r.act.t * r.runs * (1 - r.te / 100) * skillFactor(c) * r.factorTiempo
+        : duracionReaccion(r.act, r.runs, [c], { time: r.factorTiempo }).s;
+    out.push({ personaje: c, seg });
+  }
+  return out.sort((a, b) => a.seg - b.seg);
+}
+
 export type FabPlanInput = {
   /** Los pedidos de hoy (`production_order`). Entran los activos, en el orden de `sortOrders`. */
   orders: ProductionOrder[];
@@ -176,9 +227,15 @@ export type Pieza = {
   pedidaPor: { tid: number; qty: number }[];
 };
 
-/** R8 · Lo que pediría hacer una pieza sin decidir. No cambia el plan. Un solo nivel. */
+/** R8 · Lo que pediría hacer una pieza que podría desplegar y no despliega: las sin decidir y,
+ *  desde la fase 2, también las que tienen plano o fórmula y otra vía (comprar, minar…), siempre
+ *  que les falte algo. No cambia el plan. Un solo nivel. */
 export type SiLaHicieras = {
   como: "fabricar" | "reaccionar";
+  /** ¿El plano o la fórmula es tuyo? Si no, fabricar va a ME 0 («estimado»). */
+  tuyo: boolean;
+  /** El ME con que se cuenta: el de tu plano, o 0. En reacciones, 0 (las fórmulas no tienen ME). */
+  me: number;
   runs: number;
   /** Para cuántas de esas runs te llega con lo que tienes libre (el mínimo, material a material). */
   runsConLoQueTienes: number;
@@ -575,20 +632,27 @@ export function fabPlan(inp: FabPlanInput): FabPlanResult {
     else libre.delete(t);
   }
 
-  // ---- R8 · «Si la hicieras», para cada pieza SIN DECIDIR a la que le falta algo. Un nivel.
+  // ---- R8 · «Si la hicieras», para cada pieza que PODRÍA desplegar (tiene plano o fórmula) y no
+  // despliega —sin decidir, o con otra vía: comprar, minar…— y a la que le falta algo. Un nivel.
+  // (Hasta la fase 2, solo las sin decidir: la pieza abierta necesita comparar «Comprar» con
+  // «Fabricar», y para eso hace falta la cuenta de la vía que NO se ha elegido.)
   for (const o of objetivos)
     for (const p of o.piezas) {
-      if (p.via !== SIN || p.falta <= 0) continue;
+      if (despliega(p.via) || p.falta <= 0) continue;
+      if (!bpByProduct.has(p.tid) && !reactByProduct.has(p.tid)) continue;
       const como: "fabricar" | "reaccionar" = bpByProduct.has(p.tid) ? "fabricar" : "reaccionar";
       const a = actividad(p.tid, como);
       if (!a) continue;
       const [cat, grp] = tree?.bp[String(a.receta)] ?? [null, null];
-      // Fabricando: a ME 0 con los bonos de la ficha (el plano no es tuyo). Reaccionando: con los
-      // de la refinería. Es la misma cuenta que haría el plan si se eligiera esa vía.
+      const mio = owned.get(a.receta);
+      const me = como === "fabricar" && mio ? mio.me : 0;
+      // Fabricando: con tu ME si el plano es tuyo, a ME 0 si no, y los bonos de la ficha.
+      // Reaccionando: con los de la refinería. Es la misma cuenta que haría el plan si se eligiera
+      // esa vía.
       const pideCon =
         como === "fabricar"
           ? ((f: number) => (base: number, r: number) => matQty(base, r, f))(
-              matFactor(0, inp.bonosFor ? inp.bonosFor(cat, grp) : null),
+              matFactor(me, inp.bonosFor ? inp.bonosFor(cat, grp) : null),
             )
           : ((f: number) => (base: number, r: number) => Math.ceil(base * r * f))(
               inp.reactBonosFor ? inp.reactBonosFor(grp).mat : 1,
@@ -610,7 +674,7 @@ export function fabPlan(inp: FabPlanInput): FabPlanResult {
         if (llega(mid)) lo = mid;
         else hi = mid - 1;
       }
-      o.siLaHicieras.set(p.tid, { como, runs, runsConLoQueTienes: lo, materiales });
+      o.siLaHicieras.set(p.tid, { como, tuyo: mio != null, me, runs, runsConLoQueTienes: lo, materiales });
     }
 
   // ---- R14 · Todos juntos.

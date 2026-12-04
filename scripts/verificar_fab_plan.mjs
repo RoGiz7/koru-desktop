@@ -8,6 +8,8 @@
 //      por estado, «como mínimo», quién no puede lanzar qué y «si la hicieras». Las entradas son
 //      inventadas (stock, trabajos y personajes); la receta es la del catálogo. Copiadas aquí como
 //      literales: el JSON original vive en documentacion/ y no sube.
+//      Fase 2: A14 «si la hicieras» de las trece que podrían desplegar (fab-plan-caso-nyx-fase2.json)
+//      y A15 `quienPuede`, cuyo primero tiene que dar `trabajoSeg` bit a bit.
 //   B) Casos pequeños con un catálogo inventado (typeIDs 9xxx que no existen), uno por regla.
 //   C) R15 — con las vías sin tocar, el motor da lo mismo que el plan de hoy (`planOrders`), sobre
 //      el catálogo ENTERO: cada producto con plano publicado, con todos sus planos tuyos a ME 10 y
@@ -149,6 +151,24 @@ const NYX_SI_LA_HICIERAS = {
   57454: {"como":"reaccionar","runs":16,"runsConLoQueTienes":0,"materiales":[[4312,78,0,78],[16633,31156,520000,0],[16634,31156,410000,0]]},
   57472: {"como":"fabricar","runs":56,"runsConLoQueTienes":0,"materiales":[[57456,527,0,527],[57457,527,75,452],[57461,2106,0,2106],[57468,56,0,56]]},
 };
+// Fase 2 (1a): «si la hicieras» de TODA pieza que podría desplegar y no despliega y a la que le
+// falta algo: las dos sin decidir y once con otra vía (comprar). `via` es la de la pieza; `tuyo` y
+// `me`, los del plano o la fórmula con que se haría. Del caso fijo fab-plan-caso-nyx-fase2.json.
+const NYX_SI_LA_HICIERAS_F2 = {
+  4312: {"como":"fabricar","via":"comprar","tuyo":true,"me":10,"runs":16,"runsConLoQueTienes":0,"materiales":[[9848,16,0,16],[44,55,0,55],[3689,55,0,55],[9832,122,0,122],[16275,271,0,271],[3683,298,0,298],[16272,2302,0,2302],[16273,4739,0,4739],[17887,6092,0,6092]]},
+  30303: {"como":"reaccionar","via":"comprar","tuyo":false,"me":0,"runs":39,"runsConLoQueTienes":0,"materiales":[[4312,190,0,190],[30371,3798,0,3798],[30370,7595,0,7595],[34,37971,20459468,0]]},
+  30304: {"como":"reaccionar","via":"comprar","tuyo":false,"me":0,"runs":45,"runsConLoQueTienes":0,"materiales":[[4246,220,887,0],[30371,4382,0,4382],[30370,13144,0,13144],[35,35050,57914363,0]]},
+  30305: {"como":"reaccionar","via":"comprar","tuyo":false,"me":0,"runs":190,"runsConLoQueTienes":0,"materiales":[[4246,925,887,38],[30371,18499,0,18499],[30372,18499,0,18499],[36,110991,5859468,0]]},
+  30306: {"como":"reaccionar","via":"comprar","tuyo":false,"me":0,"runs":70,"runsConLoQueTienes":0,"materiales":[[4246,341,887,0],[30372,6816,0,6816],[30373,6816,0,6816],[37,20446,0,20446]]},
+  30307: {"como":"reaccionar","via":"comprar","tuyo":false,"me":0,"runs":93,"runsConLoQueTienes":0,"materiales":[[4312,453,0,453],[30372,9055,0,9055],[30374,9055,0,9055],[38,18109,316516,0]]},
+  30308: {"como":"reaccionar","via":"comprar","tuyo":false,"me":0,"runs":48,"runsConLoQueTienes":0,"materiales":[[4247,234,5648,0],[39,1169,0,1169],[30373,4674,0,4674],[30375,4674,0,4674]]},
+  30309: {"como":"reaccionar","via":"comprar","tuyo":false,"me":0,"runs":273,"runsConLoQueTienes":0,"materiales":[[4051,1329,2400,0],[30375,26580,0,26580],[30376,26580,0,26580],[38,106318,316516,0]]},
+  30310: {"como":"reaccionar","via":"comprar","tuyo":false,"me":0,"runs":139,"runsConLoQueTienes":0,"materiales":[[4051,677,2400,0],[39,4060,0,4060],[30376,13534,0,13534],[30377,13534,0,13534]]},
+  30311: {"como":"reaccionar","via":"comprar","tuyo":false,"me":0,"runs":152,"runsConLoQueTienes":0,"materiales":[[4247,740,5648,0],[40,11839,0,11839],[30374,14799,0,14799],[30378,14799,0,14799]]},
+  57454: {"como":"reaccionar","via":"sin","tuyo":false,"me":0,"runs":16,"runsConLoQueTienes":0,"materiales":[[4312,78,0,78],[16633,31156,520000,0],[16634,31156,410000,0]]},
+  57472: {"como":"fabricar","via":"sin","tuyo":false,"me":0,"runs":56,"runsConLoQueTienes":0,"materiales":[[57456,527,0,527],[57457,527,75,452],[57461,2106,0,2106],[57468,56,0,56]]},
+  57489: {"como":"fabricar","via":"comprar","tuyo":true,"me":10,"runs":1,"runsConLoQueTienes":0,"materiales":[[57442,9,0,9],[57444,9,0,9],[57451,9,0,9],[57483,9,0,9],[57449,17,0,17],[57482,64,0,64],[57458,127,0,127],[2346,2539,0,2539],[9842,12692,13062,0]]},
+};
 // ---------------------------------------------------------------------------------------------
 
 const ficha = (f) => ({
@@ -262,7 +282,13 @@ function bateria(F) {
     const ccr = pz(nyx, 57487);
     caso("A5", "Capital Core Temperature Regulator: nadie puede lanzarlo; pide Advanced Industry V, Hydromagnetic Physics V y Mechanical Engineering V",
       ccr?.trabajoSeg === null && isDeepStrictEqual(ccr.pideSkills, [[3388, 5], [11443, 5], [11452, 5]]) && nyx.sinLanzar === 1);
-    const sl = Object.fromEntries([...nyx.siLaHicieras].map(([t, s]) => [t, { ...s, materiales: s.materiales.map((m) => [m.tid, m.pide, m.libre, m.faltaria]) }]));
+    // ⚠️ Desde la fase 2 el mapa tiene más entradas y dos campos más (A14): A6 mira lo mismo que
+    //   miraba, las dos sin decidir con sus campos de la fase 1, sin cambiar ningún número esperado.
+    const sl = Object.fromEntries(
+      [...nyx.siLaHicieras]
+        .filter(([t]) => pz(nyx, t)?.via === "sin")
+        .map(([t, s]) => [t, { como: s.como, runs: s.runs, runsConLoQueTienes: s.runsConLoQueTienes, materiales: s.materiales.map((m) => [m.tid, m.pide, m.libre, m.faltaria]) }]),
+    );
     caso("A6", "«si la hicieras» de las dos sin decidir, exacto (libre: solo stock físico)",
       isDeepStrictEqual(sl, NYX_SI_LA_HICIERAS));
     // Las cinco filas con la cuenta a mano del brief, explícitas.
@@ -291,6 +317,40 @@ function bateria(F) {
     const r = F.fabPlan(entradaNyx(new Map([[21017, { montado: 30 }], [36, { recuperacion: 5e6 }], [57456, { ensambladas: 9999 }]]))).objetivos[0];
     const resumen = (o) => o.piezas.map((p) => PIEZA_CAMPOS.map((k) => p[k]));
     return nyx && isDeepStrictEqual(resumen(r), resumen(nyx)) && isDeepStrictEqual(pz(r, 21017).noCuenta, { montado: 30, ensambladas: 0, recuperacion: 0 });
+  });
+
+  // A14 · Fase 2 (1a): «si la hicieras» también de las que tienen plano o fórmula y otra vía. Las
+  //       trece, exactas: la vía de la pieza, si la receta es tuya y con qué ME, runs, para cuántas
+  //       llega y cada material.
+  if (nyx) {
+    const sl2 = Object.fromEntries(
+      [...nyx.siLaHicieras].map(([t, s]) => [t, { como: s.como, via: pz(nyx, t)?.via, tuyo: s.tuyo, me: s.me, runs: s.runs, runsConLoQueTienes: s.runsConLoQueTienes, materiales: s.materiales.map((m) => [m.tid, m.pide, m.libre, m.faltaria]) }]),
+    );
+    caso("A14", "«si la hicieras» de las trece que podrían desplegar y no despliegan, exacto (Oxygen Fuel Block a ME 10, tuyo)",
+      isDeepStrictEqual(sl2, NYX_SI_LA_HICIERAS_F2));
+  }
+  // A15 · Fase 2 (1b): `quienPuede`. Para cada pieza con runs, el primero da trabajoSeg BIT A BIT;
+  //       sin nadie apto, vacío. Y sirve para la receta que la pieza NO usa (la de «si la hicieras»).
+  intenta("A15", "quién puede: el primero da trabajoSeg exacto en las 70 piezas; vacío donde nadie puede; ordenado; vale para «si la hicieras»", () => {
+    if (!nyx) return false;
+    const ent = entradaNyx();
+    let todas = true;
+    let conRuns = 0;
+    for (const p of nyx.piezas) {
+      if (p.runs <= 0) continue;
+      conRuns++;
+      const q = F.quienPuede(F.recetaTrabajo(p.tid, p.via, p.runs, ent), ent.chars);
+      if (p.trabajoSeg == null ? q.length !== 0 : !(q.length > 0 && q[0].seg === p.trabajoSeg)) todas = false;
+      for (let i = 1; i < q.length; i++) if (q[i].seg < q[i - 1].seg) todas = false;
+    }
+    // Capital Armor Plates pide Capital Ship Construction I (22242): la pueden los dos primeros, no
+    // el tercero, y el primero (Industry V, Advanced Industry V) es el más rápido. La Oxy-Organic
+    // (sin decidir, se haría reaccionando) solo los dos con Reactions, el de nivel 5 primero.
+    const plates = F.quienPuede(F.recetaTrabajo(21017, "fabricar", 24, ent), ent.chars);
+    const s = nyx.siLaHicieras.get(57454);
+    const oxy = F.quienPuede(F.recetaTrabajo(57454, s.como, s.runs, ent), ent.chars);
+    return todas && conRuns > 10 && plates.length === 2 && plates[0].personaje === ent.chars[0] && plates[1].personaje === ent.chars[1] &&
+      oxy.length === 2 && oxy[0].personaje.levels[45746] === 5 && oxy[1].personaje.levels[45746] === 4 && oxy[0].seg < oxy[1].seg;
   });
 
   // ---------- B) casos pequeños ----------
@@ -341,7 +401,7 @@ function bateria(F) {
     })).objetivos[0];
     const s6 = o.siLaHicieras.get(9006);
     return pz(o, 9006).via === "sin" && pz(o, 9006).estado === "sin" && pz(o, 9004).via === "sin" && !pz(o, 34) &&
-      isDeepStrictEqual(s6, { como: "fabricar", runs: 2, runsConLoQueTienes: 0, materiales: [{ tid: 34, pide: 14, libre: 20, faltaria: 0 }, { tid: 35, pide: 6, libre: 0, faltaria: 6 }] }) &&
+      isDeepStrictEqual({ como: s6.como, runs: s6.runs, runsConLoQueTienes: s6.runsConLoQueTienes, materiales: s6.materiales }, { como: "fabricar", runs: 2, runsConLoQueTienes: 0, materiales: [{ tid: 34, pide: 14, libre: 20, faltaria: 0 }, { tid: 35, pide: 6, libre: 0, faltaria: 6 }] }) &&
       o.siLaHicieras.get(9004)?.como === "reaccionar" && o.siLaHicieras.get(9004).materiales[0].pide === 100;
   });
   // B6 · R4: asignados a este pedido → aquí → nave → fuera → en marcha sin dueño → falta.
@@ -570,7 +630,14 @@ const CAMBIOS = [
   ["B1", "redondear las runs por rama en vez de por tipo", [["const runs = Math.ceil(falta / a.out);", POR_RAMA]]],
   ["A1", "aplicar a una reacción los bonos de fabricar", [["const fr = inp.reactBonosFor ? inp.reactBonosFor(grp).mat : 1;", "const fr = matFactor(0, inp.bonosFor ? inp.bonosFor(cat, grp) : null);"]]],
   ["B4", "usar un ME de plano en una pieza sin plano (fabricar elegido)", [["p.me = ob?.me ?? 0;", "p.me = ob?.me ?? 10;"]]],
-  ["A6", "usar un ME de plano en «si la hicieras»", [["matFactor(0, inp.bonosFor ? inp.bonosFor(cat, grp) : null),", "matFactor(10, inp.bonosFor ? inp.bonosFor(cat, grp) : null),"]]],
+  ["A6", "usar un ME de plano en «si la hicieras»", [["const me = como === \"fabricar\" && mio ? mio.me : 0;", "const me = 10;"]]],
+  // Fase 2, paso 1:
+  ["A14", "«si la hicieras» solo de las sin decidir (como en la fase 1)", [["if (despliega(p.via) || p.falta <= 0) continue;", "if (p.via !== SIN || p.falta <= 0) continue;"]]],
+  ["A14", "«si la hicieras» siempre a ME 0, aunque el plano sea tuyo", [["const me = como === \"fabricar\" && mio ? mio.me : 0;", "const me = 0;"]]],
+  ["A15", "quién puede: del más lento al más rápido", [["return out.sort((a, b) => a.seg - b.seg);", "return out.sort((a, b) => b.seg - a.seg);"]]],
+  ["A15", "quién puede: sin mirar las skills", [["    if (!req.every(([s, l]) => (c.levels[s] ?? 0) >= l)) continue;\n", ""]]],
+  ["A15", "quién puede: sin el TE del plano", [["r.act.t * r.runs * (1 - r.te / 100) * skillFactor(c)", "r.act.t * r.runs * skillFactor(c)"]]],
+  ["A15", "receta de trabajo: sin el factor de tiempo de la ficha", [["factorTiempo: ctx.timeFor(cat, grp) };", "factorTiempo: 1 };"]]],
   ["B2", "no devolver el sobrante al stock", [["aqui.set(t, (aqui.get(t) ?? 0) + p.sobra);", ""]]],
   // Más, una por regla.
   ["A6", "contar los sobrantes como libres", [["const l = (libre.get(t) ?? 0) - q;", "const l = libre.get(t) ?? 0;"]]],
