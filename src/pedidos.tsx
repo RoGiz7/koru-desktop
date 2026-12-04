@@ -16,8 +16,6 @@ import { fmtIsk, fmtSp, typeIcon } from "./format";
 import { Kpi } from "./charts";
 import { loadJson } from "./staticJson";
 import { loadNewEden } from "./neweden";
-import { parseIskShorthand, iskCorto } from "./isk";
-import { AnclarPiloto } from "./notas";
 import { makeBonosFor, makeTimeFor, planoPorProducto } from "./fabCuenta.ts";
 import { stockTotal, stockEnInstalacion, type StockRow } from "./fabStock.ts";
 import {
@@ -31,6 +29,8 @@ import {
   type FechaPedido,
 } from "./pedidosCalendario";
 import { ObtencionBlock, Glifo, TID } from "./pedidosObtencion";
+import { FormPedido } from "./pedidoForm";
+import { ESTADOS, PEDIDO_VACIO, productosPedibles } from "./fabPedidos.ts";
 import type { Tab } from "./constants";
 import type { BpIndustry, BpTree, IndustryRigs, Facility } from "./fabCuenta.ts";
 import type { Blueprint } from "./types";
@@ -69,27 +69,8 @@ const PICK_KEY = "koru_bom_facility";
 /** P3: tamaño máximo de cada parte de un job largo, en horas (0 = no trocear). Preferencia. */
 const CHUNK_KEY = "koru_ped_trozo";
 
-const STATUS: { k: OrderStatus; label: string }[] = [
-  { k: "pending", label: "Pendiente" },
-  { k: "in_progress", label: "En curso" },
-  { k: "ready", label: "Listo" },
-  { k: "delivered", label: "Entregado" },
-  { k: "cancelled", label: "Cancelado" },
-];
-
-const VACIO: ProductionOrder = {
-  id: null,
-  client_name: "",
-  client_char_id: null,
-  product_type_id: 0,
-  product_name: "",
-  qty: 1,
-  due_date: null,
-  price: null,
-  priority: 0,
-  status: "pending",
-  note: null,
-};
+// Los estados, el pedido vacío y la lista de productos son los de src/fabPedidos.ts: los mismos que
+// usa Fabricación, que guarda en la misma tabla.
 
 /** Días hasta la fecha de entrega (negativo = pasada). null sin fecha. */
 function diasHasta(d: string | null): number | null {
@@ -132,6 +113,16 @@ export function PedidosSection({
     }
   });
   const [form, setForm] = useState<ProductionOrder | null>(null);
+  // «Jobs y pedidos» del formulario abierto: lo que el piloto ha tocado, se guarda con el pedido.
+  const [cambios, setCambios] = useState<Map<number, number | null>>(new Map());
+  // Cada apertura monta el formulario de nuevo: con «✎» en otro pedido sin cerrar el primero, el
+  // formulario seguía con lo escrito del anterior (su estado se lee de `inicial` solo al montarse).
+  const [nForm, setNForm] = useState(0);
+  const abrirForm = (o: ProductionOrder) => {
+    setForm(o);
+    setCambios(new Map());
+    setNForm((x) => x + 1);
+  };
   const [abierto, setAbierto] = useState<Set<number>>(new Set());
   const [error, setError] = useState("");
   // P3 — calendario: skills de todos tus personajes, jobs de fabricación en marcha y el troceo.
@@ -208,14 +199,7 @@ export function PedidosSection({
   }, [ind]);
 
   // Lo que se puede pedir: todo producto con plano publicado.
-  const productos = useMemo(
-    () =>
-      [...bpByProduct.keys()]
-        .map((tid) => ({ tid, n: names.get(tid) ?? "" }))
-        .filter((p) => p.n)
-        .sort((a, b) => a.n.localeCompare(b.n)),
-    [bpByProduct, names],
-  );
+  const productos = useMemo(() => productosPedibles(bpByProduct, names), [bpByProduct, names]);
 
   // Tus planos: mejor ME por plano; si alguno es original, sin límite de runs; si no, la suma de
   // las runs que te quedan en las copias.
@@ -457,7 +441,7 @@ export function PedidosSection({
             ))}
           </select>
         </label>
-        <button className="pp-add" onClick={() => setForm({ ...VACIO })} disabled={!ind}>
+        <button className="pp-add" onClick={() => abrirForm({ ...PEDIDO_VACIO })} disabled={!ind}>
           ＋ {tr("Nuevo pedido")}
         </button>
       </div>
@@ -469,22 +453,28 @@ export function PedidosSection({
 
       {form && (
         <FormPedido
+          key={nForm}
           inicial={form}
           productos={productos}
-          trabajos={
-            form.id == null
-              ? []
-              : trabajos.filter(
+          extra={
+            form.id != null && (
+              <JobsDelPedido
+                orderId={form.id}
+                trabajos={trabajos.filter(
                   (t) =>
                     t.tid === form.product_type_id ||
                     t.owner === form.id ||
                     (planDe.get(form.id!)?.enMarcha.some((x) => x.jobId === t.jobId) ?? false),
-                )
+                )}
+                pedidos={orders ?? []}
+                nameOf={nameOf}
+                cambios={cambios}
+                setCambios={setCambios}
+              />
+            )
           }
-          pedidos={orders ?? []}
-          nameOf={nameOf}
           onCancel={() => setForm(null)}
-          onSave={async (o, cambios) => {
+          onSave={async (o) => {
             if (cambios.size > 0) {
               try {
                 for (const [jobId, orderId] of cambios) await invoke("order_job_set", { jobId, orderId });
@@ -584,13 +574,13 @@ export function PedidosSection({
                       value={o.status}
                       onChange={(e) => guardar({ ...o, status: e.target.value as OrderStatus })}
                     >
-                      {STATUS.map((s) => (
+                      {ESTADOS.map((s) => (
                         <option key={s.k} value={s.k}>
                           {tr(s.label)}
                         </option>
                       ))}
                     </select>
-                    <button className="pp-add small" onClick={() => setForm({ ...o })}>
+                    <button className="pp-add small" onClick={() => abrirForm({ ...o })}>
                       ✎
                     </button>
                     <button className="pp-add small" onClick={() => borrar(o)}>
@@ -710,7 +700,7 @@ export function PedidosSection({
                     <img className="kind-glyph" src={typeIcon(o.product_type_id, 32)} alt="" /> {o.product_name} ×{fmtSp(o.qty)}
                   </td>
                   <td className="small">{o.client_name || tr("pedido propio")}</td>
-                  <td className="small">{tr(STATUS.find((s) => s.k === o.status)?.label ?? o.status)}</td>
+                  <td className="small">{tr(ESTADOS.find((s) => s.k === o.status)?.label ?? o.status)}</td>
                   <td className="small">{o.price != null ? fmtIsk(o.price) : ""}</td>
                   <td>
                     <select
@@ -718,7 +708,7 @@ export function PedidosSection({
                       value={o.status}
                       onChange={(e) => guardar({ ...o, status: e.target.value as OrderStatus })}
                     >
-                      {STATUS.map((s) => (
+                      {ESTADOS.map((s) => (
                         <option key={s.k} value={s.k}>
                           {tr(s.label)}
                         </option>
@@ -1015,30 +1005,26 @@ function TablaTipos({
   );
 }
 
-function FormPedido({
-  inicial,
-  productos,
+/** «Jobs y pedidos»: de qué pedido es cada job, dentro del formulario de Plan de producción. Es su
+ *  única forma de asignar hasta la 4f (en Fabricación vive en En marcha, fila a fila); va en la
+ *  ranura `extra` del formulario común (src/pedidoForm.tsx). Los cambios se guardan con el pedido. */
+function JobsDelPedido({
+  orderId,
   trabajos,
   pedidos,
   nameOf,
-  onCancel,
-  onSave,
+  cambios,
+  setCambios,
 }: {
-  inicial: ProductionOrder;
-  productos: { tid: number; n: string }[];
+  orderId: number;
   /** Jobs que tocan a este pedido (de su producto, ya asignados a él o que su plan usa). */
   trabajos: Trabajo[];
   pedidos: ProductionOrder[];
   nameOf: (tid: number) => string;
-  onCancel: () => void;
-  /** `cambios`: job → pedido (0 = ninguno, null = automático). Solo los que ha tocado. */
-  onSave: (o: ProductionOrder, cambios: Map<number, number | null>) => void;
+  /** job → pedido (0 = ninguno, null = automático). Solo los que ha tocado. */
+  cambios: Map<number, number | null>;
+  setCambios: (m: Map<number, number | null>) => void;
 }) {
-  const [o, setO] = useState<ProductionOrder>(inicial);
-  const [q, setQ] = useState(inicial.product_name);
-  const [precio, setPrecio] = useState(iskCorto(inicial.price));
-  const [anclar, setAnclar] = useState(false);
-  const [cambios, setCambios] = useState<Map<number, number | null>>(new Map());
   const [pjs, setPjs] = useState<Map<number, string>>(new Map());
   useEffect(() => {
     if (trabajos.length === 0) return;
@@ -1047,186 +1033,60 @@ function FormPedido({
       .catch(() => setPjs(new Map()));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trabajos.length > 0]);
-
-  const sugerencias = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (t.length < 2 || (o.product_type_id && o.product_name === q)) return [];
-    const empieza = productos.filter((p) => p.n.toLowerCase().startsWith(t));
-    const contiene = productos.filter((p) => !p.n.toLowerCase().startsWith(t) && p.n.toLowerCase().includes(t));
-    return [...empieza, ...contiene].slice(0, 12);
-  }, [q, productos, o.product_type_id, o.product_name]);
-
-  const precioNum = parseIskShorthand(precio);
-  const precioMal = precio.trim() !== "" && precioNum == null;
-  const valido = o.product_type_id > 0 && o.qty > 0 && !precioMal;
-
+  if (trabajos.length === 0) return null;
   return (
-    <div className="ped-form">
-      <h4>{o.id == null ? `＋ ${tr("Nuevo pedido")}` : `✎ ${tr("Editar pedido")}`}</h4>
-      <div className="ped-form-fila">
-        <label>
-          {tr("Producto")}
-          <input
-            type="search"
-            value={q}
-            placeholder={tr("Escribe el nombre (p. ej. Hammerhead II)")}
-            onChange={(e) => {
-              setQ(e.target.value);
-              setO({ ...o, product_type_id: 0, product_name: "" });
-            }}
-            autoFocus
-          />
-        </label>
-        {o.product_type_id > 0 && <img className="kind-glyph" src={typeIcon(o.product_type_id, 32)} alt="" />}
-        <label>
-          {tr("Cantidad")}
-          <input
-            type="number"
-            min={1}
-            value={o.qty}
-            onChange={(e) => setO({ ...o, qty: Math.max(1, Math.floor(Number(e.target.value) || 1)) })}
-            style={{ width: "6rem" }}
-          />
-        </label>
-      </div>
-      {sugerencias.length > 0 && (
-        <div className="ped-sug">
-          {sugerencias.map((p) => (
-            <button
-              key={p.tid}
-              className="linklike small"
-              onClick={() => {
-                setO({ ...o, product_type_id: p.tid, product_name: p.n });
-                setQ(p.n);
-              }}
-            >
-              <img className="kind-glyph" src={typeIcon(p.tid, 32)} alt="" /> {p.n}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="ped-form-fila">
-        <label>
-          {tr("Cliente")}
-          <input
-            type="text"
-            value={o.client_name}
-            placeholder={tr("vacío = pedido propio")}
-            onChange={(e) => setO({ ...o, client_name: e.target.value, client_char_id: null })}
-          />
-        </label>
-        {o.client_char_id != null ? (
-          <span className="small ped-si">
-            <img
-              className="ped-retrato"
-              src={`https://images.evetech.net/characters/${o.client_char_id}/portrait?size=32`}
-              alt=""
-            />{" "}
-            ✓ {tr("piloto comprobado")}
-          </span>
-        ) : (
-          <button className="pp-add small" onClick={() => setAnclar(!anclar)}>
-            🔎 {tr("Buscar piloto de EVE")}
-          </button>
-        )}
-      </div>
-      {anclar && o.client_char_id == null && (
-        <AnclarPiloto
-          onPick={(id, nombre) => {
-            setO({ ...o, client_char_id: id, client_name: nombre });
-            setAnclar(false);
-          }}
-        />
-      )}
-      <div className="ped-form-fila">
-        <label>
-          {tr("Fecha de entrega")}
-          <input
-            type="date"
-            value={o.due_date ?? ""}
-            onChange={(e) => setO({ ...o, due_date: e.target.value || null })}
-          />
-        </label>
-        <label>
-          {tr("Precio acordado")}
-          <input
-            type="text"
-            value={precio}
-            placeholder={tr("opcional, p. ej. 5,2b")}
-            onChange={(e) => setPrecio(e.target.value)}
-            className={precioMal ? "ped-mal" : ""}
-            style={{ width: "9rem" }}
-          />
-        </label>
-      </div>
-      <label className="ped-form-nota">
-        {tr("Nota")}
-        <input type="text" value={o.note ?? ""} onChange={(e) => setO({ ...o, note: e.target.value || null })} />
-      </label>
-      {o.id != null && trabajos.length > 0 && (
-        <div className="ped-form-jobs">
-          <p className="small">
-            <Glifo t={TID.fabricar} /> <b>{tr("Jobs y pedidos")}</b>
-          </p>
-          <p className="muted small">
-            {tr("Koru reparte cada job al pedido activo que antes lo necesita. Si un job era para otro pedido (o para ti), dilo aquí y deja de contar para este.")}
-          </p>
-          <table className="km-table cat-table">
-            <tbody>
-              {trabajos.map((t) => {
-                const actual = cambios.has(t.jobId) ? cambios.get(t.jobId) : t.owner;
-                const val = actual == null ? "auto" : String(actual);
-                const otros = pedidos.filter(
-                  (p) => p.id != null && p.id !== o.id && (p.product_type_id === t.tid || ACTIVE.includes(p.status)),
-                );
-                return (
-                  <tr key={t.jobId}>
-                    <td>
-                      <img className="kind-glyph" src={typeIcon(t.tid, 32)} alt="" /> {nameOf(t.tid)} ×{fmtSp(t.units)}
-                    </td>
-                    <td className="small muted">
-                      {t.entregado ? tr("entregado") : `${tr("acaba")} ${fechaCorta(t.fin)}`}
-                      {pjs.get(t.charId) ? ` · ${pjs.get(t.charId)}` : ""}
-                    </td>
-                    <td>
-                      <select
-                        className="small"
-                        value={val}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          const n = new Map(cambios);
-                          n.set(t.jobId, v === "auto" ? null : Number(v));
-                          setCambios(n);
-                        }}
-                      >
-                        <option value="auto">{tr("Automático")}</option>
-                        <option value={String(o.id)}>{tr("Este pedido")}</option>
-                        {otros.map((p) => (
-                          <option key={p.id!} value={String(p.id)}>
-                            {`${p.product_name} ×${p.qty}${p.client_name ? ` · ${p.client_name}` : ""} (${tr(
-                              STATUS.find((s) => s.k === p.status)?.label ?? "",
-                            )})`}
-                          </option>
-                        ))}
-                        <option value="0">{tr("De ningún pedido")}</option>
-                      </select>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <div className="ped-form-fila">
-        <button className="pp-add" disabled={!valido} onClick={() => onSave({ ...o, price: precioNum }, cambios)}>
-          💾 {tr("Guardar")}
-        </button>
-        <button className="pp-add" onClick={onCancel}>
-          {tr("Cancelar")}
-        </button>
-        {!o.product_type_id && <span className="muted small">{tr("Elige el producto de la lista")}</span>}
-      </div>
+    <div className="ped-form-jobs">
+      <p className="small">
+        <Glifo t={TID.fabricar} /> <b>{tr("Jobs y pedidos")}</b>
+      </p>
+      <p className="muted small">
+        {tr("Koru reparte cada job al pedido activo que antes lo necesita. Si un job era para otro pedido (o para ti), dilo aquí y deja de contar para este.")}
+      </p>
+      <table className="km-table cat-table">
+        <tbody>
+          {trabajos.map((t) => {
+            const actual = cambios.has(t.jobId) ? cambios.get(t.jobId) : t.owner;
+            const val = actual == null ? "auto" : String(actual);
+            const otros = pedidos.filter(
+              (p) => p.id != null && p.id !== orderId && (p.product_type_id === t.tid || ACTIVE.includes(p.status)),
+            );
+            return (
+              <tr key={t.jobId}>
+                <td>
+                  <img className="kind-glyph" src={typeIcon(t.tid, 32)} alt="" /> {nameOf(t.tid)} ×{fmtSp(t.units)}
+                </td>
+                <td className="small muted">
+                  {t.entregado ? tr("entregado") : `${tr("acaba")} ${fechaCorta(t.fin)}`}
+                  {pjs.get(t.charId) ? ` · ${pjs.get(t.charId)}` : ""}
+                </td>
+                <td>
+                  <select
+                    className="small"
+                    value={val}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      const n = new Map(cambios);
+                      n.set(t.jobId, v === "auto" ? null : Number(v));
+                      setCambios(n);
+                    }}
+                  >
+                    <option value="auto">{tr("Automático")}</option>
+                    <option value={String(orderId)}>{tr("Este pedido")}</option>
+                    {otros.map((p) => (
+                      <option key={p.id!} value={String(p.id)}>
+                        {`${p.product_name} ×${p.qty}${p.client_name ? ` · ${p.client_name}` : ""} (${tr(
+                          ESTADOS.find((s) => s.k === p.status)?.label ?? "",
+                        )})`}
+                      </option>
+                    ))}
+                    <option value="0">{tr("De ningún pedido")}</option>
+                  </select>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
