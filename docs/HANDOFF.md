@@ -7,8 +7,17 @@
 ## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 2: la pieza abierta y la vista Tablas. En local y SIN push; SIN ver en pantalla
 
 **Estado:** `documentacion/brief-fabricacion-2-pieza-y-tablas.md` (no sube), pasos 1 y 2, encima de
-`f37460e` (la fase 1, ya subida). Sin push. **Nadie la ha visto en pantalla todavía.** Rust, sin
-tocar. Industria, Plan de producción y el esquema de la BD, sin tocar.
+`f37460e` (la fase 1, ya subida). Sin push. Rust, sin tocar. Industria, Plan de producción y el
+esquema de la BD, sin tocar.
+
+**RoGiz7 la vio con su Nyx (04-12, 13:30):** las cuentas cuadran (runs, «lo que pediría», duración
+de la reacción, la lista de la compra suma lo que dice la cabecera). Pidió cuatro retoques de
+pantalla (sección «Visto en pantalla (04-12, 13:30)» del brief), hechos en `6b69ffb` y **SIN volver a
+ver**: «Solo el trabajo: los materiales van aparte» bajo el coste; Minar, Planetología y LP en un
+renglón «Otras vías» (salvo la vigente, que sigue en tarjeta); el precio por unidad con dos
+decimales por debajo de 1.000 ISK en la lista de la compra; y el total de m³ en «Hay que mover».
+Pendiente de RoGiz7: si el resumen y los objetivos se pliegan con una pieza abierta (no se ha
+tocado), y pegar «Copiar lista» en el juego.
 
 **Paso 1 — dos añadidos al motor (`src/fabPlan.ts`):**
 - **`siLaHicieras` ampliado (1a):** ya no es solo de las sin decidir, sino de TODA pieza con plano o
@@ -34,9 +43,12 @@ tocar. Industria, Plan de producción y el esquema de la BD, sin tocar.
   por etapa, lista de la compra con «Copiar lista» y lo que hay que mover.
 - **«Copiar lista» (nombre, tabulador, cantidad) NO está probado en el juego.** Lo prueba RoGiz7.
 
-**Deuda para la fase 4** (cuando se retire Plan de producción): las tarjetas Minar, Planetología y LP
-solo enlazan a su sección. Las estimaciones de `pedidosObtencion.tsx` (tu ritmo de minería por
-mena, lo que dan tus colonias, la mejor oferta de LP) no se han portado.
+**Deuda para la fase 4** (con Resultados, y cuando se retire Plan de producción):
+- Minar, Planetología y LP solo enlazan a su sección. Las estimaciones de `pedidosObtencion.tsx` (tu
+  ritmo de minería por mena, lo que dan tus colonias, la mejor oferta de LP) no se han portado.
+- **El coste COMPLETO de fabricar** (el trabajo + lo que te falte por comprar, a varios niveles). Hoy
+  la tarjeta da solo el del trabajo y lo dice; al lado de «Comprar», que sí es todo, se leía como si
+  fabricar costara treinta veces menos.
 
 **Visto en la fase 2 y no tocado:**
 - **`costeFabricar` y `costeReaccion` revientan con un plano sin materiales** (`act.in` sin
@@ -50,6 +62,14 @@ mena, lo que dan tus colonias, la mejor oferta de LP) no se han portado.
   (`toLocaleString`), no con el de Koru.
 - **Escape con un desplegable nativo abierto** depende del navegador: lo normal es que cierre el
   desplegable y no la pieza, pero no se ha visto.
+- **El formato de las cifras es de todo Koru y no casa entre sí**: punto decimal en ISK (`fmtIsk`:
+  «6.30 B», y desde los retoques «15.37» en el precio por unidad de la lista de la compra) y coma en
+  días y porcentajes («3,5 d», «4,52 %»). No se toca aquí.
+- **Una vía guardada que Koru no sabe contar (`traer`…) NO tiene tarjeta en la pieza abierta.** El
+  brief de los retoques da por hecho que «sigue como tarjeta con su texto de ahora», pero las
+  tarjetas salen de `viasValidas`, que no la incluye: hoy esa pieza no enseña ninguna tarjeta para
+  su vía vigente, y el texto de `TarjetaFuera` para ese caso nunca se pinta. Preguntado a RoGiz7
+  (04-12); no se ha tocado.
 
 ## ▶ ANTES (04-12) · Fabricación, fase 1, PASOS 1 y 2: el stock, el motor y la pestaña Plan. SUBIDA (`f37460e`)
 
