@@ -10,26 +10,25 @@ import { invoke } from "@tauri-apps/api/core";
 import { tr } from "./i18n";
 import { fmtIsk, fmtSp, typeIcon } from "./format";
 import { Kpi } from "./charts";
-import { Glifo, TID } from "./pedidosObtencion";
+import { Glifo } from "./pedidosObtencion";
 import { juntarObjetivos } from "./fabPlan.ts";
 import type { FabPlanResult, ObjetivoPlan, Pieza, SiLaHicieras } from "./fabPlan.ts";
 import { compraDelPlan, moverDelPlan, textoCompra } from "./fabListas.ts";
-import { BotonCopiar, Barra, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, dias, duracion, etapaTexto, familiaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
+import { BotonCopiar, Barra, FranjaHangares, Instalaciones, SelectorVista, type VistaFab, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, dias, duracion, etapaTexto, familiaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
 import type { Bonos, Facility, IndustryRigs } from "./fabCuenta.ts";
 import type { OwnedBp } from "./pedidosPlan";
 import type { FabStockFila } from "./fabStock.ts";
 import type { CharSkills, FalloStock } from "./fabricacion";
-import { usePref } from "./usePref";
 import { FabPiezaAbierta, type ContextoReceta } from "./fabPiezaAbierta";
 import { FabPlanTablas } from "./fabPlanTablas";
+import type { FechaObjetivo } from "./fabCalendario.ts";
+import { FechaObjetivoTexto } from "./fabCalendarioVista";
 import type { Tab } from "./constants";
 
 /** Para sacar solo los TIPOS de la compra (la clave de los precios), sin volúmenes. */
 const SIN_VOL: ReadonlyMap<number, number> = new Map();
 
 type Filtro = "todo" | "conseguir" | "sin" | "marcha" | "cubierto";
-type VistaFab = "visual" | "tablas";
-const esVista = (v: unknown): v is VistaFab => v === "visual" || v === "tablas";
 
 /** El contenedor que de verdad se desplaza (la app no desplaza `window`, sino su panel). */
 function contenedorScroll(el: HTMLElement | null): HTMLElement {
@@ -74,6 +73,13 @@ export function FabPlanVista(props: {
   ir: IndustryRigs | null;
   bonosFor: ((cat: number | null, grp: number | null) => Bonos) | null;
   chars: CharSkills[];
+  /** Visual / Tablas: lo guarda la sección, común a las tres pestañas (ver fabricacion.tsx). */
+  vista: VistaFab;
+  setVista: (v: VistaFab) => void;
+  /** La fecha de cada objetivo (`calendarioDelPlan`), en el orden del plan. null = aún no. */
+  fechas: FechaObjetivo[] | null;
+  /** Abrir esta pieza de este objetivo (desde Posible). `n` cambia en cada petición. */
+  abrirPieza: { tid: number; orderId: number | null; n: number } | null;
 }) {
   const { plan, stock, names, onIr } = props;
   const nombre = (t: number) => names.get(t) ?? `#${t}`;
@@ -89,7 +95,7 @@ export function FabPlanVista(props: {
     () => (elegido ? elegido.piezas : juntarObjetivos(objetivos)),
     [elegido, objetivos],
   );
-  const [vista, setVista] = usePref<VistaFab>("koru-fab-vista", "visual", esVista);
+  const { vista, setVista } = props;
   // La pieza abierta sustituye a las bandas (o a las tablas). Al volver, el plan queda como estaba:
   // mismo filtro y misma vista (son estado de aquí, no se tocan) y la misma altura de página.
   const [abierta, setAbierta] = useState<number | null>(null);
@@ -126,6 +132,16 @@ export function FabPlanVista(props: {
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [abierta]);
+  // Desde Posible: elegir su objetivo y abrir la pieza. Sin altura que volver a poner: no se viene
+  // de una altura de este plan.
+  useEffect(() => {
+    const a = props.abrirPieza;
+    if (!a) return;
+    if (a.orderId != null) setSel(a.orderId);
+    alturaPlan.current = null;
+    setAbierta(a.tid);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.abrirPieza?.n]);
   // «Ver lista» desde el resumen: es lo mismo que pulsar «Tablas» en el conmutador (la vista
   // guardada cambia), cierra la pieza abierta si la hay, y lleva la vista Y EL FOCO a esa tabla, para
   // que con teclado se llegue igual. Va DESPUÉS del efecto que repone la altura al cerrar la pieza:
@@ -171,19 +187,7 @@ export function FabPlanVista(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compra]);
 
-  // ---- La franja de los hangares: lo que no se leyó NO es un cero. ----
-  const franjaHangares = stock && (
-    <>
-      {!stock.listo && (
-        <div className="ko-franja">
-          {tr("Leyendo hangares")}: {fmtSp(stock.leidos)} {tr("de")} {fmtSp(stock.total)} {tr("personajes")}…
-        </div>
-      )}
-      <FranjaFallos fallos={stock.fallos.filter((f) => f.motivo === "error")} nombrePj={props.nombrePj} texto={tr("No se pudieron leer los hangares de")} />
-      <FranjaFallos fallos={stock.fallos.filter((f) => f.motivo === "incompleta")} nombrePj={props.nombrePj} texto={tr("Llegó incompleta la lectura de los hangares de")} />
-      <FranjaFallos fallos={stock.fallos.filter((f) => f.motivo === "permiso")} nombrePj={props.nombrePj} texto={tr("Sin permiso para leer los assets de")} />
-    </>
-  );
+  const franjaHangares = <FranjaHangares stock={stock} nombrePj={props.nombrePj} />;
 
   if (!plan) {
     return (
@@ -233,16 +237,7 @@ export function FabPlanVista(props: {
 
   return (
     <div ref={raiz}>
-      <div className="fpl-arriba">
-        <div className="seg">
-          <button className={vista === "visual" ? "active" : ""} onClick={() => setVista("visual")}>
-            {tr("Visual")}
-          </button>
-          <button className={vista === "tablas" ? "active" : ""} onClick={() => setVista("tablas")}>
-            {tr("Tablas")}
-          </button>
-        </div>
-      </div>
+      <SelectorVista vista={vista} setVista={setVista} />
       {franjaHangares}
       {!props.instalacionesConocidas && objetivos.length > 0 && (
         <p className="muted small">
@@ -356,42 +351,21 @@ export function FabPlanVista(props: {
             <TarjetaObjetivo key={o.order.id ?? o.order.product_type_id} o={o} activa={elegido === o} onClick={() => {
                 if (o.order.id != null) setSel(o.order.id);
                 setAbierta(null);
-              }} nombre={nombre} owned={props.owned} />
+              }} nombre={nombre} owned={props.owned} fecha={props.fechas?.[objetivos.indexOf(o)]} skillNames={props.skillNames} />
           ))}
         </div>
       )}
 
       {/* ---- Instalaciones ---- */}
-      <div className="fpl-instalaciones">
-        <label className="small">
-          <Glifo t={TID.fabricar} /> {tr("Fabricar en")}{" "}
-          <select value={props.fab?.id ?? 0} onChange={(e) => props.onFab(Number(e.target.value))}>
-            <option value={0}>{tr("— sin instalación (solo ME) —")}</option>
-            {props.fabricas.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {/* Sin ninguna ficha con reactor, el selector no se enseña: no habría nada que elegir. */}
-        {props.reactores.length > 0 && (
-          <label className="small">
-            <Glifo t={TID.reaccionar} /> {tr("Reaccionar en")}{" "}
-            <select value={props.reactor?.id ?? 0} onChange={(e) => props.onReactor(Number(e.target.value))}>
-              <option value={0}>{tr("— sin reactor —")}</option>
-              {props.reactores.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {!props.reactor && piezas.some((p) => p.sinReactor) && (
-          <span className="small muted">{tr("Sin reactor elegido: sin sus bonos")}</span>
-        )}
-      </div>
+      <Instalaciones
+        fabricas={props.fabricas}
+        reactores={props.reactores}
+        fab={props.fab}
+        reactor={props.reactor}
+        onFab={props.onFab}
+        onReactor={props.onReactor}
+        sinReactor={piezas.some((p) => p.sinReactor)}
+      />
 
       {piezaAbierta && props.ctx && (
         <FabPiezaAbierta
@@ -508,28 +482,22 @@ export function FabPlanVista(props: {
   );
 }
 
-function FranjaFallos({ fallos, nombrePj, texto }: { fallos: FalloStock[]; nombrePj: (id: number) => string; texto: string }) {
-  if (fallos.length === 0) return null;
-  return (
-    <div className="ko-franja ojo">
-      {texto} {fmtSp(fallos.length)} {fallos.length === 1 ? tr("personaje") : tr("personajes")} (
-      {fallos.map((f) => nombrePj(f.personaje)).join(", ")}): {tr("el plan cuenta sin ellos.")}
-    </div>
-  );
-}
-
 function TarjetaObjetivo({
   o,
   activa,
   onClick,
   nombre,
   owned,
+  fecha,
+  skillNames,
 }: {
   o: ObjetivoPlan;
   activa: boolean;
   onClick: () => void;
   nombre: (t: number) => string;
   owned: Map<number, OwnedBp>;
+  fecha: FechaObjetivo | undefined;
+  skillNames: Record<string, string>;
 }) {
   const casco = o.piezas.find((p) => p.etapa === "casco" && p.tid === o.order.product_type_id);
   const plano = o.noRecipe
@@ -548,6 +516,7 @@ function TarjetaObjetivo({
         {o.order.due_date ? o.order.due_date : tr("sin fecha")}
       </span>
       <span className="ko-rejilla-nota">{plano}</span>
+      <FechaObjetivoTexto o={o} f={fecha} nombre={nombre} skillNames={skillNames} />
     </button>
   );
 }

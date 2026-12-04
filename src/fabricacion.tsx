@@ -25,6 +25,14 @@ import type { OwnedBp, ProductionOrder, WipEntry } from "./pedidosPlan";
 import type { Tab } from "./constants";
 import type { Blueprint, Character } from "./types";
 import { FabPlanVista } from "./fabPlanVista";
+import { FabEnMarchaVista } from "./fabEnMarchaVista";
+import { FabPosibleVista } from "./fabPosibleVista";
+import { FranjaHangares, VISTA_KEY, esVista, type VistaFab } from "./fabPlanComun";
+import { ADV_MASS_PRODUCTION, MASS_PRODUCTION } from "./pedidosCalendario";
+import { ADV_MASS_REACTIONS, MASS_REACTIONS, calcularRanuras, trabajosDeWip } from "./fabRanuras.ts";
+import { calcularEnMarcha } from "./fabEnMarcha.ts";
+import { calcularPosible } from "./fabPosible.ts";
+import { calendarioDelPlan } from "./fabCalendario.ts";
 
 /** Un job sin entregar, tal como lo devuelve `orders_wip` (el mismo que usa Plan de producción). */
 type WipJob = {
@@ -53,8 +61,11 @@ const ASSETS_SCOPE = "esi-assets.read_assets.v1";
 /** Cuántos personajes a la vez (como Planetología): ESI va a su ritmo y nueve de golpe no lo acortan. */
 const HANGARES_A_LA_VEZ = 3;
 
-type PestanaFab = "plan";
-const esPestana = (v: unknown): v is PestanaFab => v === "plan";
+type PestanaFab = "marcha" | "posible" | "plan";
+const esPestana = (v: unknown): v is PestanaFab => v === "marcha" || v === "posible" || v === "plan";
+/** La MISMA clave que Plan de producción: trocear es una preferencia, no de una pantalla. 0 = no. */
+const TROZO_KEY = "koru_ped_trozo";
+const esTrozo = (v: unknown): v is number => typeof v === "number" && v >= 0;
 
 const esId = (v: unknown): v is number => typeof v === "number" && v >= 0;
 const esIdOAuto = (v: unknown): v is number => typeof v === "number" && v >= -1;
@@ -70,7 +81,15 @@ export function FabricacionSection({
   onDonde: (nombre: string) => void;
 }) {
   const es = getLang() === "es";
+  // Se abre en la última pestaña usada; la primera vez, en Plan.
   const [pestana, setPestana] = usePref<PestanaFab>("koru-fab-pestana", "plan", esPestana);
+  const [chunkH, setChunkH] = usePref<number>(TROZO_KEY, 24, esTrozo);
+  // ⚠️ Visual / Tablas se guarda AQUÍ y baja a las pestañas, no en cada una: Plan se queda montado
+  // (oculto) al cambiar de pestaña, y con su propio usePref seguiría con el valor de cuando se montó
+  // después de cambiarlo en En marcha.
+  const [vista, setVista] = usePref<VistaFab>(VISTA_KEY, "visual", esVista);
+  /** Abrir una pieza en Plan desde Posible: el número cambia en cada petición. */
+  const [abrirEnPlan, setAbrirEnPlan] = useState<{ tid: number; orderId: number | null; n: number } | null>(null);
   // 0 = sin ficha. Se guardan como número (usePref): la clave de fabricar la comparten Industria y
   // Pedidos, que la escriben como texto («123»); JSON.parse de «123» es el número 123, así que se
   // leen igual en los tres sitios.
@@ -175,7 +194,8 @@ export function FabricacionSection({
   // lectura: el plan cambia al elegir una vía, y las skills no deberían releerse por eso.
   const skillIds = useMemo(() => {
     if (!ind) return "";
-    const s = new Set<number>([INDUSTRY_SKILL, ADV_INDUSTRY_SKILL, REACTIONS_SKILL]);
+    // ⚠️ Y las de RANURA (fase 3): sin ellas, todo personaje saldría con una sola ranura de cada clase.
+    const s = new Set<number>([INDUSTRY_SKILL, ADV_INDUSTRY_SKILL, REACTIONS_SKILL, MASS_PRODUCTION, ADV_MASS_PRODUCTION, MASS_REACTIONS, ADV_MASS_REACTIONS]);
     for (const v of Object.values(ind)) {
       for (const [sk] of v.m?.sk ?? []) s.add(sk);
       for (const [sk] of v.r?.sk ?? []) s.add(sk);
@@ -363,13 +383,60 @@ export function FabricacionSection({
   }, [quien, skills]);
 
   const nombrePj = (id: number) => personajes?.find((p) => p.character_id === id)?.name ?? `#${id}`;
+  const nombre = (t: number) => names?.get(t) ?? `#${t}`;
+  const nombreObjetivo = (orderId: number | null) => {
+    const o = (orders ?? []).find((x) => (x.id ?? null) === orderId);
+    return o ? o.product_name || nombre(o.product_type_id) : tr("Sin objetivo");
+  };
+
+  // ---- Fase 3: ranuras, en marcha, posible y calendario (src/fab*.ts, puros). ----
+  const vivos = useMemo(
+    () => (wipJobs && ind ? trabajosDeWip(wipJobs.filter((j) => subject === "global" || j.character_id === subject), ind).trabajos : null),
+    [wipJobs, ind, subject],
+  );
+  const ranuras = useMemo(() => {
+    if (!quien || !skills || !vivos) return null;
+    // Un personaje sin skills leídas: `levels` null (no se sabe), no «0 ranuras».
+    return calcularRanuras(
+      quien.map((p) => ({ character_id: p.character_id, name: p.name, levels: skills.find((c) => c.character_id === p.character_id)?.levels ?? null })),
+      vivos,
+    );
+  }, [quien, skills, vivos]);
+  const enMarcha = useMemo(
+    () => (ranuras && vivos ? calcularEnMarcha(vivos, plan?.objetivos ?? [], ranuras, ahora) : null),
+    [ranuras, vivos, plan, ahora],
+  );
+  const ctxFase3 = useMemo(
+    () =>
+      ind && repartido
+        ? { ind, tree: tree ?? null, bpByProduct, reactByProduct, owned, timeFor, reactBonosFor, bonosFor, stock: repartido, wip }
+        : null,
+    [ind, tree, bpByProduct, reactByProduct, owned, timeFor, reactBonosFor, bonosFor, repartido, wip],
+  );
+  const posible = useMemo(
+    () => (plan && ctxFase3 && ranuras && vivos ? calcularPosible(plan.objetivos, ctxFase3, chars, ranuras, vivos, ahora) : null),
+    [plan, ctxFase3, ranuras, vivos, chars, ahora],
+  );
+  const calendario = useMemo(
+    () => (plan && ctxFase3 && vivos ? calendarioDelPlan(plan.objetivos, ctxFase3, chars, vivos, { ahora, chunkH }) : null),
+    [plan, ctxFase3, vivos, chars, ahora, chunkH],
+  );
+  const fichas = { fabricas, reactores, fab, reactor, onFab: setPickFab, onReactor: setPickReactor };
 
   return (
     <div className="fpl">
       <div className="tabs bp-subtabs">
-        <button className={`tab${pestana === "plan" ? " active" : ""}`} onClick={() => setPestana("plan")}>
-          {tr("Plan")}
-        </button>
+        {(
+          [
+            ["marcha", tr("En marcha")],
+            ["posible", tr("Posible")],
+            ["plan", tr("Plan")],
+          ] as [PestanaFab, string][]
+        ).map(([k, label]) => (
+          <button key={k} className={`tab${pestana === k ? " active" : ""}`} onClick={() => setPestana(k)}>
+            {label}
+          </button>
+        ))}
       </div>
       {errores.length > 0 && (
         <div className="ko-franja ojo">
@@ -387,7 +454,58 @@ export function FabricacionSection({
           {tr("El plan no se pudo calcular")}: {planError}
         </div>
       )}
+      {pestana === "marcha" && (
+        <FabEnMarchaVista
+          enMarcha={enMarcha}
+          ranuras={ranuras}
+          cal={calendario}
+          objetivos={plan?.objetivos ?? []}
+          planListo={plan != null}
+          ahora={ahora}
+          chunkH={chunkH}
+          setChunkH={setChunkH}
+          nombre={nombre}
+          nombrePj={nombrePj}
+          nombreObjetivo={nombreObjetivo}
+          skillNames={skillNames}
+          vista={vista}
+          setVista={setVista}
+          {...fichas}
+        />
+      )}
+      {pestana === "posible" && (
+        <>
+          <FranjaHangares stock={stock} nombrePj={nombrePj} />
+          {!planError && (
+            <FabPosibleVista
+              posible={posible}
+              ranuras={ranuras}
+              objetivos={plan?.objetivos ?? []}
+              owned={owned}
+              ahora={ahora}
+              nombre={nombre}
+              nombrePj={nombrePj}
+              nombreObjetivo={nombreObjetivo}
+              skillNames={skillNames}
+              onAbrir={(tid, orderId) => {
+                setAbrirEnPlan((x) => ({ tid, orderId, n: (x?.n ?? 0) + 1 }));
+                setPestana("plan");
+              }}
+              onIrPlan={() => setPestana("plan")}
+              {...fichas}
+            />
+          )}
+        </>
+      )}
+      {/* El Plan se queda MONTADO y solo se oculta: guarda su objetivo, su filtro y la pieza abierta al
+          ir y volver de las otras pestañas, y la petición de abrir una pieza desde Posible se atiende
+          una sola vez (si se montara de nuevo, la volvería a abrir cada vez). */}
+      <div hidden={pestana !== "plan"}>
       <FabPlanVista
+        vista={vista}
+        setVista={setVista}
+        fechas={calendario?.fechas ?? null}
+        abrirPieza={abrirEnPlan}
         plan={plan}
         cargando={!listo && !planError}
         stock={stock}
@@ -415,6 +533,7 @@ export function FabricacionSection({
         bonosFor={bonosFor}
         chars={chars}
       />
+      </div>
     </div>
   );
 }
