@@ -1,10 +1,38 @@
-# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `c32dc65` (Fabricación fases 0, 1 y 2, sin publicar); en local y sin push: Fabricación fase 3 paso 1, «la cuenta», y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `c32dc65` (Fabricación fases 0, 1 y 2, sin publicar); en local y sin push: Fabricación fase 3 pasos 1 y 2 —la cuenta y las pantallas— y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 3 PASO 1: la cuenta de En marcha, Posible y el calendario. En local y SIN push; PARADO esperando el visto bueno
+## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 3 PASO 2: las pantallas En marcha, Posible y la fecha en Plan. En local y SIN push; SIN ver en pantalla
+
+**Estado:** sección «Visto bueno al paso 1 (04-12, 14:20)» del brief de la fase 3 (no sube), encima
+del paso 1. Commits `f79db83` (el precio por unidad en la tarjeta Comprar y `fechaCorta`, LA forma
+de escribir una fecha en la sección), `9c8b85a` (Posible da `seg` y `receta`), `dfe74cb` (las
+pantallas, sin enchufar), `c273108` (las pestañas y la fecha en Plan) y este HANDOFF. Sin push. Rust,
+`fabPlan.ts`, `pedidosCalendario.ts`, Industria, Plan de producción y los datos del piloto, sin tocar.
+
+**Piezas:** `src/fabEnMarchaVista.tsx`, `src/fabPosibleVista.tsx`, `src/fabCalendarioVista.tsx` (la
+cola «Lo siguiente», lo bloqueado y la fecha del objetivo). En `src/fabPlanComun.tsx`, lo común a las
+tres pestañas: conmutador, franja de hangares y fichas de instalación.
+
+**Decidido al hacerlo (para revisar en pantalla):**
+- **Posible va en UNA forma (tablas), sin Visual / Tablas**: son frases por trabajo; unas teselas
+  dirían lo mismo. El brief pedía decirlo en vez de forzar dos pantallas iguales.
+- **Plan se queda MONTADO (oculto)** al cambiar de pestaña: guarda objetivo, filtro y pieza abierta.
+  Por eso Visual / Tablas vive en `fabricacion.tsx` y baja por props: con un `usePref` propio, Plan
+  seguía con el valor viejo.
+- **Las skills de ranura** (3387, 24625, 45748, 45749) se leen ahora en Fabricación: sin ellas todos
+  salían con una ranura.
+- **La cola se ordena por inicio**, con las partes de una pieza juntas y en orden (el calendario la
+  da por fin, y la parte 2 salía antes que la 1).
+- «Las fechas cuentan desde…» cuenta los tipos a comprar, a sacar de otras vías y a traer (el brief
+  decía «comprar y traer»; las otras vías también se dan por puestas).
+- Trocear comparte preferencia con Plan de producción (`koru_ped_trozo`).
+
+**Sin ver:** todo lo de este paso. Solo pintado en Node con el caso del Nyx.
+
+## ▶ ANTES (04-12, tarde) · Fabricación, fase 3 PASO 1: la cuenta de En marcha, Posible y el calendario. VISTO BUENO (04-12, 14:20)
 
 **Estado:** `documentacion/brief-fabricacion-3-en-marcha-posible-calendario.md` (no sube), solo el
 paso 1, encima de `c32dc65` (la fase 2, subida). Sin push. **No hay pantalla todavía**: el paso 2 no
@@ -114,8 +142,6 @@ resumen con una pieza abierta se queda arriba, como está (decidido con RoGiz7).
   pide elegir un objetivo.
 - **Elegir en una tarjeta la vía que ya es la de por defecto la GUARDA** (queda «Elegida»); para
   volver a «Por defecto» hay un enlace aparte. Es lo mismo que hace el selector.
-- **La fecha de «acaba» de un trabajo en marcha** sale con el formato del sistema
-  (`toLocaleString`), no con el de Koru.
 - **Escape con un desplegable nativo abierto** depende del navegador: lo normal es que cierre el
   desplegable y no la pieza, pero no se ha visto.
 - **El formato de las cifras es de todo Koru y no casa entre sí**: punto decimal en ISK (`fmtIsk`:
