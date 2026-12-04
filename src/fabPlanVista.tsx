@@ -11,8 +11,9 @@ import { tr } from "./i18n";
 import { fmtIsk, fmtSp, typeIcon } from "./format";
 import { Kpi } from "./charts";
 import { Glifo, TID } from "./pedidosObtencion";
-import { juntarObjetivos, viaPorDefecto, viasValidas, SIN } from "./fabPlan.ts";
-import type { Etapa, Familia, FabPlanResult, ObjetivoPlan, Pieza, SiLaHicieras, Via } from "./fabPlan.ts";
+import { juntarObjetivos } from "./fabPlan.ts";
+import type { FabPlanResult, ObjetivoPlan, Pieza, SiLaHicieras } from "./fabPlan.ts";
+import { Barra, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, dias, duracion, etapaTexto, familiaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
 import type { Facility } from "./fabCuenta.ts";
 import type { OwnedBp } from "./pedidosPlan";
 import type { FabStockFila } from "./fabStock.ts";
@@ -20,88 +21,6 @@ import type { FalloStock } from "./fabricacion";
 import type { Tab } from "./constants";
 
 type Filtro = "todo" | "conseguir" | "sin" | "marcha" | "cubierto";
-
-/** El nombre de una vía, con `tr` de LITERALES (audit_i18n no ve `tr(variable)`). Una vía guardada
- *  que no es de las conocidas (`traer`…) sale tal cual: se respeta, no se inventa un nombre. */
-function viaTexto(v: Via): string {
-  switch (v) {
-    case "fabricar":
-      return tr("Fabricar");
-    case "reaccionar":
-      return tr("Reaccionar");
-    case "comprar":
-      return tr("Comprar");
-    case "minar":
-      return tr("Minar");
-    case "pi":
-      return tr("Planetología");
-    case "lp":
-      return tr("LP");
-    case SIN:
-      return tr("Sin decidir");
-    default:
-      return v;
-  }
-}
-function viaGlifo(v: Via): number | null {
-  if (v === "fabricar") return TID.fabricar;
-  if (v === "reaccionar") return TID.reaccionar;
-  if (v === "comprar") return TID.comprar;
-  if (v === "minar") return TID.minar;
-  if (v === "pi") return TID.pi;
-  return null;
-}
-function etapaTexto(e: Etapa): string {
-  switch (e) {
-    case "casco":
-      return tr("Casco");
-    case "componente":
-      return tr("Componentes");
-    case "intermedia":
-      return tr("Piezas intermedias");
-    case "reaccion":
-      return tr("Reacciones");
-    case "materia":
-      return tr("Materia prima");
-  }
-}
-function familiaTexto(f: Familia): string {
-  switch (f) {
-    case "minerales":
-      return tr("Minerales");
-    case "luna":
-      return tr("Materiales de luna");
-    case "hielo":
-      return tr("Productos de hielo");
-    case "gas":
-      return tr("Gas");
-    case "planetologia":
-      return tr("Planetología");
-    case "otros":
-      return tr("Otros");
-  }
-}
-const ETAPAS: Etapa[] = ["casco", "componente", "intermedia", "reaccion", "materia"];
-const FAMILIAS: Familia[] = ["minerales", "luna", "hielo", "gas", "planetologia", "otros"];
-
-/** Segundos → «45 min», «20 h», «3 d 4 h». Con 0, «ya». */
-function duracion(seg: number): string {
-  if (seg <= 0) return tr("ya");
-  const min = Math.round(seg / 60);
-  if (min < 60) return `${Math.max(1, min)} min`;
-  const h = Math.round(seg / 3600);
-  if (h < 48) return `${h} h`;
-  return `${Math.floor(h / 24)} d ${h % 24} h`;
-}
-
-/** «1 run» / «24 runs». */
-const runsTexto = (n: number) => `${fmtSp(n)} ${n === 1 ? "run" : "runs"}`;
-/** Segundos → días con un decimal («3,5 d»), para sumar tiempo de ranura. */
-function dias(seg: number): string {
-  // Un trabajo de minutos no es «0 d»: eso se leería como que no hay nada.
-  if (seg > 0 && seg < 4320) return "< 0,1 d";
-  return `${(seg / 86400).toLocaleString("es-ES", { maximumFractionDigits: 1 })} d`;
-}
 
 const pasaFiltro = (p: Pieza, f: Filtro) =>
   f === "todo" ||
@@ -415,25 +334,6 @@ function FranjaFallos({ fallos, nombrePj, texto }: { fallos: FalloStock[]; nombr
   );
 }
 
-function ConteoEstados({ piezas }: { piezas: Pieza[] }) {
-  const n = (e: Pieza["estado"]) => piezas.filter((p) => p.estado === e).length;
-  const partes: { k: string; t: string; c?: string }[] = [];
-  if (n("cubierto")) partes.push({ k: "c", t: `${fmtSp(n("cubierto"))} ${n("cubierto") === 1 ? tr("cubierta") : tr("cubiertas")}`, c: "fpl-ok" });
-  if (n("esperando")) partes.push({ k: "e", t: `${fmtSp(n("esperando"))} ${tr("esperando")}` });
-  if (n("falta")) partes.push({ k: "f", t: `${fmtSp(n("falta"))} ${tr("por conseguir")}` });
-  if (n("sin")) partes.push({ k: "s", t: `${fmtSp(n("sin"))} ${tr("sin decidir")}`, c: "ko-ojo" });
-  return (
-    <span className="fpl-conteo small">
-      {partes.map((p, i) => (
-        <span key={p.k} className={p.c}>
-          {i > 0 && " · "}
-          {p.t}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 function TarjetaObjetivo({
   o,
   activa,
@@ -448,14 +348,9 @@ function TarjetaObjetivo({
   owned: Map<number, OwnedBp>;
 }) {
   const casco = o.piezas.find((p) => p.etapa === "casco" && p.tid === o.order.product_type_id);
-  const tuyo = casco?.tuyo && casco.receta != null ? owned.get(casco.receta) : undefined;
-  let plano: string;
-  if (o.noRecipe) plano = tr("Sin plano en el catálogo: no se puede fabricar");
-  else if (casco && tuyo?.bpo) plano = `${tr("Original tuyo")} · ME ${casco.me} · TE ${casco.te}`;
-  // ⚠️ Las runs son la SUMA de las que quedan en tus copias (así cuenta `owned`, igual que Plan de
-  //   producción), y ME/TE los mejores de entre ellas.
-  else if (casco && tuyo) plano = `${tr("Copia tuya")} · ${runsTexto(tuyo.runs)} · ME ${casco.me} · TE ${casco.te}`;
-  else plano = tr("No tienes el plano: estimado a ME 0");
+  const plano = o.noRecipe
+    ? tr("Sin plano en el catálogo: no se puede fabricar")
+    : planoTexto(casco?.receta != null ? owned.get(casco.receta) : undefined);
   return (
     <button className={`fpl-objetivo${activa ? " activa" : ""}`} onClick={onClick}>
       <span className="fpl-objetivo-cosa">
@@ -470,19 +365,6 @@ function TarjetaObjetivo({
       </span>
       <span className="ko-rejilla-nota">{plano}</span>
     </button>
-  );
-}
-
-function Barra({ p }: { p: Pieza }) {
-  const tot = Math.max(1, p.necesita);
-  const w = (n: number) => `${Math.min(100, (Math.max(0, n) / tot) * 100)}%`;
-  return (
-    <div className="fpl-barra" title={`${tr("aquí")} ${fmtSp(p.aqui)} · ${tr("dentro de una nave")} ${fmtSp(p.nave)} · ${tr("en otra estación")} ${fmtSp(p.fuera)} · ${tr("en marcha")} ${fmtSp(p.enMarcha)} · ${tr("falta")} ${fmtSp(p.falta)}`}>
-      <i className="fpl-seg aqui" style={{ width: w(p.aqui) }} />
-      <i className="fpl-seg nave" style={{ width: w(p.nave) }} />
-      <i className="fpl-seg fuera" style={{ width: w(p.fuera) }} />
-      <i className="fpl-seg marcha" style={{ width: w(p.enMarcha) }} />
-    </div>
   );
 }
 
@@ -514,13 +396,6 @@ function Tesela(props: {
   const siH: SiLaHicieras | undefined = props.elegido?.siLaHicieras.get(p.tid);
   const esReaccion = props.reactByProduct.has(p.tid) && !props.bpByProduct.has(p.tid);
 
-  // El selector: solo las vías válidas, y «Por defecto» para quitar la guardada. El casco no lo
-  // lleva: se fabrica siempre (R2). Una vía guardada que no es de las válidas (`traer`…) se enseña
-  // igual, para que el selector diga lo que hay y no otra cosa.
-  const validas = viasValidas(p.tid, props.bpByProduct, props.reactByProduct);
-  const opciones = p.viaElegida && !validas.includes(p.via) ? [...validas, p.via] : validas;
-  const defecto = viaPorDefecto(p.tid, props.bpByProduct, props.reactByProduct, props.owned);
-
   return (
     <div className={`fpl-tesela${compacta ? " compacta" : ""}`}>
       <div className="fpl-tesela-cosa">
@@ -537,27 +412,7 @@ function Tesela(props: {
         {p.etapa === "casco" ? (
           <span>{viaTexto(p.via)}</span>
         ) : (
-          // ⚠️ Lo que se VE no es el <select>: un select nativo enseña el texto de la opción elegida, y
-          //   la de por defecto se llama «Por defecto (Fabricar)» en la lista. Encima va el nombre de la
-          //   vía solo (apagado si es la de por defecto), y el select, transparente, recibe el clic.
-          <label className={`fpl-via${p.via === SIN ? " ko-ojo" : p.viaElegida ? "" : " defecto"}`}>
-            <span>{viaTexto(p.via)}</span>
-            <select
-              value={p.viaElegida ? p.via : ""}
-              disabled={props.guardando === p.tid}
-              onChange={(e) => props.onVia(p.tid, e.target.value)}
-              aria-label={tr("Vía")}
-            >
-              <option value="">
-                {tr("Por defecto")} ({viaTexto(defecto)})
-              </option>
-              {opciones.map((v) => (
-                <option key={v} value={v}>
-                  {viaTexto(v)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectorVia p={p} bpByProduct={props.bpByProduct} reactByProduct={props.reactByProduct} owned={props.owned} onVia={props.onVia} guardando={props.guardando} />
         )}
       </div>
       <Barra p={p} />
