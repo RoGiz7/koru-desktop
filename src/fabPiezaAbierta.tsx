@@ -61,6 +61,12 @@ export function FabPiezaAbierta(props: {
   const bpId = ctx.bpByProduct.get(p.tid);
   const foId = ctx.reactByProduct.get(p.tid);
   const vias: Via[] = esCasco ? ["fabricar"] : viasValidas(p.tid, ctx.bpByProduct, ctx.reactByProduct);
+  // Lo que se compara es Fabricar (o Reaccionar) con Comprar: esas van en tarjeta. Minar,
+  // Planetología y LP hoy solo enlazan, así que van en un renglón debajo, salvo la que sea la vía
+  // VIGENTE, que sigue siendo tarjeta con su borde y su insignia.
+  const enTarjeta = (v: Via) => v === "fabricar" || v === "reaccionar" || v === "comprar" || v === p.via;
+  const tarjetas = vias.filter(enTarjeta);
+  const otras = vias.filter((v) => !enTarjeta(v));
 
   // ---- Lo que hace falta leer de Rust: precios ajustados (VEO), índices de los sistemas, Jita. ----
   const idsAdj = useMemo(() => {
@@ -205,7 +211,7 @@ export function FabPiezaAbierta(props: {
         {esCasco && <p className="muted small">{tr("El casco se fabrica siempre.")}</p>}
         {props.siLaHicierasNota && <p className="muted small">{props.siLaHicierasNota}</p>}
         <div className="fpl-vias">
-          {vias.map((v) => (
+          {tarjetas.map((v) => (
             <div key={v} className={`fpl-viacard${v === p.via ? " vigente" : ""}`}>
               <div className="fpl-viacard-cab">
                 {viaGlifo(v) != null && <Glifo t={viaGlifo(v)!} />}
@@ -230,6 +236,28 @@ export function FabPiezaAbierta(props: {
             </div>
           ))}
         </div>
+        {otras.length > 0 && (
+          <div className="fpl-otras small">
+            <span className="ko-etiqueta">{tr("Otras vías")}</span>
+            {otras.map((v) => {
+              const d = destinoFuera(v);
+              return (
+                <span key={v} className="fpl-otra">
+                  {viaGlifo(v) != null && <Glifo t={viaGlifo(v)!} />}
+                  <span>{viaTexto(v)}</span>
+                  <button className="fpl-elegir small" disabled={props.guardando === p.tid} onClick={() => props.onVia(p.tid, v)}>
+                    {tr("Elegir")}
+                  </button>
+                  {d && (
+                    <button className="linklike small" onClick={() => props.onIr(d.tab)}>
+                      {d.abrir}
+                    </button>
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        )}
         {p.viaElegida && !esCasco && (
           <button className="linklike small" disabled={props.guardando === p.tid} onClick={() => props.onVia(p.tid, "")}>
             {tr("Volver a la vía por defecto")}
@@ -428,6 +456,10 @@ function TarjetaHacer(
               : `${tr("Nadie")}: ${tr("pide")} ${(act?.sk ?? []).map(([s, l]) => `${props.skillNames[String(s)] ?? `#${s}`} ${l}`).join(" · ")}`}
           </div>
           <Dato label={tr("Coste del trabajo")} valor={coste} pie={costeNota ?? undefined} />
+          {/* ⚠️ Al lado de «Comprar» (que SÍ es todo) se leía como si fabricar costara treinta veces
+              menos. Es solo el trabajo; el coste completo (trabajo + lo que falte por comprar, a
+              varios niveles) es de la fase 4, con Resultados. Línea propia: el pie ya va cargado. */}
+          {coste.startsWith("≈") && <div className="ko-rejilla-nota">{tr("Solo el trabajo: los materiales van aparte.")}</div>}
           <Dato label={tr("Materiales")} valor={mats} />
         </>
       )}
@@ -467,21 +499,21 @@ function TarjetaComprar({ p, jita, vol }: { p: Pieza; jita: Lectura<number | nul
 /** Minar, Planetología, LP: en esta fase solo dice de dónde sale y enlaza a su sección. Las
  *  estimaciones de Plan de producción (tu ritmo de minería, lo que dan tus colonias) no se portan
  *  todavía: es deuda de la fase 4, cuando se retira aquella pantalla (HANDOFF). */
+function destinoFuera(via: Via): { tab: Tab; texto: string; abrir: string } | null {
+  if (via === "minar") return { tab: "mineria", texto: tr("Sale de la minería."), abrir: tr("Abrir Minería") };
+  if (via === "pi") return { tab: "planetologia", texto: tr("Sale de tus colonias de planetología."), abrir: tr("Abrir Planetología") };
+  if (via === "lp") return { tab: "lealtad", texto: tr("Sale de una tienda de LP."), abrir: tr("Abrir Misiones") };
+  return null;
+}
+
 function TarjetaFuera({ via, onIr }: { via: Via; onIr: (t: Tab) => void }) {
-  const destino: { tab: Tab; texto: string } | null =
-    via === "minar"
-      ? { tab: "mineria", texto: tr("Sale de la minería.") }
-      : via === "pi"
-        ? { tab: "planetologia", texto: tr("Sale de tus colonias de planetología.") }
-        : via === "lp"
-          ? { tab: "lealtad", texto: tr("Sale de una tienda de LP.") }
-          : null;
+  const destino = destinoFuera(via);
   if (!destino) return <div className="fpl-viacard-cuerpo small muted">{tr("Una vía guardada que Koru no sabe contar: se respeta tal cual.")}</div>;
   return (
     <div className="fpl-viacard-cuerpo small">
       <div>{destino.texto}</div>
       <button className="linklike" onClick={() => onIr(destino.tab)}>
-        {via === "minar" ? tr("Abrir Minería") : via === "pi" ? tr("Abrir Planetología") : tr("Abrir Misiones")}
+        {destino.abrir}
       </button>
     </div>
   );

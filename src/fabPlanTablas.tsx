@@ -13,6 +13,13 @@ import type { Pieza } from "./fabPlan.ts";
 import type { OwnedBp } from "./pedidosPlan";
 import { ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, duracion, etapaTexto, familiaTexto, viaTexto } from "./fabPlanComun";
 
+/** El precio POR UNIDAD de la lista de la compra. Por debajo de 1.000 ISK, con dos decimales: con
+ *  `fmtIsk` el Pyerite salía «15» y el total no era cantidad × 15 (en minerales, un 3 % de
+ *  redondeo). De 1.000 para arriba, como `fmtIsk`. `fmtIsk` no se toca: es de todo Koru. */
+function precioUnidad(n: number): string {
+  return Math.abs(n) < 1000 ? n.toFixed(2) : fmtIsk(n);
+}
+
 export function FabPlanTablas(props: {
   /** Todas las piezas del alcance (el objetivo o Todos juntos). */
   piezas: Pieza[];
@@ -78,8 +85,15 @@ export function FabPlanTablas(props: {
 
   // ---- Hay que mover: lo que el plan cubre con stock de otra estación o de dentro de una nave ----
   const mover = piezas.filter((p) => p.fuera > 0 || p.nave > 0);
+  const m3Mover = (p: Pieza) => {
+    const v = props.vols.get(p.tid);
+    return v != null ? v * (p.fuera + p.nave) : null;
+  };
+  const sumaMover = mover.reduce((s, p) => s + (m3Mover(p) ?? 0), 0);
+  const sinVolMover = mover.filter((p) => m3Mover(p) == null).length;
 
-  const precioTexto = (v: number | null) => (props.preciosError ? "—" : props.precios == null ? "…" : v == null ? `— (${tr("sin precio")})` : fmtIsk(v));
+  const precioTexto = (v: number | null, fmt: (n: number) => string = fmtIsk) =>
+    props.preciosError ? "—" : props.precios == null ? "…" : v == null ? `— (${tr("sin precio")})` : fmt(v);
 
   return (
     <>
@@ -191,7 +205,7 @@ export function FabPlanTablas(props: {
                   </td>
                   <td className="num">{fmtSp(c.p.falta)}</td>
                   <td className="num">{c.m3 != null ? fmtSp(Math.ceil(c.m3)) : "—"}</td>
-                  <td className="num">{precioTexto(c.precio)}</td>
+                  <td className="num">{precioTexto(c.precio, precioUnidad)}</td>
                   <td className="num">{precioTexto(c.total)}</td>
                 </tr>
               ))}
@@ -235,7 +249,7 @@ export function FabPlanTablas(props: {
             </thead>
             <tbody>
               {mover.map((p) => {
-                const vol = props.vols.get(p.tid);
+                const m3 = m3Mover(p);
                 return (
                   <tr key={p.tid}>
                     <td>
@@ -246,7 +260,7 @@ export function FabPlanTablas(props: {
                     </td>
                     <td className="num">{n0(p.fuera)}</td>
                     <td className="num">{n0(p.nave)}</td>
-                    <td className="num">{vol != null ? fmtSp(Math.ceil(vol * (p.fuera + p.nave))) : "—"}</td>
+                    <td className="num">{m3 != null ? fmtSp(Math.ceil(m3)) : "—"}</td>
                     <td>
                       <button className="linklike small" onClick={() => props.onDonde(nombre(p.tid))}>
                         {tr("Ver dónde")}
@@ -256,6 +270,18 @@ export function FabPlanTablas(props: {
                 );
               })}
             </tbody>
+            <tfoot>
+              <tr>
+                <td>{tr("Total")}</td>
+                <td />
+                <td />
+                <td className="num">
+                  {fmtSp(Math.ceil(sumaMover))}
+                  {sinVolMover > 0 && ` (${tr("sin contar")} ${fmtSp(sinVolMover)})`}
+                </td>
+                <td />
+              </tr>
+            </tfoot>
           </table>
         </div>
       )}

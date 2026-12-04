@@ -4298,6 +4298,8 @@ const EN: Record<string, string> = {
   "cubiertas": "covered",
   "cubierta": "covered",
   "tipo": "type",
+  "Solo el trabajo: los materiales van aparte.": "Just the job: materials are on top.",
+  "Otras vías": "Other routes",
   "A venta en Jita": "At Jita sell",
   "Abrir Minería": "Open Mining",
   "Cada material es otra pieza del plan: al pulsarlo se abre igual que esta.": "Each material is another piece of the plan: click it and it opens just like this one.",
