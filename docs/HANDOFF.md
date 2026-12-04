@@ -1,10 +1,68 @@
-# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `c32dc65` (Fabricación fases 0, 1 y 2, sin publicar); en local y sin push: Fabricación fase 3 pasos 1 y 2 —la cuenta y las pantallas—, sus seis retoques y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `a847455` (Fabricación fases 0 a 3, sin publicar); en local y sin push: Fabricación fase 4a —los pedidos desde la sección— y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 3: los seis retoques vistos en pantalla. En local y SIN push; SIN volver a ver
+## ▶ RETOMAR AQUÍ (04-12, tarde) · Fabricación, fase 4a: los pedidos desde la sección. En local y SIN push; SIN ver en pantalla
+
+**Estado:** `documentacion/brief-fabricacion-4a-pedidos.md` (no sube), encima de `a847455`. Cuatro
+commits, de `0f95ea6` a `2c905de`, y este HANDOFF. Sin push. Rust, tablas, `fabPlan.ts`, el
+calendario, Posible e Industria, sin tocar: ninguna cuenta cambia (las puertas, con sus números de
+antes: fab_plan 77, fab_calendario 58, fab_stock 25, fabricacion 49, pedidos_plan 28, estilo 6).
+
+**Qué hace:** apuntar, cambiar y borrar un pedido, y decir de qué pedido es un trabajo, sin salir de
+Fabricación. Mismos comandos (`order_save`, `order_delete`, `order_job_set`, `orders_list`,
+`order_jobs_list`) y mismas tablas que Plan de producción, que sigue entera al lado hasta la 4f.
+Abrir la sección no escribe nada.
+
+**Piezas:**
+- **`src/fabPedidos.ts`** (puro) con **`scripts/verificar_fab_pedidos.mjs`** (21/21: F1–F10 con
+  pedidos inventados, F9 y F10 por el `fabPlan` de verdad, y once versiones equivocadas). Orden de
+  los activos (`sortOrders`), cerrados, lista de productos, nombre de un pedido en un selector, de
+  quién es un trabajo (`asignacionDe`, `paraDe`), opciones del selector, lo que va a `order_job_set`
+  y el estado que Koru propone (`estadoPropuesto`).
+- **`src/pedidoForm.tsx`**: EL formulario, para las dos pantallas. Lo de una sola entra por ranuras:
+  `extra` (Plan de producción mete ahí su «Jobs y pedidos», ahora `JobsDelPedido` en `pedidos.tsx`,
+  igual que antes) y `onBorrar` (Fabricación borra desde él, en dos pasos en la página). Sin emoji.
+- **Plan** (`fabPlanVista.tsx`): «Nuevo pedido» junto a «Objetivos»; el formulario debajo de los
+  objetivos; en cada tarjeta Editar, ▲ ▼, «Prioridad manual», la nota, «Marcar en curso» / «Marcar
+  listo» (solo cuando Koru lo propone, como hoy) y el selector de estado; «Pedidos cerrados (N)»
+  plegado debajo. Un pedido nuevo queda elegido.
+- **En marcha** (`fabEnMarchaVista.tsx`): «Para: …» y el selector de pedido en cada trabajo, en Visual
+  y Tablas; «asignado a mano»; lo de un pedido cerrado, «(cerrado)».
+- **`fabricacion.tsx`**: guarda, borra y asigna; un fallo sale en la franja «No se pudo guardar» y el
+  formulario se queda abierto con lo escrito.
+
+**Decidido al hacerlo (para revisar):**
+- «Marcar en curso» y «Marcar listo» son PROPUESTAS, como en Plan de producción: listo cuando el
+  casco no lanza nada, no le falta nada y lo que le llega de trabajos ya está entregado; en curso
+  cuando está pendiente y el plan le reparte algún trabajo. El selector deja cualquier estado.
+- Un trabajo asignado a mano a un pedido activo cuyo plan no lo usa dice «Para: … (su plan no lo
+  usa)», en vez de «Sin objetivo».
+- La lista de productos: comprobado que no deja elegir uno que solo sale de reacción (4.093
+  productos con plano de fabricar; ninguno es también salida de una fórmula).
+- En la pantalla vieja cambian tres cosas pequeñas del formulario: sin emoji, un aviso si el precio
+  no se entiende, y se monta de nuevo en cada apertura (con ✎ en otro pedido sin cerrar el primero,
+  seguía con lo escrito del anterior).
+
+**Comprobado** en Node (esbuild + `react-dom/server`, pedidos inventados): la tarjeta pinta «· ✓» con
+entrega a 30 días y «· 5 días tarde» con una pasada; el selector de En marcha con un trabajo
+automático y otro asignado a un pedido cerrado; en los dos idiomas.
+
+**Por mirar en pantalla, en orden:**
+1. «Nuevo pedido»: elegir producto, guardar; queda elegido y su plan sale. Sin producto no guarda.
+2. Ese pedido en Plan de producción, igual (cliente comprobado, fecha, precio «5,2b», nota).
+3. Editar desde la tarjeta y desde Plan de producción, y que cada pantalla vea lo de la otra.
+4. ▲ ▼ y el orden de las tarjetas; «Prioridad manual: +N».
+5. Cambiar el estado; el pedido pasa a «Pedidos cerrados» y se reabre desde allí.
+6. Borrar en dos pasos («Sí, borrar» / «No»).
+7. Con fecha de entrega: «· ✓» o «N días tarde» en la tarjeta.
+8. En marcha con trabajos de verdad: cambiar el pedido de uno, «asignado a mano», volver a
+   Automático; y que «Jobs y pedidos» de Plan de producción diga lo mismo.
+9. Un fallo al guardar (difícil de provocar): la franja y el formulario abierto.
+
+## ▶ ANTES (04-12, tarde) · Fabricación, fase 3: los seis retoques vistos en pantalla. SUBIDO (`a847455`)
 
 **Estado:** sección «Visto en pantalla (04-12, 14:40)» del brief de la fase 3 (no sube). RoGiz7 vio
 el paso 2 con su plan (sin trabajos en marcha): ranuras, Posible, el objetivo sin fecha y las cifras
@@ -335,6 +393,21 @@ Vistos en la fase 1 (paso 2), tampoco tocados:
     el primer objetivo, así que se ve de entrada.
 20. **En «Todos juntos», un tipo que es el casco de un objetivo va con los cascos y sin selector de
     vía**, aunque en otro objetivo sea un componente. Eligiendo ese otro objetivo, el selector sale.
+
+Vistos en la fase 4a, tampoco tocados:
+
+21. **Si el plan no se puede calcular, la pestaña Plan no enseña los objetivos, y con ellos los
+    pedidos**: un pedido que rompe el plan no se puede editar ni borrar desde Fabricación (sí desde
+    Plan de producción, hasta la 4f).
+22. **Plan de producción sigue borrando con `window.confirm`** y su papelera; solo Fabricación borra
+    en dos pasos en la página.
+23. **«Marcar listo» de Plan de producción y el de Fabricación no salen de la misma cuenta**: el viejo
+    mira `planOrders` (`enHangar`, `recienEntregado`); el nuevo, el casco de `fabPlan`. En los casos
+    normales coinciden; con stock repartido entre objetivos de otra forma, uno puede proponerlo y el
+    otro no. Son propuestas: el clic es del piloto.
+24. **«Jobs y pedidos» de Plan de producción ofrece pedidos cerrados del mismo producto** para
+    asignar (`p.product_type_id === t.tid`); el selector de Fabricación, solo los activos (y el
+    cerrado que ya tiene guardado).
 
 **Lo que esta fase ARREGLA en la sección NUEVA** (en las pantallas viejas sigue igual):
 - **El stock:** se distingue aquí · dentro de una nave · en otra estación, y lo montado en naves, las
