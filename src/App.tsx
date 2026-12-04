@@ -39,6 +39,7 @@ import { FichaPiloto } from "./fichaPiloto";
 import { GuiaInicio } from "./guia";
 import { FabricadorSection } from "./fabricador";
 import { PedidosSection } from "./pedidos";
+import { FabricacionSection } from "./fabricacion";
 import { useSondaImagenes } from "./sondaImagenes";
 import { useVigiaCampanas } from "./vigiaCampanas";
 import { pistasActivas, setPistasActivas } from "./pista";
@@ -3976,6 +3977,7 @@ function App() {
               }}
             />
           )}
+          {tab === "fabricacion" && <FabricacionSection subject={subject} onIr={changeTab} />}
           {(tab === "comercio" ||
             tab === "comercio_pnl" ||
             tab === "comercio_watch" ||

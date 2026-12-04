@@ -17,6 +17,7 @@ export type Tab =
   | "assets"
   | "industria"
   | "pedidos"
+  | "fabricacion"
   | "comercio"
   | "comercio_pnl"
   | "comercio_watch"
@@ -153,6 +154,11 @@ export const NAV: { group: string; icon: string; typeId?: number; imgSrc?: strin
       // La sección se LLAMA «Plan de producción» (30-11); la clave sigue siendo `pedidos` (rutas,
       // ajustes guardados) y dentro, cada encargo se sigue llamando pedido.
       { key: "pedidos", label: "Plan de producción" },
+      // Fabricación (fase 1, 04-12): el plan NUEVO de lo que te encargan, por etapas, con el stock
+      // bien leído (aquí · en una nave · en otra estación). Vive aparte de «Plan de producción»
+      // mientras se construye: aquel no se toca hasta que este lo cubra entero. Sin scope propio:
+      // sin el de assets, ese personaje sale en la franja ámbar, no como cero.
+      { key: "fabricacion", label: "Fabricación" },
       { key: "planetologia", label: "Planetología", scopes: ["esi-planets.manage_planets.v1"] },
     ],
   },
@@ -350,6 +356,10 @@ export const TAB_HEAD: Record<Tab, { title: string; subtitle: string }> = {
   pedidos: {
     title: "Plan de producción",
     subtitle: "Lo que te encargan, para quién y para cuándo — qué puedes empezar ya y qué te falta",
+  },
+  fabricacion: {
+    title: "Fabricación",
+    subtitle: "Lo que te encargan, pieza a pieza: qué tienes, dónde está, qué hay que lanzar y qué falta",
   },
   mineria: { title: "Minería", subtitle: "Mineral extraído, valor estimado y por sistema" },
   bitacora: {

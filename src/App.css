@@ -12208,3 +12208,47 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 /* Lo que está EN el camino manda; lo que está a varios saltos se lee, pero no compite. */
 .plan-intel-linea.en-camino { font-weight: 600; }
 .plan-intel-linea.lejos { color: var(--fg-muted-2); }
+
+/* ===== Fabricación · Plan (src/fabPlanVista.tsx) =====
+   Todo neutro: verde SOLO para «cubierto» (`.fpl-ok`), ámbar SOLO para «sin decidir» y lo que no se
+   leyó (`.ko-ojo`, `.ko-franja.ojo`). Esquinas rectas, como el resto de piezas `ko-*`. */
+.fpl-cab { display: flex; align-items: baseline; gap: 0.8rem; margin: 0.6rem 0 0.3rem; }
+.fpl-objetivos { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.4rem; margin-bottom: 0.8rem; }
+.fpl-objetivo {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; text-align: left;
+  padding: 0.5rem 0.65rem; border: 1px solid var(--border); background: var(--bg-control); color: var(--fg); cursor: pointer;
+}
+.fpl-objetivo:hover { background: var(--bg-panel-accent); }
+/* La elegida, por el MARCO (acento) y no por el relleno: el acento va al marco, no a los datos. */
+.fpl-objetivo.activa { border-color: var(--accent-border); background: var(--bg-panel-accent); }
+.fpl-objetivo-cosa { display: flex; align-items: center; gap: 0.5rem; }
+.fpl-instalaciones { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.4rem 0 0.8rem; }
+.fpl-filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin-bottom: 0.4rem; }
+.fpl-n { color: var(--fg-muted-2); font-variant-numeric: tabular-nums; }
+.fpl-leyenda { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; color: var(--fg-muted-2); }
+.fpl-leyenda span { display: inline-flex; align-items: center; gap: 0.3rem; }
+.fpl-leyenda .fpl-seg { width: 0.8rem; height: 0.6rem; display: inline-block; border: 1px solid var(--border-2); }
+.fpl-banda { margin: 0.9rem 0; border-top: 1px solid var(--accent-border); padding-top: 0.4rem; }
+.fpl-banda-cab { display: flex; align-items: baseline; gap: 0.8rem; flex-wrap: wrap; margin-bottom: 0.4rem; }
+.fpl-conteo { color: var(--fg-muted-2); }
+.fpl-familia { margin: 0.3rem 0 0.6rem; }
+.fpl-familia-cab { color: var(--fg-muted-2); font-family: var(--font-display); margin-bottom: 0.25rem; }
+/* Seis por fila las grandes; cuatro las compactas de la materia prima (boceto, tablero A). */
+.fpl-teselas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
+.fpl-teselas.compactas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fpl-tesela { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; padding: 0.5rem 0.55rem; border: 1px solid var(--border); background: var(--bg-tint); }
+.fpl-tesela.compacta { padding: 0.35rem 0.45rem; gap: 0.2rem; }
+.fpl-tesela-cosa { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+.fpl-tesela-cosa > div { min-width: 0; }
+.fpl-tesela-via { display: flex; align-items: center; gap: 0.3rem; color: var(--fg-muted-2); min-width: 0; }
+.fpl-tesela-via select { min-width: 0; max-width: 100%; }
+.fpl-tesela-resumen { color: var(--fg); }
+.fpl-ok { color: var(--ok); }
+/* La barra: cuatro trozos por CLARIDAD del mismo neutro, no por color; lo que queda vacío, falta. */
+.fpl-barra { display: flex; height: 0.45rem; background: var(--bg-control); border: 1px solid var(--border-2); overflow: hidden; }
+.fpl-seg { display: block; height: 100%; background: var(--fg); }
+.fpl-seg.aqui { opacity: 0.85; }
+.fpl-seg.nave { opacity: 0.6; }
+.fpl-seg.fuera { opacity: 0.4; }
+.fpl-seg.marcha { opacity: 0.22; }
+.fpl-seg.vacio { background: var(--bg-control); opacity: 1; }

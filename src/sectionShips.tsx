@@ -123,6 +123,7 @@ const BASE: Record<Exclude<Tab, (typeof SIN_ARTE)[number]>, number> = {
   campanas: 44996,
   industria: 28606,
   pedidos: 28352, // Rorqual: la industria capital, la que hace falta para los encargos grandes
+  fabricacion: 28352, // la misma que Plan de producción: es el mismo trabajo, contado de nuevo
   exploracion: 33468,
   exploracion_log: 33468,
   // ★ LAS NUEVE QUE SE HABÍAN QUEDADO SIN FONDO (2026-09-16). El rollout de la «carta de la
