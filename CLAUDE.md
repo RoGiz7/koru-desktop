@@ -83,8 +83,9 @@ node scripts/verificar_pi_personajes.mjs # si tocaste src/piPersonajes.ts, src/e
 node scripts/verificar_entreno.mjs       # si tocaste src/entreno.ts o src/planEstudios.tsx (Estudios tiene que dar lo mismo que en 033cdec)
 node scripts/verificar_estilo.mjs        # si tocaste src/App.css: esquinas rectas fuera de su lista blanca
 node scripts/verificar_fabricacion.mjs   # si tocaste src/fabCuenta.ts, src/fabReaccion.ts o src/fabCiencia.ts (o public/industry_rigs.json, bp_industry.json, bp_tree.json, invention.json)
-node scripts/verificar_fab_stock.mjs     # si tocaste src/fabStock.ts
+node scripts/verificar_fab_stock.mjs     # si tocaste src/fabStock.ts (y cargo test si tocaste clasificar_fab_stock en Rust)
 node scripts/verificar_pedidos_plan.mjs  # si tocaste src/pedidosPlan.ts o src/pedidosCalendario.ts (o fabCuenta.ts: el plan usa su matFactor, matQty y skillFactor)
+node scripts/verificar_fab_plan.mjs      # si tocaste src/fabPlan.ts (o fabCuenta.ts, fabReaccion.ts, pedidosPlan.ts, pedidosCalendario.ts o pedidosObtencion.tsx: R15 compara con el plan de hoy y las familias se atan a sus grupos)
 ```
 
 - ⚠️ **`Finished` sin `Compiling` NO es un build verde.** Si cargo no recompiló, no probaste nada.

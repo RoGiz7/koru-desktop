@@ -1,10 +1,42 @@
-# Dónde estamos — actualizado 2026-12-03 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `aeb3fb3`, sin publicar; en local y sin push: Fabricación fase 0, «la cuenta fuera de la pantalla», y este HANDOFF)
+# Dónde estamos — actualizado 2026-12-04 (v0.60.0 PUBLICADA, `v0.60.0` = `87a61d2`; en `origin/main` hasta `608d3b9` (Fabricación fase 0, sin publicar); en local y sin push: Fabricación fase 1, paso 1, «el stock y el motor», y este HANDOFF)
 
 > Léelo ANTES de empezar nada. Y **actualízalo al terminar**: este fichero existe para que una
 > sesión nueva arranque sin que nadie le recuente la historia. Si miente, hace más daño que bien.
 > Las reglas que no se negocian están en `CLAUDE.md` (raíz).
 
-## ▶ RETOMAR AQUÍ (03-12) · Fabricación, fase 0: la cuenta sale de la pantalla. En local y SIN push; SIN ver en pantalla
+## ▶ RETOMAR AQUÍ (04-12) · Fabricación, fase 1, PASO 1: el stock y el motor del plan. En local y SIN push; SIN pantalla
+
+**Estado:** el paso 1 de `documentacion/brief-fabricacion-1-el-plan.md` (no sube; lee también su
+«Decisión tras tu parada del paso 1» al final). Encima de `608d3b9`, sin push. **El paso 2 (la
+sección «Fabricación» con la pestaña Plan) NO está empezado**: espera el visto bueno de RoGiz7.
+Industria y el Plan de producción no se han tocado (ni `pedidosPlan.ts` ni `pedidosObtencion.tsx`).
+
+**Piezas nuevas:**
+- **`get_fab_stock` (Rust, `commands.rs`)** — los assets de UN personaje, cada montón subido a su
+  raíz y clasificado: hangar · bodega · montado · ensamblada · recuperación (`clasificar_fab_stock`,
+  pura, 7 pruebas de `cargo test`). Bodega = lo que cuelga de la nave ensamblada más cercana con
+  `Cargo`, `FleetHangar`, `ShipHangar`, los que acaban en `Hold` (lista del enum de ESI, 89 valores)
+  y, POR EL NOMBRE, `SpecializedMaterialBay` y `MoonMaterialBay`. Lo demás, montado. Dice si la
+  foto está completa. El front aún no lo llama: la carga personaje a personaje es del paso 2.
+- **`repartirStock` en `src/fabStock.ts`** — aquí · nave · fuera (lo que cuenta) y montado ·
+  ensambladas · recuperación (lo que no). Las dos instalaciones (fabricar y reaccionar) son un solo
+  «aquí» en esta fase; moverlo entre ellas es de Transporte. `verificar_fab_stock.mjs` pasa a 25/25.
+- **`src/fabPlan.ts`** — el motor nuevo (R1–R14 del brief). Lo de fondo: las vías DESPLIEGAN
+  (`fabricar` y `reaccionar`), la demanda se AGREGA por tipo (R3), «sin decidir» con su «si la
+  hicieras», «como mínimo» de abajo arriba. «Libre» (R8) es solo stock FÍSICO: los sobrantes de R5
+  cubren al objetivo siguiente pero no son libres.
+- **`scripts/verificar_fab_plan.mjs`** (54/54): A) el caso fijo del Nyx a la unidad, copiado como
+  literales; B) once casos pequeños, uno por regla; C) R15 sobre el catálogo entero; D) 22 cuentas
+  equivocadas, cada una tumba su caso.
+
+**R15, medido:** con todos los planos tuyos a ME 10, de 4.093 productos 4.036 salen iguales, 16
+difieren por R3 (todos módulos T2 «Polarized», analizadores y drones: mismas runs, una unidad menos
+de algún material al redondear una vez en vez de por rama) y 40 por R13 (los que se piden a sí
+mismos). Sin ningún plano tuyo: 4.052 iguales y los 40 de R13. **Ninguno por otra cosa.** El
+Apotheosis (plano sin materiales) no se puede comparar: el plan de hoy revienta con él (ver 15).
+La duración del casco, idéntica a la del calendario de hoy en todos los comparados.
+
+### ▶ ANTES (03-12) · Fabricación, fase 0: la cuenta sale de la pantalla. SUBIDA (`608d3b9`)
 
 **Estado:** nueve commits encima de `aeb3fb3` (lo que hay en `origin/main`), de `83beeb6` al de este
 HANDOFF. **Sin push.** De Rust, solo tres comentarios (el último commit: nombres fuera). El brief es `documentacion/brief-fabricacion-0-la-cuenta-fuera.md`
@@ -83,6 +115,20 @@ Todo esto ya era así ANTES de la fase 0; arreglarlo cambiaría cifras o pantall
 
 Los recuentos de 9, 10 y 11 están fijados en `verificar_fabricacion.mjs`: si un SDE los cambia, la
 prueba lo dice.
+
+Vistos en la fase 1 (paso 1), tampoco tocados:
+
+14. **En el motor nuevo, una pieza cubierta con un SOBRANTE de un objetivo anterior sale
+    «cubierta», no «esperando»**, aunque ese sobrante sale de un trabajo que aún no existe. Es lo que
+    hace hoy el plan (P9) y se ha dejado así a propósito (decisión de RoGiz7, 04-12).
+15. **El plan de hoy (`planOrders`) revienta con un pedido del Apotheosis** («act.in is not
+    iterable»): es el mismo plano sin materiales del punto 10, ahora en Pedidos. El motor nuevo lo
+    calcula (1 run, nada que pedir); `pedidosPlan.ts` no se toca.
+16. **R11 al pie de la letra pone los bloques de combustible en «intermedia»**: tienen plano
+    publicado, aunque su vía sea comprar. Pendiente de que RoGiz7 diga si van a materia prima.
+
+En el motor NUEVO ya no pasan el 9 (los 40 ciclos: R13 no los despliega, y se marcan) ni el 10 en
+Pedidos (el 15). En las pantallas viejas siguen igual.
 
 ## ▶ ANTES (02-12, noche) · Planetología 3B, «Quién puede hacerlo»: en local y SIN push; SIN ver en pantalla
 
