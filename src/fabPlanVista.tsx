@@ -5,7 +5,7 @@
 // ⚠️ Color: todo neutro. Verde SOLO para «cubierto»; ámbar SOLO para «sin decidir» y para lo que no
 //   se pudo leer. La barra de cada pieza distingue sus cuatro trozos por CLARIDAD, no por color: un
 //   color por trozo habría competido con el juicio (docs/ESTILO.md, regla 1).
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { tr } from "./i18n";
 import { fmtIsk, fmtSp, typeIcon } from "./format";
@@ -14,13 +14,27 @@ import { Glifo, TID } from "./pedidosObtencion";
 import { juntarObjetivos } from "./fabPlan.ts";
 import type { FabPlanResult, ObjetivoPlan, Pieza, SiLaHicieras } from "./fabPlan.ts";
 import { Barra, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, dias, duracion, etapaTexto, familiaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
-import type { Facility } from "./fabCuenta.ts";
+import type { Bonos, Facility, IndustryRigs } from "./fabCuenta.ts";
 import type { OwnedBp } from "./pedidosPlan";
 import type { FabStockFila } from "./fabStock.ts";
-import type { FalloStock } from "./fabricacion";
+import type { CharSkills, FalloStock } from "./fabricacion";
+import { usePref } from "./usePref";
+import { FabPiezaAbierta, type ContextoReceta } from "./fabPiezaAbierta";
+import { FabPlanTablas } from "./fabPlanTablas";
 import type { Tab } from "./constants";
 
 type Filtro = "todo" | "conseguir" | "sin" | "marcha" | "cubierto";
+type VistaFab = "visual" | "tablas";
+const esVista = (v: unknown): v is VistaFab => v === "visual" || v === "tablas";
+
+/** El contenedor que de verdad se desplaza (la app no desplaza `window`, sino su panel). */
+function contenedorScroll(el: HTMLElement | null): HTMLElement {
+  for (let e = el?.parentElement ?? null; e; e = e.parentElement) {
+    const o = getComputedStyle(e).overflowY;
+    if ((o === "auto" || o === "scroll") && e.scrollHeight > e.clientHeight) return e;
+  }
+  return (document.scrollingElement as HTMLElement) ?? document.documentElement;
+}
 
 const pasaFiltro = (p: Pieza, f: Filtro) =>
   f === "todo" ||
@@ -49,7 +63,13 @@ export function FabPlanVista(props: {
   onVia: (tid: number, via: string) => void;
   guardando: number | null;
   onIr: (t: Tab) => void;
+  onDonde: (nombre: string) => void;
   onError: (que: string) => (e: unknown) => void;
+  vols: Map<number, number>;
+  ctx: ContextoReceta | null;
+  ir: IndustryRigs | null;
+  bonosFor: ((cat: number | null, grp: number | null) => Bonos) | null;
+  chars: CharSkills[];
 }) {
   const { plan, stock, names, onIr } = props;
   const nombre = (t: number) => names.get(t) ?? `#${t}`;
@@ -65,6 +85,43 @@ export function FabPlanVista(props: {
     () => (elegido ? elegido.piezas : juntarObjetivos(objetivos)),
     [elegido, objetivos],
   );
+  const [vista, setVista] = usePref<VistaFab>("koru-fab-vista", "visual", esVista);
+  // La pieza abierta sustituye a las bandas (o a las tablas). Al volver, el plan queda como estaba:
+  // mismo filtro y misma vista (son estado de aquí, no se tocan) y la misma altura de página.
+  const [abierta, setAbierta] = useState<number | null>(null);
+  const raiz = useRef<HTMLDivElement>(null);
+  const alturaPlan = useRef<number | null>(null);
+  const abrir = (tid: number) => {
+    // Solo se abre lo que es una pieza del plan: un material de «lo que pediría» no lo es todavía.
+    if (!piezas.some((x) => x.tid === tid)) return;
+    // Solo se guarda la altura al SALIR del plan: saltar de pieza en pieza no la pisa.
+    if (abierta == null) alturaPlan.current = contenedorScroll(raiz.current).scrollTop;
+    setAbierta(tid);
+  };
+  const volver = () => setAbierta(null);
+  useLayoutEffect(() => {
+    const c = contenedorScroll(raiz.current);
+    if (abierta != null) {
+      // Al abrir (o saltar a otra pieza), la miga arriba del todo de lo que se ve.
+      raiz.current?.querySelector(".fpl-pieza")?.scrollIntoView({ block: "start" });
+    } else if (alturaPlan.current != null) {
+      c.scrollTop = alturaPlan.current;
+      alturaPlan.current = null;
+    }
+  }, [abierta]);
+  // Si la pieza abierta deja de estar en el plan (otra vía en un padre la quita), se vuelve al plan.
+  useEffect(() => {
+    if (abierta != null && !piezas.some((x) => x.tid === abierta)) setAbierta(null);
+  }, [abierta, piezas]);
+  useEffect(() => {
+    if (abierta == null) return;
+    const k = (e: KeyboardEvent) => {
+      // Escape dentro de un <select> abierto lo cierra el navegador; aquí solo si nadie lo usó.
+      if (e.key === "Escape" && !e.defaultPrevented) setAbierta(null);
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [abierta]);
 
   // Precios de Jita de lo que se COMPRA, de todos los objetivos a la vez: cambiar de objetivo no
   // vuelve a preguntar. Un tipo sin precio NO cuenta 0: se dice cuántos van sin precio.
@@ -143,8 +200,29 @@ export function FabPlanVista(props: {
   const cuenta = (f: Filtro) => piezas.filter((p) => pasaFiltro(p, f)).length;
   const visibles = piezas.filter((p) => pasaFiltro(p, filtro));
 
+  const piezaAbierta = abierta != null ? piezas.find((p) => p.tid === abierta) ?? null : null;
+  // «Si la hicieras» va por objetivo. Con «Todos juntos», el de la pieza si sale en un solo objetivo;
+  // si sale en varios no se suma (el «libre» lo comparten) y se dice.
+  const siDe = (tid: number): { siH: SiLaHicieras | null; nota: string | null } => {
+    if (elegido) return { siH: elegido.siLaHicieras.get(tid) ?? null, nota: null };
+    const con = objetivos.filter((o) => o.piezas.some((x) => x.tid === tid));
+    if (con.length === 1) return { siH: con[0].siLaHicieras.get(tid) ?? null, nota: null };
+    const alguno = con.some((o) => o.siLaHicieras.has(tid));
+    return { siH: null, nota: alguno ? tr("Con «Todos juntos» y esta pieza en varios objetivos, la cuenta de las otras vías va por objetivo: elige uno.") : null };
+  };
+
   return (
-    <>
+    <div ref={raiz}>
+      <div className="fpl-arriba">
+        <div className="seg">
+          <button className={vista === "visual" ? "active" : ""} onClick={() => setVista("visual")}>
+            {tr("Visual")}
+          </button>
+          <button className={vista === "tablas" ? "active" : ""} onClick={() => setVista("tablas")}>
+            {tr("Tablas")}
+          </button>
+        </div>
+      </div>
       {franjaHangares}
       {!props.instalacionesConocidas && objetivos.length > 0 && (
         <p className="muted small">
@@ -208,7 +286,10 @@ export function FabPlanVista(props: {
       ) : (
         <div className="fpl-objetivos">
           {objetivos.length >= 2 && (
-            <button className={`fpl-objetivo${!elegido ? " activa" : ""}`} onClick={() => setSel("todos")}>
+            <button className={`fpl-objetivo${!elegido ? " activa" : ""}`} onClick={() => {
+                setSel("todos");
+                setAbierta(null);
+              }}>
               <span className="ko-rejilla-nombre">{tr("Todos juntos")}</span>
               <span className="ko-rejilla-nota">
                 {fmtSp(objetivos.length)} {tr("objetivos")}
@@ -216,7 +297,10 @@ export function FabPlanVista(props: {
             </button>
           )}
           {objetivos.map((o) => (
-            <TarjetaObjetivo key={o.order.id ?? o.order.product_type_id} o={o} activa={elegido === o} onClick={() => o.order.id != null && setSel(o.order.id)} nombre={nombre} owned={props.owned} />
+            <TarjetaObjetivo key={o.order.id ?? o.order.product_type_id} o={o} activa={elegido === o} onClick={() => {
+                if (o.order.id != null) setSel(o.order.id);
+                setAbierta(null);
+              }} nombre={nombre} owned={props.owned} />
           ))}
         </div>
       )}
@@ -253,7 +337,33 @@ export function FabPlanVista(props: {
         )}
       </div>
 
-      {objetivos.length > 0 && (
+      {piezaAbierta && props.ctx && (
+        <FabPiezaAbierta
+          p={piezaAbierta}
+          objetivoTexto={elegido ? `${elegido.order.product_name || nombre(elegido.order.product_type_id)} × ${fmtSp(elegido.order.qty)}` : tr("Todos juntos")}
+          siH={siDe(piezaAbierta.tid).siH}
+          siLaHicierasNota={siDe(piezaAbierta.tid).nota}
+          piezas={piezas}
+          nombre={nombre}
+          vols={props.vols}
+          precios={precios.clave === compra ? precios.m : null}
+          skillNames={props.skillNames}
+          ctx={props.ctx}
+          chars={props.chars}
+          fab={props.fab}
+          reactor={props.reactor}
+          ir={props.ir}
+          bonosFor={props.bonosFor}
+          onVia={props.onVia}
+          guardando={props.guardando}
+          onAbrir={abrir}
+          onVolver={volver}
+          onIr={onIr}
+          onDonde={props.onDonde}
+          onError={props.onError}
+        />
+      )}
+      {!piezaAbierta && objetivos.length > 0 && (
         <>
           {/* ---- Filtros + leyenda ---- */}
           <div className="fpl-filtros">
@@ -281,8 +391,26 @@ export function FabPlanVista(props: {
             </div>
           </div>
 
+          {vista === "tablas" && (
+            <FabPlanTablas
+              piezas={piezas}
+              visibles={visibles}
+              nombre={nombre}
+              vols={props.vols}
+              precios={preciosListos ? precios.m : null}
+              preciosError={precios.error}
+              bpByProduct={props.bpByProduct}
+              reactByProduct={props.reactByProduct}
+              owned={props.owned}
+              onVia={props.onVia}
+              guardando={props.guardando}
+              onAbrir={abrir}
+              onDonde={props.onDonde}
+              onError={props.onError}
+            />
+          )}
           {/* ---- Bandas por etapa ---- */}
-          {ETAPAS.map((et) => {
+          {vista === "visual" && ETAPAS.map((et) => {
             const todas = piezas.filter((p) => p.etapa === et);
             const enBanda = visibles.filter((p) => p.etapa === et);
             if (enBanda.length === 0) return null;
@@ -301,7 +429,7 @@ export function FabPlanVista(props: {
                         <div className="fpl-familia-cab small">{familiaTexto(fa)}</div>
                         <div className="fpl-teselas compactas">
                           {fam.map((p) => (
-                            <Tesela key={p.tid} p={p} compacta {...props} elegido={elegido} nombre={nombre} precio={precios.m?.get(p.tid)} />
+                            <Tesela key={p.tid} p={p} compacta {...props} elegido={elegido} nombre={nombre} precio={precios.m?.get(p.tid)} onAbrir={abrir} />
                           ))}
                         </div>
                       </div>
@@ -310,17 +438,17 @@ export function FabPlanVista(props: {
                 ) : (
                   <div className="fpl-teselas">
                     {enBanda.map((p) => (
-                      <Tesela key={p.tid} p={p} {...props} elegido={elegido} nombre={nombre} precio={precios.m?.get(p.tid)} />
+                      <Tesela key={p.tid} p={p} {...props} elegido={elegido} nombre={nombre} precio={precios.m?.get(p.tid)} onAbrir={abrir} />
                     ))}
                   </div>
                 )}
               </section>
             );
           })}
-          {visibles.length === 0 && <p className="muted">{tr("Ninguna pieza con este filtro.")}</p>}
+          {vista === "visual" && visibles.length === 0 && <p className="muted">{tr("Ninguna pieza con este filtro.")}</p>}
         </>
       )}
-    </>
+    </div>
   );
 }
 
@@ -380,6 +508,7 @@ function Tesela(props: {
   owned: Map<number, OwnedBp>;
   onVia: (tid: number, via: string) => void;
   guardando: number | null;
+  onAbrir: (tid: number) => void;
 }) {
   const { p, compacta, nombre } = props;
   const tienes = p.aqui + p.nave + p.fuera;
@@ -397,7 +526,21 @@ function Tesela(props: {
   const esReaccion = props.reactByProduct.has(p.tid) && !props.bpByProduct.has(p.tid);
 
   return (
-    <div className={`fpl-tesela${compacta ? " compacta" : ""}`}>
+    // La tesela es un botón de verdad: se llega con el tabulador y se abre con Intro (o Espacio). No
+    // es un <button> porque lleva dentro el selector de vía, y un control dentro de un botón no vale.
+    <div
+      className={`fpl-tesela${compacta ? " compacta" : ""}`}
+      role="button"
+      tabIndex={0}
+      aria-label={nombre(p.tid)}
+      onClick={() => props.onAbrir(p.tid)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          props.onAbrir(p.tid);
+        }
+      }}
+    >
       <div className="fpl-tesela-cosa">
         <img src={typeIcon(p.tid, 64)} width={compacta ? 28 : 40} height={compacta ? 28 : 40} alt="" />
         <div>

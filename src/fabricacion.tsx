@@ -39,7 +39,7 @@ type WipJob = {
   completed_date: string | null;
 };
 type MType = { i: number; n: string; g: number };
-type CharSkills = { character_id: number; name: string; levels: Record<number, number> };
+export type CharSkills = { character_id: number; name: string; levels: Record<number, number> };
 
 /** Un personaje cuyo stock NO entra en el plan, y por qué. */
 export type FalloStock = { personaje: number; motivo: "permiso" | "error" | "incompleta"; detalle?: string };
@@ -59,7 +59,16 @@ const esPestana = (v: unknown): v is PestanaFab => v === "plan";
 const esId = (v: unknown): v is number => typeof v === "number" && v >= 0;
 const esIdOAuto = (v: unknown): v is number => typeof v === "number" && v >= -1;
 
-export function FabricacionSection({ subject, onIr }: { subject: number | "global"; onIr: (t: Tab) => void }) {
+export function FabricacionSection({
+  subject,
+  onIr,
+  onDonde,
+}: {
+  subject: number | "global";
+  onIr: (t: Tab) => void;
+  /** Abrir Assets buscando ese nombre: «Ver dónde está» (como «Ver dónde» en Plan de producción). */
+  onDonde: (nombre: string) => void;
+}) {
   const es = getLang() === "es";
   const [pestana, setPestana] = usePref<PestanaFab>("koru-fab-pestana", "plan", esPestana);
   // 0 = sin ficha. Se guardan como número (usePref): la clave de fabricar la comparten Industria y
@@ -83,6 +92,7 @@ export function FabricacionSection({ subject, onIr }: { subject: number | "globa
   const [names, setNames] = useState<Map<number, string> | null>(null);
   const [grupos, setGrupos] = useState<Map<number, number>>(new Map());
   const [skillNames, setSkillNames] = useState<Record<string, string>>({});
+  const [vols, setVols] = useState<Map<number, number>>(new Map());
   const [sys, setSys] = useState<{ id: number; s: number }[] | null>(null);
   const [facs, setFacs] = useState<Facility[] | null>(null);
   const [vias, setVias] = useState<Map<number, string> | null>(null);
@@ -109,6 +119,11 @@ export function FabricacionSection({ subject, onIr }: { subject: number | "globa
       setGrupos(new Map(m.map((t) => [t.i, t.g])));
     });
     loadJson<Record<string, string>>("/skill_names.json", {}).then(setSkillNames);
+    // Los m³ de «Comprar» y de «Hay que mover». Sin el fichero, «—» en esas columnas, no un 0.
+    loadJson<Record<string, number> | null>("/type_volumes.json", null).then((d) => {
+      if (d == null) fallo("type_volumes.json")("vacío");
+      else setVols(new Map(Object.entries(d).map(([k, v]) => [Number(k), v])));
+    });
     loadNewEden()
       .then((d) => setSys(d.systems))
       .catch((e) => {
@@ -392,7 +407,13 @@ export function FabricacionSection({ subject, onIr }: { subject: number | "globa
         onVia={elegirVia}
         guardando={guardando}
         onIr={onIr}
+        onDonde={onDonde}
         onError={fallo}
+        vols={vols}
+        ctx={ind ? { ind, tree: tree ?? null, bpByProduct, reactByProduct, owned, timeFor, reactBonosFor } : null}
+        ir={ir ?? null}
+        bonosFor={bonosFor}
+        chars={chars}
       />
     </div>
   );

@@ -3977,7 +3977,16 @@ function App() {
               }}
             />
           )}
-          {tab === "fabricacion" && <FabricacionSection subject={subject} onIr={changeTab} />}
+          {tab === "fabricacion" && (
+            <FabricacionSection
+              subject={subject}
+              onIr={changeTab}
+              onDonde={(nombre) => {
+                setAssetQuery(nombre);
+                changeTab("assets");
+              }}
+            />
+          )}
           {(tab === "comercio" ||
             tab === "comercio_pnl" ||
             tab === "comercio_watch" ||

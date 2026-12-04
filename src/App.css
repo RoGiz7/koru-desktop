@@ -12261,3 +12261,41 @@ h4 .ped-glifo, h5 .ped-glifo { vertical-align: -4px; }
 .fpl-seg.fuera { opacity: 0.4; }
 .fpl-seg.marcha { opacity: 0.22; }
 .fpl-seg.vacio { background: var(--bg-control); opacity: 1; }
+/* ===== Fabricación fase 2: la pieza abierta y la vista Tablas =====
+   Mismas reglas: neutro, verde solo «cubierto», ámbar solo «sin decidir» y lo que no se leyó. La
+   vía vigente se marca por el MARCO (acento), no por relleno ni color de dato: no es un juicio. */
+.fpl-arriba { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+/* La tesela y las filas se pulsan: el cursor y el foco lo dicen. */
+.fpl-tesela[role="button"] { cursor: pointer; }
+.fpl-tesela[role="button"]:hover { background: var(--bg-panel-accent); }
+.fpl-tesela[role="button"]:focus-visible,
+.fpl-fila:focus-visible { outline: 1px solid var(--accent-border); outline-offset: 1px; }
+.fpl-fila { cursor: pointer; }
+.fpl-fila:hover { background: var(--bg-panel-accent); }
+.fpl-raya { color: var(--fg-muted-2); }
+.fpl-tabla .fpl-grupo td { background: var(--bg-tint); border-top: 1px solid var(--accent-border); padding-top: 0.45rem; }
+.fpl-tabla-via { min-width: 9rem; }
+.fpl-tabla-via .fpl-via { flex: none; }
+.fpl-cab .fpl-elegir { margin-left: auto; }
+.fpl-elegir { padding: 0.1rem 0.55rem; border: 1px solid var(--border-2); background: var(--bg-control); color: var(--fg); cursor: pointer; }
+.fpl-elegir:hover:not(:disabled) { border-color: var(--accent-border); }
+/* La pieza abierta */
+.fpl-pieza { margin-top: 0.4rem; }
+.fpl-miga { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.15rem 0.3rem; color: var(--fg-muted-2); margin-bottom: 0.6rem; }
+.fpl-miga strong { color: var(--fg); font-weight: 600; }
+.fpl-volver { margin-left: auto; }
+.fpl-pieza-cab { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem; }
+.fpl-donde { margin-left: auto; }
+.fpl-barra.grande { height: 0.8rem; margin: 0.3rem 0 0.4rem; }
+.fpl-pieza-bloque { margin: 1rem 0; }
+.fpl-pieza-bloque > .ko-etiqueta { display: block; margin-bottom: 0.4rem; }
+.fpl-lista { margin: 0; padding-left: 1.1rem; }
+.fpl-lista li { margin: 0.15rem 0; }
+.fpl-vias { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.5rem; margin: 0.4rem 0; }
+.fpl-viacard { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.6rem 0.7rem; border: 1px solid var(--border); background: var(--bg-tint); }
+.fpl-viacard.vigente { border-color: var(--accent-border); background: var(--bg-panel-accent); }
+.fpl-viacard-cab { display: flex; align-items: center; gap: 0.4rem; }
+.fpl-viacard-cab .ko-insignia,
+.fpl-viacard-cab .fpl-elegir { margin-left: auto; }
+.fpl-viacard-cuerpo { display: flex; flex-direction: column; gap: 0.45rem; }
+.fpl-dato { display: flex; flex-direction: column; gap: 0.05rem; }
