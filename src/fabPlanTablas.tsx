@@ -10,15 +10,8 @@ import { tr } from "./i18n";
 import { fmtIsk, fmtSp, typeIcon } from "./format";
 import type { Pieza } from "./fabPlan.ts";
 import type { OwnedBp } from "./pedidosPlan";
-import { BotonCopiar, ConteoEstados, ETAPAS, FAMILIAS, SelectorVia, duracion, etapaTexto, familiaTexto, viaTexto } from "./fabPlanComun";
+import { BotonCopiar, ConteoEstados, precioUnidad, ETAPAS, FAMILIAS, SelectorVia, duracion, etapaTexto, familiaTexto, viaTexto } from "./fabPlanComun";
 import { compraDelPlan, moverDelPlan, textoCompra } from "./fabListas.ts";
-
-/** El precio POR UNIDAD de la lista de la compra. Por debajo de 1.000 ISK, con dos decimales: con
- *  `fmtIsk` el Pyerite salía «15» y el total no era cantidad × 15 (en minerales, un 3 % de
- *  redondeo). De 1.000 para arriba, como `fmtIsk`. `fmtIsk` no se toca: es de todo Koru. */
-function precioUnidad(n: number): string {
-  return Math.abs(n) < 1000 ? n.toFixed(2) : fmtIsk(n);
-}
 
 export function FabPlanTablas(props: {
   /** Todas las piezas del alcance (el objetivo o Todos juntos). */

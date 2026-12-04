@@ -21,7 +21,7 @@ import { quienPuede, recetaTrabajo, viasValidas, SIN } from "./fabPlan.ts";
 import type { FabPlanInput, Pieza, SiLaHicieras, Via } from "./fabPlan.ts";
 import type { CharSkills } from "./fabricacion";
 import type { Tab } from "./constants";
-import { Barra, duracion, etapaTexto, noCuentaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
+import { Barra, duracion, fechaCorta, precioUnidad, etapaTexto, noCuentaTexto, planoTexto, runsTexto, viaGlifo, viaTexto } from "./fabPlanComun";
 
 export type ContextoReceta = Pick<FabPlanInput, "ind" | "tree" | "bpByProduct" | "reactByProduct" | "owned" | "timeFor" | "reactBonosFor">;
 
@@ -199,7 +199,7 @@ export function FabPiezaAbierta(props: {
           <ul className="fpl-lista">
             {p.partesEnMarcha.map((t, i) => (
               <li key={t.jobId ?? i}>
-                {fmtSp(t.units)} · {t.entregado ? tr("entregado, aún no lo ves en tus assets") : `${tr("acaba")} ${new Date(t.fin).toLocaleString()}`}
+                {fmtSp(t.units)} · {t.entregado ? tr("entregado, aún no lo ves en tus assets") : `${tr("acaba")} ${fechaCorta(t.fin)}`}
               </li>
             ))}
           </ul>
@@ -482,7 +482,7 @@ function TarjetaComprar({ p, jita, vol }: { p: Pieza; jita: Lectura<number | nul
       : jita.estado === "ok" && jita.v == null
         ? tr("Sin precio en Jita.")
         : jita.estado === "ok" && jita.v != null
-          ? `${fmtSp(p.falta)} × ${fmtIsk(jita.v)}`
+          ? `${fmtSp(p.falta)} × ${precioUnidad(jita.v)}`
           : undefined;
   return (
     <div className="fpl-viacard-cuerpo small">

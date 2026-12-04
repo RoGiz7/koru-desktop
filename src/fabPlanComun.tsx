@@ -2,8 +2,8 @@
 // (con `tr` de LITERALES: audit_i18n no ve `tr(variable)`), formatos de tiempo, la barra, el recuento
 // por estado y el selector de vía. Aquí no se cuenta nada.
 import { useState } from "react";
-import { tr } from "./i18n";
-import { fmtSp } from "./format";
+import { getLang, tr } from "./i18n";
+import { fmtIsk, fmtSp } from "./format";
 import { TID } from "./pedidosObtencion";
 import { viaPorDefecto, viasValidas, SIN } from "./fabPlan.ts";
 import type { Etapa, Familia, Pieza, Via } from "./fabPlan.ts";
@@ -80,6 +80,26 @@ export function duracion(seg: number): string {
   const h = Math.round(seg / 3600);
   if (h < 48) return `${h} h`;
   return `${Math.floor(h / 24)} d ${h % 24} h`;
+}
+
+/** El precio POR UNIDAD. Por debajo de 1.000 ISK, con dos decimales: con `fmtIsk` el Pyerite salía
+ *  «15» y el total no era cantidad × 15 (en minerales, un 3 % de redondeo). De 1.000 para arriba,
+ *  como `fmtIsk`. `fmtIsk` no se toca: es de todo Koru. Lo usan la lista de la compra y la tarjeta
+ *  Comprar de la pieza abierta: el mismo número en los dos sitios. */
+export function precioUnidad(n: number): string {
+  return Math.abs(n) < 1000 ? n.toFixed(2) : fmtIsk(n);
+}
+
+/** LA forma de escribir una fecha en toda la sección: «24 oct 11:18», la de la fecha estimada de
+ *  Pedidos. Antes el fin de un trabajo salía con el formato del sistema (`toLocaleString()` a
+ *  secas): cada máquina lo escribía a su manera, con segundos y el año. */
+export function fechaCorta(ms: number): string {
+  return new Date(ms).toLocaleString(getLang() === "es" ? "es-ES" : "en-GB", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 /** «1 run» / «24 runs». */
